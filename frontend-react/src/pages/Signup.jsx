@@ -13,7 +13,6 @@ const Signup = () => {
         first_name: '',
         last_name: '',
     });
-    const [termsAccepted, setTermsAccepted] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState('');
     const [success, setSuccess] = useState(false);
@@ -28,10 +27,6 @@ const Signup = () => {
         e.preventDefault();
         setError('');
 
-        if (!termsAccepted) {
-            setError('Please agree to the Terms and Privacy Policy.');
-            return;
-        }
 
         setLoading(true);
 
@@ -41,7 +36,18 @@ const Signup = () => {
             setTimeout(() => navigate('/login'), 3000);
         } catch (err) {
             console.error('Signup error', err);
-            setError(err.response?.data?.detail || 'Registration failed. Please try again.');
+            const errorData = err.response?.data;
+            if (errorData?.error_code === 'user_already_exists') {
+                setError(
+                    <span>
+                        An account with this email or username already exists. Would you like to{' '}
+                        <Link to="/login" className="font-bold underline">Log in</Link> or{' '}
+                        <Link to="/forgot-password" className="font-bold underline">Reset Password</Link>?
+                    </span>
+                );
+            } else {
+                setError(errorData?.message || errorData?.detail || 'Registration failed. Please try again.');
+            }
         } finally {
             setLoading(false);
         }
@@ -203,18 +209,6 @@ const Signup = () => {
                                 <p className="text-[10px] text-gray-500 mt-1 text-right">Must be at least 8 characters.</p>
                             </div>
 
-                            <div className="flex items-center">
-                                <input
-                                    type="checkbox"
-                                    id="terms"
-                                    checked={termsAccepted}
-                                    onChange={(e) => setTermsAccepted(e.target.checked)}
-                                    className="h-4 w-4 text-[#334BA2] rounded focus:ring-[#334BA2] border-gray-300 dark:border-gray-600 bg-gray-100 dark:bg-gray-700 focus:ring-offset-gray-100 dark:focus:ring-offset-gray-900 accent-[#334BA2]"
-                                />
-                                <label htmlFor="terms" className="ml-2 block text-xs text-gray-600 dark:text-gray-400 cursor-pointer select-none">
-                                    I agree with <a href="#" className="text-[#7987C2] hover:text-[#334BA2] dark:hover:text-white font-medium underline">Terms</a> and <a href="#" className="text-[#7987C2] hover:text-[#334BA2] dark:hover:text-white font-medium underline">Privacy Policy</a>
-                                </label>
-                            </div>
 
                             <button
                                 type="submit"
