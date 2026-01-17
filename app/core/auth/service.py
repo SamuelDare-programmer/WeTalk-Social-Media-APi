@@ -1,5 +1,5 @@
 from app.core.auth import utils
-from app.core.auth.schemas import UserCreateModel, UserUpdateModel, PasswordResetModel
+from app.core.auth.schemas import UserCreateModel, UserUpdateModel, PasswordResetModel, ResendVerificationModel, UpdateUnverifiedEmailModel
 from app.core.auth.utils import hash_password, verify_password, create_url_safe_token
 from app.core.db.models import User
 from app.core.errors import UserAlreadyExistsException, UserNotFoundException,InvalidCredentials, UserNotUpdated, EmailNotVerifiedException
@@ -143,4 +143,41 @@ class UserService:
     
     async def get_user_by_username_or_email(self, identifier: str):
         return await self.get_user(identifier)
+
+    async def resend_verification_email(self, email: str):
+        user = await self.get_user(email)
+        if not user:
+             raise UserNotFoundException()
+        
+        if user.is_verified:
+            return {"message": "Email is already verified."}
+
+        token = create_url_safe_token({"email": user.email, "uid": str(user.id)})
+        link = f"https://{settings.DOMAIN_NAME}/api/v1/auth/users/verify/{token}"
+        template_body = {"username": user.username, "link": link}
+        send_email.delay([user.email], "Welcome to Bookly", template_body, template_name="verify_email.html")
+        return {"message": "Verification email resent successfully."}
+
+    async def update_unverified_email(self, payload: UpdateUnverifiedEmailModel):
+        user = await self.get_user(payload.current_email)
+        if not user:
+            raise UserNotFoundException()
+        
+        if not verify_password(payload.password, user.password_hash):
+            raise InvalidCredentials()
+        
+        if user.is_verified:
+            return {"message": "Email is already verified. You cannot change it this way."}
+        
+        # Check if new email already exists
+        existing_user = await self.get_user(payload.new_email)
+        if existing_user and str(existing_user.id) != str(user.id):
+            raise UserAlreadyExistsException()
+
+        user.email = payload.new_email
+        await user.save()
+
+        # Resend verification to new email
+        await self.resend_verification_email(user.email)
+        return {"message": "Email updated and verification link sent to new email."}
     
