@@ -11,6 +11,14 @@ import logging
 import beanie
 from fastapi.templating import Jinja2Templates
 from ..services.celery_worker import send_email
+from app.posts.models import Post, Media
+from app.engagement.models import PostLike, Comment, Bookmark, CommentLike
+from app.core.db.models import UserFollows, UserBlocks
+from app.stories.models import Story, StoryView
+from app.notification.models import Notification
+from app.messenger.models import Message, Conversation
+import cloudinary.uploader
+from beanie import PydanticObjectId
 
 templates = Jinja2Templates(directory="app/templates")
 class UserService:
@@ -104,6 +112,71 @@ class UserService:
         if not user_to_delete:
             raise UserNotFoundException()
         
+        user_id = str(user_to_delete.id)
+
+        # 1. Delete Media and Cloudinary assets
+        user_media = await Media.find(Media.owner_id == user_id).to_list()
+        for media in user_media:
+            try:
+                resource_type = "video" if media.file_type == "video" else "image"
+                cloudinary.uploader.destroy(media.public_id, resource_type=resource_type)
+            except Exception as e:
+                logging.error(f"Failed to delete Cloudinary asset {media.public_id}: {e}")
+            await media.delete()
+
+        # 2. Delete Posts and their shares
+        user_posts = await Post.find(Post.owner_id == user_id).to_list()
+        user_post_ids = [str(post.id) for post in user_posts]
+
+        # Delete shares of user's posts
+        if user_post_ids:
+            await Post.find({"original_post.$id": {"$in": [PydanticObjectId(pid) for pid in user_post_ids]}}).delete()
+
+        # Delete user's posts
+        await Post.find(Post.owner_id == user_id).delete()
+
+        # 3. Engagement cleanup
+        user_comments = await Comment.find(Comment.user_id == user_id).to_list()
+        user_comment_ids = [str(c.id) for c in user_comments]
+
+        # Delete comments on user's posts OR made by the user
+        await Comment.find({"$or": [{"user_id": user_id}, {"post_id": {"$in": user_post_ids}}]}).delete()
+
+        # Delete likes on user's posts OR made by the user
+        await PostLike.find({"$or": [{"user_id": user_id}, {"post_id": {"$in": user_post_ids}}]}).delete()
+
+        # Delete bookmarks of user's posts OR made by the user
+        await Bookmark.find({"$or": [{"user_id": user_id}, {"post_id": {"$in": user_post_ids}}]}).delete()
+
+        # Delete comment likes made by the user OR on user's comments
+        await CommentLike.find({"$or": [{"user_id": user_id}, {"comment_id": {"$in": user_comment_ids}}]}).delete()
+
+        # 4. Social Graph cleanup
+        await UserFollows.find({"$or": [{"follower_id": user_id}, {"following_id": user_id}]}).delete()
+        await UserBlocks.find({"$or": [{"blocker_id": user_id}, {"blocked_id": user_id}]}).delete()
+
+        # 5. Stories cleanup
+        user_stories = await Story.find(Story.owner_id == user_id).to_list()
+        user_story_ids = [str(story.id) for story in user_stories]
+        await Story.find(Story.owner_id == user_id).delete()
+        await StoryView.find({"$or": [{"viewer_id": user_id}, {"story_id": {"$in": user_story_ids}}]}).delete()
+
+        # 6. Notifications cleanup
+        await Notification.find({"$or": [{"actor_id": user_id}, {"recipient_id": user_id}]}).delete()
+
+        # 7. Messages and Conversations cleanup
+        await Message.find(Message.sender_id == user_id).delete()
+        # Conversation participants are stored as strings in models.py (List[str])
+        conversations = await Conversation.find(Conversation.participants == user_id).to_list()
+        for conv in conversations:
+            if user_id in conv.participants:
+                conv.participants.remove(user_id)
+                if not conv.participants:
+                    await conv.delete()
+                else:
+                    await conv.save()
+
+        # 8. Finally delete the user document
         await user_to_delete.delete()
 
     async def verify_user_email(self, token: str):

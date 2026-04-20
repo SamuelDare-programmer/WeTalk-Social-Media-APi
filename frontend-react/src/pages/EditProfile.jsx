@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from '../api/axios';
-import { Loader2, Save, ArrowLeft, Camera } from 'lucide-react';
+import { Loader2, Save, ArrowLeft, Camera, Trash2, AlertTriangle, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 const EditProfile = () => {
     const navigate = useNavigate();
-    const { user } = useAuth();
+    const { user, logout } = useAuth();
     const [formData, setFormData] = useState({
         username: '',
         email: '',
@@ -21,6 +21,9 @@ const EditProfile = () => {
     const [saving, setSaving] = useState(false);
     const [avatarFile, setAvatarFile] = useState(null);
     const [avatarPreview, setAvatarPreview] = useState(null);
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [deleteConfirmation, setDeleteConfirmation] = useState('');
+    const [deleting, setDeleting] = useState(false);
 
     useEffect(() => {
         const fetchUserData = async () => {
@@ -50,6 +53,22 @@ const EditProfile = () => {
         if (file) {
             setAvatarFile(file);
             setAvatarPreview(URL.createObjectURL(file));
+        }
+    };
+
+    const handleDeleteAccount = async () => {
+        if (deleteConfirmation !== 'DELETE') return;
+        setDeleting(true);
+        try {
+            await axios.delete('/auth/users/me');
+            logout();
+            navigate('/login');
+        } catch (err) {
+            console.error('Failed to delete account', err);
+            alert('Failed to delete account. Please try again.');
+        } finally {
+            setDeleting(false);
+            setShowDeleteModal(false);
         }
     };
 
@@ -215,6 +234,73 @@ const EditProfile = () => {
                     </div>
                 </form>
             </div>
+
+            <div className="mt-8 bg-red-50 dark:bg-red-900/10 border border-red-200 dark:border-red-900/30 rounded-3xl p-8 shadow-sm">
+                <h2 className="text-xl font-bold text-red-600 dark:text-red-400 mb-2">Danger Zone</h2>
+                <p className="text-slate-600 dark:text-slate-400 mb-6">
+                    Once you delete your account, there is no going back. Please be certain.
+                    This will permanently delete your profile, posts, comments, and all uploaded media.
+                </p>
+                <button
+                    onClick={() => setShowDeleteModal(true)}
+                    className="flex items-center gap-2 px-6 py-3 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl transition-all shadow-lg shadow-red-600/20"
+                >
+                    <Trash2 className="size-5" />
+                    Delete Account
+                </button>
+            </div>
+
+            {showDeleteModal && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+                    <div className="bg-white dark:bg-surface-dark w-full max-w-md rounded-3xl p-8 shadow-2xl animate-in zoom-in-95 duration-200">
+                        <div className="flex justify-between items-start mb-6">
+                            <div className="p-3 bg-red-100 dark:bg-red-900/20 rounded-2xl">
+                                <AlertTriangle className="size-8 text-red-600" />
+                            </div>
+                            <button
+                                onClick={() => setShowDeleteModal(false)}
+                                className="p-2 hover:bg-slate-100 dark:hover:bg-white/10 rounded-full transition-colors"
+                            >
+                                <X className="size-6 text-slate-500" />
+                            </button>
+                        </div>
+
+                        <h3 className="text-2xl font-bold text-slate-900 dark:text-white mb-2">Delete Account?</h3>
+                        <p className="text-slate-600 dark:text-slate-400 mb-6">
+                            This action is permanent and cannot be undone. All your data will be removed from our servers.
+                        </p>
+
+                        <div className="space-y-4">
+                            <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                                Please type <span className="font-bold text-red-600">DELETE</span> to confirm:
+                            </p>
+                            <input
+                                type="text"
+                                value={deleteConfirmation}
+                                onChange={(e) => setDeleteConfirmation(e.target.value)}
+                                className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-border-dark focus:border-red-500 focus:ring-1 focus:ring-red-500 outline-none transition-all text-slate-900 dark:text-white"
+                                placeholder="DELETE"
+                            />
+
+                            <div className="flex gap-4 pt-2">
+                                <button
+                                    onClick={() => setShowDeleteModal(false)}
+                                    className="flex-1 py-3 bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300 font-bold rounded-xl hover:bg-slate-200 dark:hover:bg-white/10 transition-all"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    onClick={handleDeleteAccount}
+                                    disabled={deleteConfirmation !== 'DELETE' || deleting}
+                                    className="flex-1 py-3 bg-red-600 text-white font-bold rounded-xl hover:bg-red-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-red-600/20 flex items-center justify-center gap-2"
+                                >
+                                    {deleting ? <Loader2 className="size-5 animate-spin" /> : 'Delete'}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };
