@@ -11,6 +11,14 @@ import logging
 import beanie
 from fastapi.templating import Jinja2Templates
 from ..services.celery_worker import send_email
+from app.posts.models import Post, Media
+from app.engagement.models import PostLike, Comment, Bookmark, CommentLike
+from app.core.db.models import UserFollows, UserBlocks
+from app.stories.models import Story, StoryView
+from app.notification.models import Notification
+from app.messenger.models import Message, Conversation
+import cloudinary.uploader
+from beanie import PydanticObjectId
 
 templates = Jinja2Templates(directory="app/templates")
 class UserService:
@@ -99,15 +107,6 @@ class UserService:
             raise UserNotUpdated()
         
     async def delete_user(self, user_email: str):
-        from app.posts.models import Post, Media
-        from app.engagement.models import PostLike, Comment, Bookmark, CommentLike
-        from app.core.db.models import UserFollows, UserBlocks
-        from app.stories.models import Story, StoryView
-        from app.notification.models import Notification
-        from app.messenger.models import Message, Conversation
-        import cloudinary.uploader
-        from beanie import PydanticObjectId
-
         user_to_delete = await self.get_user(user_email)
 
         if not user_to_delete:
@@ -130,8 +129,8 @@ class UserService:
         user_post_ids = [str(post.id) for post in user_posts]
 
         # Delete shares of user's posts
-        for post_id in user_post_ids:
-            await Post.find(Post.original_post.id == PydanticObjectId(post_id)).delete()
+        if user_post_ids:
+            await Post.find({"original_post.$id": {"$in": [PydanticObjectId(pid) for pid in user_post_ids]}}).delete()
 
         # Delete user's posts
         await Post.find(Post.owner_id == user_id).delete()
@@ -167,6 +166,7 @@ class UserService:
 
         # 7. Messages and Conversations cleanup
         await Message.find(Message.sender_id == user_id).delete()
+        # Conversation participants are stored as strings in models.py (List[str])
         conversations = await Conversation.find(Conversation.participants == user_id).to_list()
         for conv in conversations:
             if user_id in conv.participants:
