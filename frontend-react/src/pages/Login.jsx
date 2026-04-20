@@ -50,9 +50,9 @@ const Login = () => {
             console.error('Login error', err);
             const errorData = err.response?.data;
 
-            if (errorData?.error_code === 'email_not_verified') {
-                setUnverifiedEmail(errorData.email);
-                setError(errorData.message || 'Email not verified');
+            if (errorData?.error_code === 'email_not_verified' || err.response?.status === 403) {
+                setUnverifiedEmail(errorData?.email || username);
+                setError(errorData?.message || 'Email not verified');
             } else if (errorData?.error_code === 'invalid_credentials' || errorData?.error_code === 'user_not_found') {
                 setError('Invalid username or password');
             } else {

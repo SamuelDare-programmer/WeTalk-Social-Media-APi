@@ -38,8 +38,8 @@ class UserService:
         template_body = {"username": new_user.username, "link": link}
         
         # Ensure your Celery worker expects a LIST. If not, remove brackets.
-        # await send_email_background([new_user.email], template_body, "Welcome to Bookly", template_name="verify_email.html")
-        send_email.delay([new_user.email], "Welcome to Bookly",template_body,template_name="verify_email.html")
+        # await send_email_background([new_user.email], template_body, "Welcome to WeTalk", template_name="verify_email.html")
+        send_email.delay([new_user.email], "Welcome to WeTalk",template_body,template_name="verify_email.html")
         
     async def get_user(self, identifier: str):
         # The correct Beanie/Mongo syntax
@@ -155,7 +155,7 @@ class UserService:
         token = create_url_safe_token({"email": user.email, "uid": str(user.id)})
         link = f"https://{settings.DOMAIN_NAME}/api/v1/auth/users/verify/{token}"
         template_body = {"username": user.username, "link": link}
-        send_email.delay([user.email], "Welcome to Bookly", template_body, template_name="verify_email.html")
+        send_email.delay([user.email], "Welcome to WeTalk", template_body, template_name="verify_email.html")
         return {"message": "Verification email resent successfully."}
 
     async def update_unverified_email(self, payload: UpdateUnverifiedEmailModel):
