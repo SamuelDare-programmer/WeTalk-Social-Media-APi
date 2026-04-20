@@ -46,8 +46,8 @@ class UserService:
         template_body = {"username": new_user.username, "link": link}
         
         # Ensure your Celery worker expects a LIST. If not, remove brackets.
-        # await send_email_background([new_user.email], template_body, "Welcome to Bookly", template_name="verify_email.html")
-        send_email.delay([new_user.email], "Welcome to Bookly",template_body,template_name="verify_email.html")
+        # await send_email_background([new_user.email], template_body, "Welcome to WeTalk", template_name="verify_email.html")
+        send_email.delay([new_user.email], "Welcome to WeTalk",template_body,template_name="verify_email.html")
         
     async def get_user(self, identifier: str):
         # The correct Beanie/Mongo syntax

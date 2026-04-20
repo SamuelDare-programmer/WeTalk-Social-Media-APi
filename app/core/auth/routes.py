@@ -12,7 +12,7 @@ from .schemas import UserUpdateModel
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from app.core.auth.utils import decode_url_safe_token, hash_password
-from app.core.errors import InvalidToken, UserNotFoundException
+from app.core.errors import InvalidToken, UserNotFoundException, EmailNotVerifiedException
 
 # role_checker = Depends(RoleChecker())
 
@@ -21,11 +21,12 @@ user_service = UserService()
 
 router = APIRouter(prefix="/auth/users", tags=["users"])
 
-@router.post("/signup", response_model=UserPublicModel, status_code=status.HTTP_201_CREATED)
+@router.post("/signup", status_code=status.HTTP_201_CREATED)
 async def create_user(user: UserCreateModel):
     await user_service.create_user(user)
-    return JSONResponse(content={
-        "message": "User created successfully. Please check your email to verify your account."})
+    return {
+        "message": "User created successfully. Please check your email to verify your account."
+    }
 
 @router.post("/login", response_model=dict, status_code=status.HTTP_202_ACCEPTED)
 async def login_user(form_data: OAuth2PasswordRequestForm = Depends()):
