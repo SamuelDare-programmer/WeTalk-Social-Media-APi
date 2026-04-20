@@ -1,7 +1,7 @@
 from typing import List
 from fastapi import APIRouter, Query, status, Depends
 # from app.core.db.database import get_database
-from app.core.auth.schemas import UserCreateModel, UserPublicModel, PasswordResetModel, ResendVerificationModel, UpdateUnverifiedEmailModel
+from app.core.auth.schemas import UserCreateModel, UserPublicModel, PasswordResetModel
 from fastapi.security import OAuth2PasswordRequestForm
 from app.core.config import settings
 
@@ -29,27 +29,8 @@ async def create_user(user: UserCreateModel):
 
 @router.post("/login", response_model=dict, status_code=status.HTTP_202_ACCEPTED)
 async def login_user(form_data: OAuth2PasswordRequestForm = Depends()):
-    try:
-        token = await user_service.authenticate_user(form_data.username, form_data.password)
-        return token
-    except EmailNotVerifiedException:
-        user = await user_service.get_user_by_username_or_email(form_data.username)
-        return JSONResponse(
-            status_code=status.HTTP_403_FORBIDDEN,
-            content={
-                "message": "Email not verified",
-                "email": user.email,
-                "error_code": "email_not_verified"
-            }
-        )
-
-@router.post("/resend-verification")
-async def resend_verification(payload: ResendVerificationModel):
-    return await user_service.resend_verification_email(payload.email)
-
-@router.post("/update-unverified-email")
-async def update_unverified_email(payload: UpdateUnverifiedEmailModel):
-    return await user_service.update_unverified_email(payload)
+    token = await user_service.authenticate_user(form_data.username, form_data.password)
+    return token
 
 @router.get("/refresh-token")
 async def refresh_token(current_user=Depends(RefreshTokenBearer())):
