@@ -75,5 +75,6 @@ def decode_url_safe_token(token:str):
         token_details = serializer.loads(token, max_age=1800)
         return token_details
     except Exception as e:
-        logging.error(str(e))
+        logging.error(f"Token decoding failed: {str(e)}")
+        return None
 

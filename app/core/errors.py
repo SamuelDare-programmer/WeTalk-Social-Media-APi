@@ -52,7 +52,9 @@ class UserAlreadyExistsException(WeTalkException):
 class EmailNotVerifiedException(WeTalkException):
     """Exception raised when a user's email is not verified."""
 
-    pass
+    def __init__(self, email: str = None):
+        self.email = email
+        super().__init__("Email not verified")
 
 
 class PostNotFoundException(WeTalkException):
@@ -118,6 +120,10 @@ def create_exception_handler(
         content = initial_detail.copy()
         if exc.args and isinstance(exc.args[0], str):
             content["message"] = exc.args[0]
+
+        if hasattr(exc, "email") and exc.email:
+            content["email"] = exc.email
+
         return JSONResponse(content=content, status_code=status_code)
 
     return exception_handler

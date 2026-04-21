@@ -31,9 +31,9 @@ class UserService:
         
         token = create_url_safe_token({"email": new_user.email, "uid": str(new_user.id)})
         
-        # FIX 2: Ensure protocol is present (unless handled in settings)
-        # Using https:// explicitly is safer if settings.DOMAIN_NAME is just "example.com"
-        link = f"https://{settings.DOMAIN_NAME}/api/v1/auth/users/verify/{token}"
+        # FIX 2: Ensure protocol is present
+        protocol = "http" if "localhost" in settings.DOMAIN_NAME or "127.0.0.1" in settings.DOMAIN_NAME else "https"
+        link = f"{protocol}://{settings.DOMAIN_NAME}/api/v1/auth/users/verify/{token}"
         
         template_body = {"username": new_user.username, "link": link}
         
@@ -62,8 +62,8 @@ class UserService:
             raise UserNotFoundException() # Ideally returns 401 Unauthorized
         if not verify_password(password, user.password_hash):
             raise InvalidCredentials()
-        if user.is_verified is False:
-            raise EmailNotVerifiedException()
+        if not user.is_verified:
+            raise EmailNotVerifiedException(email=user.email)
         
         # 3. Create Tokens (Use 'sub' for the user ID!)
         access_token = utils.create_access_token({"sub": str(user.id)})
@@ -108,15 +108,41 @@ class UserService:
 
     async def verify_user_email(self, token: str):
         token_data = utils.decode_url_safe_token(token)
+        if not token_data:
+            logging.error("Verification token decode failed")
+            raise InvalidToken()
+
         email = token_data.get("email")
+        uid = token_data.get("uid")
         
-        user = await self.get_user(email)
+        logging.info(f"Verifying user with email: {email}, uid: {uid}")
+
+        user = None
+        if uid:
+            user = await User.get(uid)
+
+        if not user and email:
+            user = await User.find_one(User.email == email)
         
         if not user:
+            logging.error(f"User not found for verification: email={email}, uid={uid}")
             raise UserNotFoundException()
         
-        user.is_verified = True
-        await user.save()
+        if user.is_verified:
+            logging.info(f"User {user.email} is already verified.")
+            return
+
+        # Use a more explicit update with string key to ensure it hits the DB correctly
+        await User.find_one(User.id == user.id).update({"$set": {"is_verified": True}})
+
+        # Double check and force if necessary
+        updated_user = await User.get(user.id)
+        if not updated_user or not updated_user.is_verified:
+            logging.warning(f"Verification update didn't persist for {user.email}, trying manual save")
+            user.is_verified = True
+            await user.save()
+
+        logging.info(f"User {user.email} marked as verified.")
         
     async def initiate_password_reset(self, email: str):
         user = await self.get_user(email)
@@ -153,7 +179,8 @@ class UserService:
             return {"message": "Email is already verified."}
 
         token = create_url_safe_token({"email": user.email, "uid": str(user.id)})
-        link = f"https://{settings.DOMAIN_NAME}/api/v1/auth/users/verify/{token}"
+        protocol = "http" if "localhost" in settings.DOMAIN_NAME or "127.0.0.1" in settings.DOMAIN_NAME else "https"
+        link = f"{protocol}://{settings.DOMAIN_NAME}/api/v1/auth/users/verify/{token}"
         template_body = {"username": user.username, "link": link}
         send_email.delay([user.email], "Welcome to WeTalk", template_body, template_name="verify_email.html")
         return {"message": "Verification email resent successfully."}
