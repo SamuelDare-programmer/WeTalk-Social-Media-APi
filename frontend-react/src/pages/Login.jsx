@@ -114,7 +114,7 @@ const Login = () => {
     };
 
     return (
-        <div className="bg-gray-50 dark:bg-[#1a1a2e] font-body antialiased min-h-screen flex items-center justify-center p-4 text-gray-900 dark:text-[#e0e0e0] transition-colors duration-300">
+        <main className="bg-gray-50 dark:bg-[#1a1a2e] font-body antialiased min-h-screen flex items-center justify-center p-4 text-gray-900 dark:text-[#e0e0e0] transition-colors duration-300">
             <SEO
                 title="Login"
                 description="Log in to your WeTalk account to connect with your friends and pick up right where you left off."
@@ -300,7 +300,7 @@ const Login = () => {
                             height="800"
                         />
                         <div className="absolute inset-0 bg-[#334BA2]/90 via-purple-900/80 to-black/90 mix-blend-multiply"></div>
-                        <div className="absolute top-0 right-0 w-full h-full bg-gradient-to-bl from-[#7987C2]/20 to-transparent"></div>
+                        <div className="absolute top-0 right-0 w-full h-full bg-gradient-to-bl from-[#8B9AD9]/20 to-transparent"></div>
                     </div>
 
                     <div className="relative z-10 text-center max-w-md backdrop-blur-sm bg-black/20 p-8 rounded-2xl border border-white/10 shadow-2xl">
@@ -366,7 +366,7 @@ const Login = () => {
                                 <button
                                     type="button"
                                     onClick={() => setShowPassword(!showPassword)}
-                                    className="absolute right-3 top-3 text-gray-500 hover:text-[#334BA2] transition-colors focus:outline-none"
+                                    className="absolute right-2 top-2 p-1.5 text-gray-500 hover:text-[#334BA2] transition-colors focus:outline-none"
                                     aria-label={showPassword ? "Hide password" : "Show password"}
                                 >
                                     {showPassword ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
@@ -387,7 +387,7 @@ const Login = () => {
                                     Keep me logged in
                                 </span>
                             </label>
-                            <Link to="/forgot-password" className="text-[#7987C2] hover:text-blue-400 font-medium transition-colors">
+                            <Link to="/forgot-password" className="text-[#8B9AD9] hover:text-blue-400 font-medium transition-colors">
                                 Forgot password?
                             </Link>
                         </div>
@@ -407,13 +407,13 @@ const Login = () => {
 
                     <div className="mt-8 text-center text-sm text-gray-500 dark:text-gray-400 transition-colors duration-300">
                         Don't have an account?{' '}
-                        <Link to="/signup" className="text-[#7987C2] font-bold hover:underline">
+                        <Link to="/signup" className="text-[#8B9AD9] font-bold hover:underline">
                             Create account
                         </Link>
                     </div>
                 </div>
             </div>
-        </div>
+        </main>
     );
 };
 

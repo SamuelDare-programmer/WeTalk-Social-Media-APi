@@ -69,7 +69,7 @@ const Signup = () => {
     }
 
     return (
-        <div className="bg-gray-50 dark:bg-[#0B1120] font-body min-h-screen flex items-center justify-center p-4 antialiased transition-colors duration-300 text-gray-800 dark:text-gray-100">
+        <main className="bg-gray-50 dark:bg-[#0B1120] font-body min-h-screen flex items-center justify-center p-4 antialiased transition-colors duration-300 text-gray-800 dark:text-gray-100">
             <SEO
                 title="Create Account"
                 description="Join WeTalk today! Create an account to connect with friends and explore new horizons."
@@ -214,7 +214,7 @@ const Signup = () => {
                                     <button
                                         type="button"
                                         onClick={() => setShowPassword(!showPassword)}
-                                        className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 focus:outline-none"
+                                        className="absolute inset-y-0 right-0 flex items-center px-3 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 focus:outline-none"
                                         aria-label={showPassword ? "Hide password" : "Show password"}
                                     >
                                         {showPassword ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
@@ -240,7 +240,7 @@ const Signup = () => {
                         <div className="mt-8 text-center text-xs">
                             <p className="text-gray-600 dark:text-gray-400">
                                 Already have an account?{' '}
-                                <Link to="/login" className="font-semibold text-[#7987C2] hover:text-[#334BA2] dark:hover:text-white transition-colors">
+                                <Link to="/login" className="font-semibold text-[#8B9AD9] hover:text-[#334BA2] dark:hover:text-white transition-colors">
                                     Log in
                                 </Link>
                             </p>
@@ -248,7 +248,7 @@ const Signup = () => {
                     </div>
                 </div>
             </div>
-        </div>
+        </main>
     );
 };
 

@@ -23,6 +23,11 @@ export const AuthProvider = ({ children }) => {
             const accessToken = localStorage.getItem('access_token') || sessionStorage.getItem('access_token');
             const refreshToken = localStorage.getItem('refresh_token') || sessionStorage.getItem('refresh_token');
 
+            if (!accessToken && !refreshToken) {
+                setLoading(false);
+                return;
+            }
+
             if (!accessToken && refreshToken) {
                 // Try to refresh before initial user fetch
                 try {

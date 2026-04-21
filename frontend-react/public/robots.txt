@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# Sitemaps (optional)
+# Sitemap: https://we-talk-social-media-a-pi.vercel.app/sitemap.xml

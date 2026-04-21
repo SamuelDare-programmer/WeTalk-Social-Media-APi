@@ -47,7 +47,7 @@ const ForgotPassword = () => {
     }
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-900 p-4">
+        <main className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-900 p-4">
             <SEO
                 title="Forgot Password"
                 description="Forgot your WeTalk password? No worries. Enter your email address and we'll send you a link to reset it."
@@ -94,7 +94,7 @@ const ForgotPassword = () => {
                     </button>
                 </form>
             </div>
-        </div>
+        </main>
     );
 };
 
