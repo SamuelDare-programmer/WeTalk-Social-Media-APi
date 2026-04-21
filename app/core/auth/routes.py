@@ -69,7 +69,8 @@ async def delete_user(current_user = Depends(get_current_user)):
 async def verify_email(token: str):
     await user_service.verify_user_email(token)
     domain_name = settings.FRONTEND_DOMAIN_NAME
-    return RedirectResponse(url=f"https://{domain_name}/login?verified=true")
+    protocol = "http" if "localhost" in domain_name or "127.0.0.1" in domain_name else "https"
+    return RedirectResponse(url=f"{protocol}://{domain_name}/login?verified=true")
 
 @router.post("/password_reset")
 async def request_password_reset(email: str):
