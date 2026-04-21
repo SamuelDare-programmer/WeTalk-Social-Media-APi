@@ -165,6 +165,12 @@ const ShortCard = React.memo(({ post, mediaItem, isActive, onComment }) => {
     const optimizedUrl = media?.optimized_url || media?.view_link?.replace(/\.(jpg|jpeg|png|webp)$/i, ".mp4").replace(/\.[^/.]+$/, ".mp4");
     const thumbUrl = media?.thumbnail_url || media?.view_link?.replace(/\.[^/.]+$/, ".jpg");
 
+    // Low-res version for background blur - significantly reduces payload size
+    // Using Cloudinary transformation to get a tiny image since it's heavily blurred anyway
+    const lowResBackgroundUrl = thumbUrl?.includes('res.cloudinary.com')
+        ? thumbUrl.replace('/upload/', '/upload/w_50,c_fill,q_auto:low,f_auto/')
+        : thumbUrl;
+
     // For VideoPlayer src, we want HLS if available, otherwise optimizedUrl
     const videoSrc = hlsUrl || optimizedUrl;
 
@@ -173,27 +179,30 @@ const ShortCard = React.memo(({ post, mediaItem, isActive, onComment }) => {
             {/* Blurred Background for immersion */}
             <div className="absolute inset-0 z-0">
                 <img
-                    src={thumbUrl}
+                    src={lowResBackgroundUrl}
                     className="h-full w-full object-cover blur-3xl opacity-50 scale-110"
                     alt=""
+                    loading="lazy"
                 />
             </div>
 
             {videoSrc ? (
-                <VideoPlayer
-                    ref={videoRef}
-                    src={videoSrc}
-                    fallbackSrc={optimizedUrl}
-                    poster={thumbUrl}
-                    className="relative z-10 max-h-full w-auto object-contain shadow-2xl transition-transform duration-300"
-                    loop
-                    playsInline
-                    muted={isMuted}
-                    onClick={handleTap}
-                    onTimeUpdate={onTimeUpdate}
-                    onLoadedMetadata={onLoadedMetadata}
-                    crossOrigin="anonymous"
-                />
+                <div className="relative z-10 h-full w-full flex items-center justify-center">
+                    <VideoPlayer
+                        ref={videoRef}
+                        src={videoSrc}
+                        fallbackSrc={optimizedUrl}
+                        poster={thumbUrl}
+                        className="max-h-full w-auto aspect-[9/16] object-contain shadow-2xl transition-transform duration-300"
+                        loop
+                        playsInline
+                        muted={isMuted}
+                        onClick={handleTap}
+                        onTimeUpdate={onTimeUpdate}
+                        onLoadedMetadata={onLoadedMetadata}
+                        crossOrigin="anonymous"
+                    />
+                </div>
             ) : (
                 <div className="relative z-10 flex items-center justify-center text-white/50">
                     <Loader2 className="size-8 animate-spin" />
@@ -238,6 +247,7 @@ const ShortCard = React.memo(({ post, mediaItem, isActive, onComment }) => {
             <div className="absolute right-4 bottom-24 flex flex-col gap-6 z-20">
                 <button
                     onClick={handleLike}
+                    aria-label={liked ? "Unlike" : "Like"}
                     className="flex flex-col items-center gap-1 group"
                 >
                     <div className={`p-3 rounded-full bg-black/20 backdrop-blur-md group-hover:bg-black/40 transition-all ${liked ? 'text-pink-500' : 'text-white'}`}>
@@ -248,6 +258,7 @@ const ShortCard = React.memo(({ post, mediaItem, isActive, onComment }) => {
 
                 <button
                     onClick={onComment}
+                    aria-label="Comment"
                     className="flex flex-col items-center gap-1 group"
                 >
                     <div className="p-3 rounded-full bg-black/20 backdrop-blur-md group-hover:bg-black/40 transition-all text-white">
@@ -258,6 +269,7 @@ const ShortCard = React.memo(({ post, mediaItem, isActive, onComment }) => {
 
                 <button
                     onClick={toggleMute}
+                    aria-label={isMuted ? "Unmute" : "Mute"}
                     className="p-3 rounded-full bg-black/20 backdrop-blur-md group-hover:bg-black/40 transition-all text-white"
                 >
                     {isMuted ? <VolumeX className="size-7" /> : <Volume2 className="size-7" />}
@@ -269,7 +281,7 @@ const ShortCard = React.memo(({ post, mediaItem, isActive, onComment }) => {
                 <div className="flex items-center gap-3 mb-4 pointer-events-auto w-fit">
                     <img
                         src={avatarUrl}
-                        className="size-10 rounded-full border-2 border-white cursor-pointer"
+                        className="size-10 rounded-full border-2 border-white cursor-pointer object-cover"
                         alt=""
                         onClick={() => username && navigate(`/profile/${username}`)}
                     />
@@ -305,6 +317,7 @@ const ShortCard = React.memo(({ post, mediaItem, isActive, onComment }) => {
                     min="0"
                     max={duration || 0}
                     step="0.1"
+                    aria-label="Video progress"
                     value={currentTime}
                     onChange={handleSeek}
                     onClick={(e) => e.stopPropagation()}
@@ -387,6 +400,7 @@ const Shorts = () => {
             {/* Back Button */}
             <button
                 onClick={() => navigate(-1)}
+                aria-label="Go back"
                 className="absolute top-6 left-6 z-[70] p-2 bg-black/40 backdrop-blur-md rounded-full text-white hover:bg-black/60 transition-all active:scale-95 flex items-center justify-center border border-white/10"
             >
                 <ChevronLeft className="size-6" />

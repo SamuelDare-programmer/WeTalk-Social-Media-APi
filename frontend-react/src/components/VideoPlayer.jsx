@@ -94,7 +94,9 @@ const VideoPlayer = forwardRef(({ src, fallbackSrc, poster, className, muted, lo
             onClick={onClick}
             crossOrigin={crossOrigin}
             preload="metadata"
-        />
+        >
+            <track kind="captions" />
+        </video>
     );
 });
 

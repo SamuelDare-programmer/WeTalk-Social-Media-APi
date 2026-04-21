@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://we-talk-social-media-a-pi.vercel.app/sitemap.xml
