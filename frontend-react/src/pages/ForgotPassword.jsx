@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import axios from '../api/axios';
+import SEO from '../components/SEO';
 import { Mail, ArrowLeft, Loader2 } from 'lucide-react';
 
 const ForgotPassword = () => {
@@ -47,6 +48,10 @@ const ForgotPassword = () => {
 
     return (
         <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-900 p-4">
+            <SEO
+                title="Forgot Password"
+                description="Forgot your WeTalk password? No worries. Enter your email address and we'll send you a link to reset it."
+            />
             <div className="max-w-md w-full bg-white dark:bg-slate-800 rounded-2xl shadow-xl p-8">
                 <Link to="/login" className="inline-flex items-center gap-2 text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 mb-6 transition-colors">
                     <ArrowLeft className="size-4" /> Back to Login
@@ -65,10 +70,11 @@ const ForgotPassword = () => {
 
                 <form onSubmit={handleSubmit} className="space-y-6">
                     <div>
-                        <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">Email Address</label>
+                        <label htmlFor="email" className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">Email Address</label>
                         <div className="relative">
                             <Mail className="absolute left-3 top-1/2 -translate-y-1/2 size-5 text-slate-400" />
                             <input
+                                id="email"
                                 type="email"
                                 required
                                 value={email}

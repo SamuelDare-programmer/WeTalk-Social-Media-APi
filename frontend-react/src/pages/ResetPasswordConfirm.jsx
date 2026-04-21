@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import axios from '../api/axios';
+import SEO from '../components/SEO';
 import { Lock, Loader2, CheckCircle } from 'lucide-react';
 
 const ResetPasswordConfirm = () => {
@@ -63,6 +64,10 @@ const ResetPasswordConfirm = () => {
 
     return (
         <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-900 p-4">
+            <SEO
+                title="Reset Password"
+                description="Securely reset your WeTalk password and get back to connecting with your friends."
+            />
             <div className="max-w-md w-full bg-white dark:bg-slate-800 rounded-2xl shadow-xl p-8">
                 <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-2 text-center">New Password</h2>
                 <p className="text-slate-600 dark:text-slate-400 mb-8 text-sm text-center">
@@ -77,10 +82,11 @@ const ResetPasswordConfirm = () => {
 
                 <form onSubmit={handleSubmit} className="space-y-6">
                     <div>
-                        <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">New Password</label>
+                        <label htmlFor="new_password" className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">New Password</label>
                         <div className="relative">
                             <Lock className="absolute left-3 top-1/2 -translate-y-1/2 size-5 text-slate-400" />
                             <input
+                                id="new_password"
                                 type="password"
                                 required
                                 value={passwords.new_password}
@@ -92,10 +98,11 @@ const ResetPasswordConfirm = () => {
                     </div>
 
                     <div>
-                        <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">Confirm Password</label>
+                        <label htmlFor="confirm_password" className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">Confirm Password</label>
                         <div className="relative">
                             <Lock className="absolute left-3 top-1/2 -translate-y-1/2 size-5 text-slate-400" />
                             <input
+                                id="confirm_password"
                                 type="password"
                                 required
                                 value={passwords.confirm_password}

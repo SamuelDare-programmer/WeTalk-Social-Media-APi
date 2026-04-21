@@ -3,7 +3,8 @@ import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import axios from '../api/axios';
-import { LogIn, Sun, Moon, User, Eye, EyeOff, LayoutGrid, AlertCircle, Loader2, CheckCircle, Mail, Edit2 } from 'lucide-react';
+import SEO from '../components/SEO';
+import { Sun, Moon, User, Eye, EyeOff, LayoutGrid, AlertCircle, Loader2, CheckCircle, Mail, Edit2 } from 'lucide-react';
 
 const Login = () => {
     const [username, setUsername] = useState('');
@@ -114,6 +115,10 @@ const Login = () => {
 
     return (
         <div className="bg-gray-50 dark:bg-[#1a1a2e] font-body antialiased min-h-screen flex items-center justify-center p-4 text-gray-900 dark:text-[#e0e0e0] transition-colors duration-300">
+            <SEO
+                title="Login"
+                description="Log in to your WeTalk account to connect with your friends and pick up right where you left off."
+            />
             <style>{`
                 @keyframes subtle-zoom {
                     0% { transform: scale(1); }
@@ -204,8 +209,9 @@ const Login = () => {
                         ) : (
                             <form onSubmit={handleUpdateEmail} className="flex flex-col gap-3 mt-2">
                                 <div className="space-y-1">
-                                    <label className="text-[10px] font-bold uppercase text-gray-500 dark:text-gray-400 ml-1">New Email Address</label>
+                                    <label htmlFor="newEmail" className="text-[10px] font-bold uppercase text-gray-500 dark:text-gray-400 ml-1">New Email Address</label>
                                     <input
+                                        id="newEmail"
                                         type="email"
                                         value={newEmail}
                                         onChange={(e) => setNewEmail(e.target.value)}
@@ -215,8 +221,9 @@ const Login = () => {
                                     />
                                 </div>
                                 <div className="space-y-1">
-                                    <label className="text-[10px] font-bold uppercase text-gray-500 dark:text-gray-400 ml-1">Password to Confirm</label>
+                                    <label htmlFor="updatePassword" className="text-[10px] font-bold uppercase text-gray-500 dark:text-gray-400 ml-1">Password to Confirm</label>
                                     <input
+                                        id="updatePassword"
                                         type="password"
                                         value={updatePassword}
                                         onChange={(e) => setUpdatePassword(e.target.value)}
@@ -282,12 +289,15 @@ const Login = () => {
             <div className="bg-white dark:bg-[#24243e] rounded-2xl shadow-2xl w-full max-w-5xl flex overflow-hidden min-h-[600px] flex-col md:flex-row relative transition-colors duration-300">
 
                 {/* Left Side (Image) */}
-                <div className="w-full md:w-1/2 relative bg-gray-900 overflow-hidden order-1 md:order-1 flex flex-col justify-center items-center text-white p-8">
+                <div className="hidden md:flex w-full md:w-1/2 relative bg-gray-900 overflow-hidden order-1 md:order-1 flex-col justify-center items-center text-white p-8">
                     <div className="absolute inset-0 z-0">
                         <img
                             alt="Abstract background"
                             className="w-full h-full object-cover opacity-80 mix-blend-overlay animate-subtle-zoom"
                             src="https://lh3.googleusercontent.com/aida-public/AB6AXuBV_Ht34b0kebMA-ZpRg1jhfIGLLKd_ltwLJSDM2Am-xyLbkR9Uo3jsy-teR_bq5NvcpQYHwnUblAhonOI_UV2evIMe4KDgTardZjXQ8QzL7xG2G5A26gTIfiwIBjvFwc2sXY7h97Aw67FnfvJM-P9Ly2r44Kmvcxr_3q2xmEz8vioPWXSEtjNXyq9NiaNVdtalwGdcq8m5ukj50I7VmsI9OkIK9vE6k95e5EU4xsbD4SFbwijvhV-YDYnF0q8OfkDJXpNW0p1rUtxd"
+                            fetchpriority="high"
+                            width="600"
+                            height="800"
                         />
                         <div className="absolute inset-0 bg-[#334BA2]/90 via-purple-900/80 to-black/90 mix-blend-multiply"></div>
                         <div className="absolute top-0 right-0 w-full h-full bg-gradient-to-bl from-[#7987C2]/20 to-transparent"></div>
@@ -322,11 +332,12 @@ const Login = () => {
 
                     <form onSubmit={handleSubmit} className={`space-y-6 ${shake ? 'animate-shake' : ''}`}>
                         <div className="space-y-1">
-                            <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 ml-1 transition-colors duration-300">
+                            <label htmlFor="username" className="block text-xs font-medium text-gray-700 dark:text-gray-300 ml-1 transition-colors duration-300">
                                 Username
                             </label>
                             <div className="relative">
                                 <input
+                                    id="username"
                                     type="text"
                                     value={username}
                                     onChange={(e) => setUsername(e.target.value)}
@@ -339,11 +350,12 @@ const Login = () => {
                         </div>
 
                         <div className="space-y-1">
-                            <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 ml-1 transition-colors duration-300">
+                            <label htmlFor="password" className="block text-xs font-medium text-gray-700 dark:text-gray-300 ml-1 transition-colors duration-300">
                                 Password
                             </label>
                             <div className="relative">
                                 <input
+                                    id="password"
                                     type={showPassword ? "text" : "password"}
                                     value={password}
                                     onChange={(e) => setPassword(e.target.value)}
@@ -355,6 +367,7 @@ const Login = () => {
                                     type="button"
                                     onClick={() => setShowPassword(!showPassword)}
                                     className="absolute right-3 top-3 text-gray-500 hover:text-[#334BA2] transition-colors focus:outline-none"
+                                    aria-label={showPassword ? "Hide password" : "Show password"}
                                 >
                                     {showPassword ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
                                 </button>
@@ -362,8 +375,9 @@ const Login = () => {
                         </div>
 
                         <div className="flex items-center justify-between text-xs md:text-sm">
-                            <label className="flex items-center space-x-2 cursor-pointer">
+                            <label htmlFor="rememberMe" className="flex items-center space-x-2 cursor-pointer">
                                 <input
+                                    id="rememberMe"
                                     type="checkbox"
                                     checked={rememberMe}
                                     onChange={(e) => setRememberMe(e.target.checked)}

@@ -55,8 +55,9 @@ api.interceptors.response.use(
                 sessionStorage.removeItem('access_token');
                 sessionStorage.removeItem('refresh_token');
 
-                // If we're already on login, don't redirect (keeps query params)
-                if (window.location.pathname !== '/login') {
+                // If we're already on login or other public auth pages, don't redirect
+                const publicRoutes = ['/login', '/signup', '/forgot-password', '/reset-password/confirm'];
+                if (!publicRoutes.includes(window.location.pathname)) {
                     // Include existing search params in the redirect
                     const currentSearch = window.location.search;
                     window.location.href = `/login${currentSearch}`;
