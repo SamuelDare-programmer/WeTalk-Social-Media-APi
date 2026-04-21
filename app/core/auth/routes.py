@@ -67,6 +67,7 @@ async def delete_user(current_user = Depends(get_current_user)):
 
 @router.get("/verify/{token:str}")
 async def verify_email(token: str):
+    print(token)
     await user_service.verify_user_email(token)
     domain_name = settings.FRONTEND_DOMAIN_NAME
     protocol = "http" if "localhost" in domain_name or "127.0.0.1" in domain_name else "https"
