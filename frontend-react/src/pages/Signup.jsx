@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import axios from '../api/axios';
 import { useTheme } from '../context/ThemeContext';
-import { UserPlus, AlertCircle, CheckCircle, Sun, Moon, Eye, EyeOff, LayoutGrid, Loader2 } from 'lucide-react';
+import SEO from '../components/SEO';
+import { AlertCircle, CheckCircle, Sun, Moon, Eye, EyeOff, LayoutGrid, Loader2 } from 'lucide-react';
 
 const Signup = () => {
     const { isDarkMode, toggleTheme } = useTheme();
@@ -69,6 +70,10 @@ const Signup = () => {
 
     return (
         <div className="bg-gray-50 dark:bg-[#0B1120] font-body min-h-screen flex items-center justify-center p-4 antialiased transition-colors duration-300 text-gray-800 dark:text-gray-100">
+            <SEO
+                title="Create Account"
+                description="Join WeTalk today! Create an account to connect with friends and explore new horizons."
+            />
             <style>{`
                 @keyframes subtle-zoom {
                     0% { transform: scale(1); }
@@ -88,6 +93,9 @@ const Signup = () => {
                             alt="Abstract background"
                             className="w-full h-full object-cover opacity-80 animate-subtle-zoom"
                             src="https://lh3.googleusercontent.com/aida-public/AB6AXuDNxkSEEYxpwcnyPkscsW9A45IbDetTSqKmu_P2R0Xj_Wx_5W5pXYanEqzdD-IKWRrmyEDEQAVgALN2zLo2QdrPaCJ8mzSkwa2GoP2cxNVBwnbni1Q89WK441bXQtoXedMMO-UFvZ3VJqG_-BzpqXvtRvwWmxfY6Az_fwpuz9XjSMqoZFqYZnhq2cNRkij2qb1bJyJLrx0K__lJKS1zBXYEj7TgqEvKzu-X3wN5AMlc4km0PZvXwo_d8uPDPRpZfbystLmO35Bly2Ll"
+                            fetchpriority="high"
+                            width="500"
+                            height="650"
                         />
                         <div className="absolute inset-0 bg-[#334BA2]/60 backdrop-blur-[2px]"></div>
                         <div className="absolute top-10 left-10 w-24 h-24 bg-white/10 rounded-full blur-xl"></div>
@@ -135,8 +143,9 @@ const Signup = () => {
                         <form onSubmit={handleSubmit} className="space-y-5">
                             <div className="flex flex-col sm:flex-row gap-4">
                                 <div className="w-full">
-                                    <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">First Name</label>
+                                    <label htmlFor="first_name" className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">First Name</label>
                                     <input
+                                        id="first_name"
                                         name="first_name"
                                         type="text"
                                         required
@@ -147,8 +156,9 @@ const Signup = () => {
                                     />
                                 </div>
                                 <div className="w-full">
-                                    <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Last Name</label>
+                                    <label htmlFor="last_name" className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Last Name</label>
                                     <input
+                                        id="last_name"
                                         name="last_name"
                                         type="text"
                                         required
@@ -161,8 +171,9 @@ const Signup = () => {
                             </div>
 
                             <div>
-                                <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Username</label>
+                                <label htmlFor="username" className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Username</label>
                                 <input
+                                    id="username"
                                     name="username"
                                     type="text"
                                     required
@@ -174,8 +185,9 @@ const Signup = () => {
                             </div>
 
                             <div>
-                                <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Email</label>
+                                <label htmlFor="email" className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Email</label>
                                 <input
+                                    id="email"
                                     name="email"
                                     type="email"
                                     required
@@ -187,9 +199,10 @@ const Signup = () => {
                             </div>
 
                             <div>
-                                <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Password</label>
+                                <label htmlFor="password" className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Password</label>
                                 <div className="relative">
                                     <input
+                                        id="password"
                                         name="password"
                                         type={showPassword ? "text" : "password"}
                                         required
@@ -202,6 +215,7 @@ const Signup = () => {
                                         type="button"
                                         onClick={() => setShowPassword(!showPassword)}
                                         className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 focus:outline-none"
+                                        aria-label={showPassword ? "Hide password" : "Show password"}
                                     >
                                         {showPassword ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
                                     </button>
