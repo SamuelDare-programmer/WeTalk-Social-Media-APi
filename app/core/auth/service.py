@@ -62,8 +62,8 @@ class UserService:
             raise UserNotFoundException() # Ideally returns 401 Unauthorized
         if not verify_password(password, user.password_hash):
             raise InvalidCredentials()
-        if user.is_verified is False:
-            raise EmailNotVerifiedException()
+        if not user.is_verified:
+            raise EmailNotVerifiedException(email=user.email)
         
         # 3. Create Tokens (Use 'sub' for the user ID!)
         access_token = utils.create_access_token({"sub": str(user.id)})
@@ -108,15 +108,23 @@ class UserService:
 
     async def verify_user_email(self, token: str):
         token_data = utils.decode_url_safe_token(token)
+        if not token_data:
+            raise InvalidToken()
+
         email = token_data.get("email")
+        uid = token_data.get("uid")
         
-        user = await self.get_user(email)
+        user = None
+        if uid:
+            user = await self.get_user_by_id(uid)
+
+        if not user and email:
+            user = await self.get_user(email)
         
         if not user:
             raise UserNotFoundException()
         
-        user.is_verified = True
-        await user.save()
+        await user.update({"$set": {"is_verified": True}})
         
     async def initiate_password_reset(self, email: str):
         user = await self.get_user(email)

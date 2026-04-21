@@ -30,19 +30,8 @@ async def create_user(user: UserCreateModel):
 
 @router.post("/login", response_model=dict, status_code=status.HTTP_202_ACCEPTED)
 async def login_user(form_data: OAuth2PasswordRequestForm = Depends()):
-    try:
-        token = await user_service.authenticate_user(form_data.username, form_data.password)
-        return token
-    except EmailNotVerifiedException:
-        user = await user_service.get_user_by_username_or_email(form_data.username)
-        return JSONResponse(
-            status_code=status.HTTP_403_FORBIDDEN,
-            content={
-                "message": "Email not verified",
-                "email": user.email,
-                "error_code": "email_not_verified"
-            }
-        )
+    token = await user_service.authenticate_user(form_data.username, form_data.password)
+    return token
 
 @router.post("/resend-verification")
 async def resend_verification(payload: ResendVerificationModel):

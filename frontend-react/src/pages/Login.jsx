@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import axios from '../api/axios';
@@ -19,9 +19,20 @@ const Login = () => {
     const [updatePassword, setUpdatePassword] = useState('');
     const [resendSuccess, setResendSuccess] = useState('');
     const [resendLoading, setResendLoading] = useState(false);
+    const [verificationSuccess, setVerificationSuccess] = useState(false);
     const navigate = useNavigate();
+    const location = useLocation();
     const { login } = useAuth();
     const { isDarkMode, toggleTheme } = useTheme();
+
+    useEffect(() => {
+        const queryParams = new URLSearchParams(location.search);
+        if (queryParams.get('verified') === 'true') {
+            setVerificationSuccess(true);
+            // Clear the query parameter without refreshing the page
+            navigate('/login', { replace: true });
+        }
+    }, [location, navigate]);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -121,6 +132,24 @@ const Login = () => {
                     animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
                 }
             `}</style>
+            {/* Verification Success Toast */}
+            {verificationSuccess && (
+                <div className="fixed top-6 left-1/2 transform -translate-x-1/2 z-[70] animate-in fade-in slide-in-from-top-5 duration-300">
+                    <div className="backdrop-blur-xl bg-green-500/90 border border-green-400 shadow-2xl rounded-2xl px-6 py-4 flex items-center gap-4 min-w-[320px]">
+                        <div className="flex items-center justify-center w-10 h-10 rounded-full bg-white/20">
+                            <CheckCircle className="size-6 text-white" />
+                        </div>
+                        <div className="flex-1">
+                            <h4 className="font-bold text-sm text-white font-display">Account Verified</h4>
+                            <p className="text-xs text-green-50 text-medium mt-0.5">Your email has been successfully verified. You can now log in.</p>
+                        </div>
+                        <button onClick={() => setVerificationSuccess(false)} className="text-white/60 hover:text-white transition-colors">
+                            <span className="text-xl">×</span>
+                        </button>
+                    </div>
+                </div>
+            )}
+
             {/* Notification Toast (Error handling) */}
             {error && !unverifiedEmail && (
                 <div className="fixed top-6 left-1/2 transform -translate-x-1/2 z-[60] animate-in fade-in slide-in-from-top-5 duration-300">
