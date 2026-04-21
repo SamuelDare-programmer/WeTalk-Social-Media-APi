@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Home, Compass, Film, MessageSquare, Bell, User, PlusSquare, Search, LogOut, Menu, X, Sun, Moon, Plus, Image, Clapperboard } from 'lucide-react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation } from '../lib/react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import axios from '../api/axios';
 import { useTheme } from '../context/ThemeContext';

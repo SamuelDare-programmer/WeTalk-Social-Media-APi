@@ -1,11 +1,13 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import axios from '../api/axios';
 import { Search, Loader2 } from 'lucide-react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation } from '../lib/react-router-dom';
 import PostDetailModal from '../components/PostDetailModal';
 import { AnimatePresence } from 'framer-motion';
 import useInfiniteScroll from '../hooks/useInfiniteScroll';
 import useDebounce from '../hooks/useDebounce';
+
+const categories = ['All', 'Pictures', 'Videos', 'Places'];
 
 const Explore = () => {
     const [selectedPost, setSelectedPost] = useState(null);
@@ -17,8 +19,6 @@ const Explore = () => {
 
     const location = useLocation();
     const navigate = useNavigate();
-
-    const categories = ['All', 'Pictures', 'Videos', 'Places'];
 
     // Parse Query Params
     const queryParams = new URLSearchParams(location.search);

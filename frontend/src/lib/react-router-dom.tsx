@@ -25,7 +25,7 @@ export const Link = ({ to, replace, ...props }) => {
 export const useNavigate = () => {
     const router = useRouter();
 
-    return (to, options = {}) => {
+    return (to, options: { replace?: boolean } = {}) => {
         if (typeof to === 'number') {
             if (to === -1) {
                 router.back();

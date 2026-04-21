@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useContext, useEffect, useState } from 'react';
 
-const ThemeContext = createContext();
+const ThemeContext = createContext(null);
 
 export const useTheme = () => useContext(ThemeContext);
 
@@ -11,7 +11,6 @@ export const ThemeProvider = ({ children }) => {
     useEffect(() => {
         const saved = window.localStorage.getItem('theme');
         const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-        // eslint-disable-next-line react-hooks/set-state-in-effect
         setIsDarkMode(saved ? saved === 'dark' : prefersDark);
     }, []);
 

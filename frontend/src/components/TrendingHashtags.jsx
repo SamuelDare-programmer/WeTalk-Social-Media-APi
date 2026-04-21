@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '../lib/react-router-dom';
 import axios from '../api/axios';
 import { TrendingUp } from 'lucide-react';
 

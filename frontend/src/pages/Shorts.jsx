@@ -3,7 +3,7 @@ import axios from '../api/axios';
 import { Heart, MessageSquare, Music2, Loader2, Volume2, VolumeX, ChevronLeft, Play, Pause } from 'lucide-react';
 import { useVideo } from '../context/VideoContext';
 import { useAuth } from '../context/AuthContext';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '../lib/react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import PostDetailModal from '../components/PostDetailModal';
 import VideoPlayer from '../components/VideoPlayer';
@@ -53,7 +53,7 @@ const ShortCard = React.memo(({ post, mediaItem, isActive, onComment }) => {
         } else if (author.is_following !== undefined) {
             setIsFollowing(author.is_following);
         }
-    }, [ownerId, author.username]);
+    }, [ownerId, author.username, author.is_following]);
 
     useEffect(() => {
         if (isActive && videoRef.current) {
@@ -76,10 +76,10 @@ const ShortCard = React.memo(({ post, mediaItem, isActive, onComment }) => {
             videoRef.current.pause();
             setIsPlaying(false);
         }
-    }, [isActive, postId, playVideo]);
+    }, [isActive, postId, playVideo, setIsMuted]);
 
     const handleTap = (e) => {
-        const now = Date.now();
+        const now = e.timeStamp;
         const DOUBLE_TAP_DELAY = 300;
         if (now - lastTap.current < DOUBLE_TAP_DELAY) {
             // Double tap

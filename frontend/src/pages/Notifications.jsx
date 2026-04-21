@@ -3,7 +3,7 @@ import { Heart, MessageCircle, UserPlus, Star, MoreHorizontal, Loader2, Check, R
 import { motion, AnimatePresence } from 'framer-motion';
 import { formatDistanceToNow } from 'date-fns';
 import axios from '../api/axios';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '../lib/react-router-dom';
 import PostDetailModal from '../components/PostDetailModal';
 
 const Notifications = () => {

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link } from '../lib/react-router-dom';
 import axios from '../api/axios';
 import { useTheme } from '../context/ThemeContext';
 import SEO from '../components/SEO';

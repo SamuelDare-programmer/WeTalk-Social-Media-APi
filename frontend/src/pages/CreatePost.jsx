@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Image as ImageIcon, X, MapPin, Tag, Smile, Loader2, Search, Plus, AlertCircle } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '../lib/react-router-dom';
 import axios from '../api/axios';
 import { motion, AnimatePresence } from 'framer-motion';
 

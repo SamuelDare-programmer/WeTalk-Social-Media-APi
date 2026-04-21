@@ -1,1 +1,1 @@
-export { default } from '../../../src/pages/ResetPasswordConfirm';
+export { default } from '../../src/pages/ResetPasswordConfirm.jsx';

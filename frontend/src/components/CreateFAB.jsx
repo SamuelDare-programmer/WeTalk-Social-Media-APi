@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Plus, Edit3, Clapperboard, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '../lib/react-router-dom';
 
 const CreateFAB = () => {
     const [isOpen, setIsOpen] = useState(false);

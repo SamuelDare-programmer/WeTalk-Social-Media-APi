@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useContext, useState, useEffect } from 'react';
 
-const VideoContext = createContext();
+const VideoContext = createContext(null);
 
 export const useVideo = () => useContext(VideoContext);
 
@@ -11,7 +11,6 @@ export const VideoProvider = ({ children }) => {
 
     useEffect(() => {
         const saved = window.localStorage.getItem('video_muted');
-        // eslint-disable-next-line react-hooks/set-state-in-effect
         setIsMuted(saved === 'true');
     }, []);
 
