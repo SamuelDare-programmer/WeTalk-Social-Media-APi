@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import axios from '../api/axios';
 import { Plus } from 'lucide-react';
 
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '../lib/react-router-dom';
 
 const StoryTray = ({ onStoryClick }) => {
     const [stories, setStories] = useState([]);

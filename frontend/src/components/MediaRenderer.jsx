@@ -26,10 +26,6 @@ const MediaRenderer = ({ media, postId, onDoubleTap, onClick, showImmersiveIcon 
         return rawUrl;
     };
 
-    if (!media || media.length === 0) return null;
-
-    const isCarousel = media.length > 1;
-
     const handleNext = (e) => {
         e.stopPropagation();
         const next = (currentIndex + 1) % media.length;
@@ -111,6 +107,10 @@ const MediaRenderer = ({ media, postId, onDoubleTap, onClick, showImmersiveIcon 
             }
         }
     }, [activeVideoId, postId, isPlaying, isVideo, forcePause, currentIndex]);
+
+    if (!media || media.length === 0) return null;
+
+    const isCarousel = media.length > 1;
 
     return (
         <div

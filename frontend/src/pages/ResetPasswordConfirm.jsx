@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from '../lib/react-router-dom';
 import axios from '../api/axios';
 import SEO from '../components/SEO';
 import { Lock, Loader2, CheckCircle } from 'lucide-react';

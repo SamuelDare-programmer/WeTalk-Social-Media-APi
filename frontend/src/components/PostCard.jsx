@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Heart, MessageCircle, Repeat, Bookmark, MoreHorizontal, MapPin, Trash2 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '../lib/react-router-dom';
 import MediaRenderer from './MediaRenderer';
 import { getTimeAgo, formatCaptionWithHashtags } from '../utils/formatters';
 import axios from '../api/axios';

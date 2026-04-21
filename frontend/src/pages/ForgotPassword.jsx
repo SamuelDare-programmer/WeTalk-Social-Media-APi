@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '../lib/react-router-dom';
 import axios from '../api/axios';
 import SEO from '../components/SEO';
 import { Mail, ArrowLeft, Loader2 } from 'lucide-react';

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Clapperboard, X, Wand2, Type, Music, Loader2, Info } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '../lib/react-router-dom';
 import axios from '../api/axios';
 
 const CreateStory = () => {

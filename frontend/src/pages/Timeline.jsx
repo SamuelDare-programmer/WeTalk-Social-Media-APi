@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import useInfiniteScroll from '../hooks/useInfiniteScroll';
 import axios from '../api/axios';
 import PostCard from '../components/PostCard';
@@ -8,7 +8,7 @@ import SuggestedUsers from '../components/SuggestedUsers';
 import TrendingHashtags from '../components/TrendingHashtags';
 import CreateFAB from '../components/CreateFAB';
 import { useAuth } from '../context/AuthContext';
-import { Link } from 'react-router-dom';
+import { Link } from '../lib/react-router-dom';
 import { Loader2 } from 'lucide-react';
 import PostDetailModal from '../components/PostDetailModal';
 import { AnimatePresence } from 'framer-motion';
@@ -31,25 +31,6 @@ const Timeline = () => {
         lastElementRef,
         setItems: setPosts // Expose setter if needed for optimistic updates (like delete)
     } = useInfiniteScroll(fetchTimelinePosts, { limit: 10 });
-
-    useEffect(() => {
-        // Initial load handled by hook's structure or we can trigger manually if needed
-        // but useInfiniteScroll typically needs an initial trigger or we can rely on observer if sentinel is visible
-        // However, standard pattern is to auto-load first page if empty.
-        // Our hook structure relies on observer. 
-        // Let's manually trigger initial load if empty to ensure content appears even if observer is wonky.
-        if (posts.length === 0 && hasMore) {
-            // This is a bit tricky with the hook design. Usually hook auto-mounts.
-            // Let's trust the observer logic or add a mount effect in the hook.
-            // Actually, the hook in its current state only loads on 'loadMore'. 
-            // In Timeline, we want immediate load.
-        }
-    }, []);
-
-    // Quick fix: Trigger initial load manually in this component context is hard without exposing 'loadMore' from hook.
-    // Let's rely on the sentinel being visible initially.
-    // OR: Re-writing hook usage slightly to match existing patterns: exposing loadMore to call on mount.
-
 
     const handleStoryClick = async (groups, index) => {
         setActiveStoryGroups(groups);

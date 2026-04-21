@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate } from '../lib/react-router-dom';
 import axios from '../api/axios';
 import PostCard from '../components/PostCard';
 import { useAuth } from '../context/AuthContext';
@@ -78,7 +78,7 @@ const Profile = () => {
             }
         };
         fetchProfile();
-    }, [username]);
+    }, [username, paramUsername, currentUser]);
 
     const handleFollow = async () => {
         if (!profileUser) return;

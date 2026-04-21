@@ -3,7 +3,7 @@ import axios from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import { Loader2, UserPlus, UserCheck, UserX, Shield, Search } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation } from '../lib/react-router-dom';
 
 const RELATIONSHIP_TABS = [
     { id: 'followers', label: 'Followers', icon: UserCheck },
@@ -26,46 +26,46 @@ const Relationships = () => {
         return params.get('tab') || 'followers';
     });
 
-    const fetchData = async () => {
-        setLoading(true);
-        try {
-            let endpoint = '';
-            switch (activeTab) {
-                case 'followers':
-                    endpoint = `/users/${user.id || user._id}/followers`;
-                    break;
-                case 'following':
-                    endpoint = `/users/${user.id || user._id}/following`;
-                    break;
-                case 'requests':
-                    endpoint = `/users/requests/pending`;
-                    break;
-                case 'blocked':
-                    // Need to verify if this endpoint exists, for now simulating or placeholder
-                    // Assuming a standard endpoint or we might need to create it
-                    endpoint = null; // To be implemented or confirmed
-                    break;
-                default:
-                    return;
-            }
-
-            if (endpoint) {
-                const res = await axios.get(endpoint);
-                // Handle Pydantic response format { items: [], next_cursor: ... }
-                const items = Array.isArray(res.data) ? res.data : (res.data.items || []);
-                setData(items);
-            } else {
-                setData([]);
-            }
-        } catch (err) {
-            console.error(`Failed to fetch ${activeTab}`, err);
-            setData([]);
-        } finally {
-            setLoading(false);
-        }
-    };
-
     useEffect(() => {
+        const fetchData = async () => {
+            setLoading(true);
+            try {
+                let endpoint = '';
+                switch (activeTab) {
+                    case 'followers':
+                        endpoint = `/users/${user.id || user._id}/followers`;
+                        break;
+                    case 'following':
+                        endpoint = `/users/${user.id || user._id}/following`;
+                        break;
+                    case 'requests':
+                        endpoint = `/users/requests/pending`;
+                        break;
+                    case 'blocked':
+                        // Need to verify if this endpoint exists, for now simulating or placeholder
+                        // Assuming a standard endpoint or we might need to create it
+                        endpoint = null; // To be implemented or confirmed
+                        break;
+                    default:
+                        return;
+                }
+
+                if (endpoint) {
+                    const res = await axios.get(endpoint);
+                    // Handle Pydantic response format { items: [], next_cursor: ... }
+                    const items = Array.isArray(res.data) ? res.data : (res.data.items || []);
+                    setData(items);
+                } else {
+                    setData([]);
+                }
+            } catch (err) {
+                console.error(`Failed to fetch ${activeTab}`, err);
+                setData([]);
+            } finally {
+                setLoading(false);
+            }
+        };
+
         fetchData();
     }, [activeTab, user]);
 

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet } from '../lib/react-router-dom';
 import Navbar from './Navbar';
 import { Home, Compass, PlusSquare, Film, User, Clock, Menu } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';

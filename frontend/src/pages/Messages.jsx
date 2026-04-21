@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import axios from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import { formatDistanceToNow } from 'date-fns';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation } from '../lib/react-router-dom';
 
 const Messages = () => {
     const { user } = useAuth();
@@ -83,7 +83,7 @@ const Messages = () => {
         return () => {
             if (ws.current) ws.current.close();
         };
-    }, [selectedChat, user?._id]);
+    }, [selectedChat, user?.id, user?._id]);
 
     // Fetch Inbox
     useEffect(() => {

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import axios from '../api/axios';
 import PostCard from '../components/PostCard';
 import StoryTray from '../components/StoryTray';
@@ -7,7 +7,7 @@ import SuggestedUsers from '../components/SuggestedUsers';
 import TrendingHashtags from '../components/TrendingHashtags';
 import CreateFAB from '../components/CreateFAB';
 import { useAuth } from '../context/AuthContext';
-import { Link } from 'react-router-dom';
+import { Link } from '../lib/react-router-dom';
 import { Loader2 } from 'lucide-react';
 import PostDetailModal from '../components/PostDetailModal';
 import { AnimatePresence } from 'framer-motion';
@@ -22,7 +22,7 @@ const Home = () => {
     const [selectedPost, setSelectedPost] = useState(null);
     const { user } = useAuth();
 
-    const fetchPosts = async (isInitial = false) => {
+    const fetchPosts = useCallback(async (isInitial = false) => {
         try {
             const currentOffset = isInitial ? 0 : offset;
             const res = await axios.get(`/posts/?limit=10&offset=${currentOffset}`);
@@ -51,11 +51,11 @@ const Home = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [offset]);
 
     useEffect(() => {
         fetchPosts(true);
-    }, []);
+    }, [fetchPosts]);
 
     const handleStoryClick = async (groups, index) => {
         // Filter out stories that don't have a valid media URL yet (e.g., processing videos)

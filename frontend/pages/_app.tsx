@@ -10,7 +10,6 @@ import '../src/index.css';
 
 const publicRoutes = ['/login', '/signup', '/forgot-password', '/reset-password/confirm'];
 
-/* eslint-disable no-unused-vars */
 function AppShell({ Component: PageComponent, pageProps }) {
     const router = useRouter();
     const { user, loading } = useAuth();

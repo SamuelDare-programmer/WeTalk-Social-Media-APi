@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '../lib/react-router-dom';
 import axios from '../api/axios';
 import { Loader2, Save, ArrowLeft, Camera } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
