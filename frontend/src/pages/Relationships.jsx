@@ -20,8 +20,11 @@ const Relationships = () => {
     const [searchQuery, setSearchQuery] = useState('');
     const location = useLocation();
 
-    // Initialize activeTab from navigation state or default to 'followers'
-    const [activeTab, setActiveTab] = useState(location.state?.tab || 'followers');
+    // Initialize activeTab from query string or default to 'followers'
+    const [activeTab, setActiveTab] = useState(() => {
+        const params = new URLSearchParams(location.search);
+        return params.get('tab') || 'followers';
+    });
 
     const fetchData = async () => {
         setLoading(true);

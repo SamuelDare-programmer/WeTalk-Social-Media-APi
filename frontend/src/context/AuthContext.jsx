@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import axios from '../api/axios';
 
@@ -11,7 +12,7 @@ export const AuthProvider = ({ children }) => {
         try {
             const res = await axios.get('/auth/users/me');
             setUser(res.data);
-        } catch (err) {
+        } catch {
             setUser(null);
         } finally {
             setLoading(false);
