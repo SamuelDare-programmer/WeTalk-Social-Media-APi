@@ -3,7 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import axios from '../api/axios';
-import { LogIn, Sun, Moon, User, Eye, EyeOff, LayoutGrid, AlertCircle, Loader2 } from 'lucide-react';
+import { LogIn, Sun, Moon, User, Eye, EyeOff, LayoutGrid, AlertCircle, Loader2, CheckCircle, Mail, Edit2 } from 'lucide-react';
 
 const Login = () => {
     const [username, setUsername] = useState('');
@@ -13,6 +13,12 @@ const Login = () => {
     const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
     const [shake, setShake] = useState(false);
+    const [unverifiedEmail, setUnverifiedEmail] = useState(null);
+    const [showUpdateEmail, setShowUpdateEmail] = useState(false);
+    const [newEmail, setNewEmail] = useState('');
+    const [updatePassword, setUpdatePassword] = useState('');
+    const [resendSuccess, setResendSuccess] = useState('');
+    const [resendLoading, setResendLoading] = useState(false);
     const navigate = useNavigate();
     const { login } = useAuth();
     const { isDarkMode, toggleTheme } = useTheme();
@@ -20,10 +26,11 @@ const Login = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         setError('');
+        setUnverifiedEmail(null);
+        setResendSuccess('');
         setLoading(true);
 
         try {
-            // OAuth2PasswordRequestForm expects x-www-form-urlencoded
             const params = new URLSearchParams();
             params.append('username', username);
             params.append('password', password);
@@ -41,11 +48,56 @@ const Login = () => {
             }
         } catch (err) {
             console.error('Login error', err);
-            setError(err.response?.data?.detail || 'Invalid username or password');
+            const errorData = err.response?.data;
+
+            if (errorData?.error_code === 'email_not_verified' || err.response?.status === 403) {
+                setUnverifiedEmail(errorData?.email || username);
+                setError(errorData?.message || 'Email not verified');
+            } else if (errorData?.error_code === 'invalid_credentials' || errorData?.error_code === 'user_not_found') {
+                setError('Invalid username or password');
+            } else {
+                setError(errorData?.message || errorData?.detail || 'Invalid username or password');
+            }
+
             setShake(true);
             setTimeout(() => setShake(false), 500);
         } finally {
             setLoading(false);
+        }
+    };
+
+    const handleResendVerification = async () => {
+        setResendLoading(true);
+        setError('');
+        setResendSuccess('');
+        try {
+            await axios.post('/auth/users/resend-verification', { email: unverifiedEmail });
+            setResendSuccess('Verification email sent! Please check your inbox.');
+        } catch (err) {
+            setError(err.response?.data?.message || 'Failed to resend verification email.');
+        } finally {
+            setResendLoading(false);
+        }
+    };
+
+    const handleUpdateEmail = async (e) => {
+        e.preventDefault();
+        setResendLoading(true);
+        setError('');
+        setResendSuccess('');
+        try {
+            await axios.post('/auth/users/update-unverified-email', {
+                current_email: unverifiedEmail,
+                new_email: newEmail,
+                password: updatePassword
+            });
+            setResendSuccess('Email updated and verification link sent to your new email.');
+            setUnverifiedEmail(newEmail);
+            setShowUpdateEmail(false);
+        } catch (err) {
+            setError(err.response?.data?.message || 'Failed to update email.');
+        } finally {
+            setResendLoading(false);
         }
     };
 
@@ -70,7 +122,7 @@ const Login = () => {
                 }
             `}</style>
             {/* Notification Toast (Error handling) */}
-            {error && (
+            {error && !unverifiedEmail && (
                 <div className="fixed top-6 left-1/2 transform -translate-x-1/2 z-[60] animate-in fade-in slide-in-from-top-5 duration-300">
                     <div className="backdrop-blur-xl bg-white/60 dark:bg-black/60 border border-white/40 dark:border-white/10 shadow-2xl rounded-2xl px-6 py-4 flex items-center gap-4 min-w-[320px] max-w-md">
                         <div className="flex items-center justify-center w-10 h-10 rounded-full bg-red-100/50 dark:bg-red-900/30 shadow-inner">
@@ -80,6 +132,106 @@ const Login = () => {
                             <h4 className="font-bold text-sm text-gray-900 dark:text-white font-display">Login Failed</h4>
                             <p className="text-xs text-gray-700 dark:text-gray-300 font-medium mt-0.5">{error}</p>
                         </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Email Verification Options */}
+            {unverifiedEmail && (
+                <div className="fixed top-6 left-1/2 transform -translate-x-1/2 z-[60] animate-in fade-in slide-in-from-top-5 duration-300 w-full max-w-md px-4">
+                    <div className="backdrop-blur-xl bg-white/80 dark:bg-gray-900/80 border border-blue-200 dark:border-blue-900 shadow-2xl rounded-2xl p-6 flex flex-col gap-4">
+                        <div className="flex items-center gap-4">
+                            <div className="flex items-center justify-center w-12 h-12 rounded-full bg-blue-100 dark:bg-blue-900/30">
+                                <Mail className="size-6 text-blue-600 dark:text-blue-400" />
+                            </div>
+                            <div className="flex-1">
+                                <h4 className="font-bold text-lg text-gray-900 dark:text-white font-display">Verify your email</h4>
+                                <p className="text-sm text-gray-600 dark:text-gray-400">We sent an email to <span className="font-semibold text-blue-600 dark:text-blue-400">{unverifiedEmail}</span>. Please check your inbox and click the link to verify.</p>
+                            </div>
+                        </div>
+
+                        {!showUpdateEmail ? (
+                            <div className="flex flex-col gap-2 mt-2">
+                                <button
+                                    onClick={handleResendVerification}
+                                    disabled={resendLoading}
+                                    className="w-full bg-[#334BA2] hover:bg-[#253a85] text-white font-bold py-2.5 px-4 rounded-lg shadow-md transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                                >
+                                    {resendLoading ? <Loader2 className="size-4 animate-spin" /> : "Resend Verification Email"}
+                                </button>
+                                <button
+                                    onClick={() => setShowUpdateEmail(true)}
+                                    className="w-full bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 font-medium py-2 px-4 rounded-lg transition-all flex items-center justify-center gap-2"
+                                >
+                                    <Edit2 className="size-4" /> Change Email Address
+                                </button>
+                                <button
+                                    onClick={() => setUnverifiedEmail(null)}
+                                    className="text-gray-500 text-xs mt-2 hover:underline"
+                                >
+                                    Dismiss
+                                </button>
+                            </div>
+                        ) : (
+                            <form onSubmit={handleUpdateEmail} className="flex flex-col gap-3 mt-2">
+                                <div className="space-y-1">
+                                    <label className="text-[10px] font-bold uppercase text-gray-500 dark:text-gray-400 ml-1">New Email Address</label>
+                                    <input
+                                        type="email"
+                                        value={newEmail}
+                                        onChange={(e) => setNewEmail(e.target.value)}
+                                        placeholder="Enter new email"
+                                        required
+                                        className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm focus:ring-2 focus:ring-[#334BA2] focus:outline-none"
+                                    />
+                                </div>
+                                <div className="space-y-1">
+                                    <label className="text-[10px] font-bold uppercase text-gray-500 dark:text-gray-400 ml-1">Password to Confirm</label>
+                                    <input
+                                        type="password"
+                                        value={updatePassword}
+                                        onChange={(e) => setUpdatePassword(e.target.value)}
+                                        placeholder="Enter your password"
+                                        required
+                                        className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm focus:ring-2 focus:ring-[#334BA2] focus:outline-none"
+                                    />
+                                </div>
+                                <div className="flex gap-2 mt-2">
+                                    <button
+                                        type="submit"
+                                        disabled={resendLoading}
+                                        className="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-2 rounded-lg shadow-md transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                                    >
+                                        {resendLoading ? <Loader2 className="size-4 animate-spin" /> : "Update & Resend"}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowUpdateEmail(false)}
+                                        className="flex-1 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 font-bold py-2 rounded-lg transition-all"
+                                    >
+                                        Cancel
+                                    </button>
+                                </div>
+                            </form>
+                        )}
+                    </div>
+                </div>
+            )}
+
+            {/* Success Toast */}
+            {resendSuccess && (
+                <div className="fixed top-6 left-1/2 transform -translate-x-1/2 z-[70] animate-in fade-in slide-in-from-top-5 duration-300">
+                    <div className="backdrop-blur-xl bg-green-500/90 border border-green-400 shadow-2xl rounded-2xl px-6 py-4 flex items-center gap-4 min-w-[320px]">
+                        <div className="flex items-center justify-center w-10 h-10 rounded-full bg-white/20">
+                            <CheckCircle className="size-6 text-white" />
+                        </div>
+                        <div className="flex-1">
+                            <h4 className="font-bold text-sm text-white font-display">Success</h4>
+                            <p className="text-xs text-green-50 text-medium mt-0.5">{resendSuccess}</p>
+                        </div>
+                        <button onClick={() => setResendSuccess('')} className="text-white/60 hover:text-white transition-colors">
+                            <span className="text-xl">×</span>
+                        </button>
                     </div>
                 </div>
             )}

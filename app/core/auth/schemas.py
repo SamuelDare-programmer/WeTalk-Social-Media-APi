@@ -48,3 +48,11 @@ class UserPublicModel(BaseModel):
 class PasswordResetModel(BaseModel):
     email: EmailStr
     new_password: str
+
+class ResendVerificationModel(BaseModel):
+    email: EmailStr
+
+class UpdateUnverifiedEmailModel(BaseModel):
+    current_email: EmailStr
+    new_email: EmailStr
+    password: str
