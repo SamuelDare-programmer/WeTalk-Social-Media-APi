@@ -110,13 +110,16 @@ const Messages = () => {
 
     // Handle deep linking to a specific chat from Profile
     useEffect(() => {
-        if (location.state?.openChatId && chats.length > 0 && !selectedChat) {
-            const chatToOpen = chats.find(c => c.id === location.state.openChatId);
+        const queryParams = new URLSearchParams(location.search);
+        const openChatId = queryParams.get('chatId');
+
+        if (openChatId && chats.length > 0 && !selectedChat) {
+            const chatToOpen = chats.find(c => c.id === openChatId);
             if (chatToOpen) {
                 setSelectedChat(chatToOpen);
             }
         }
-    }, [chats, location.state, selectedChat]);
+    }, [chats, location.search, selectedChat]);
 
     // Fetch Messages when chat selected
     useEffect(() => {

@@ -115,7 +115,7 @@ const Profile = () => {
             const res = await axios.post('/conversations/', {
                 participant_ids: [profileUser.id || profileUser._id]
             });
-            navigate('/messages', { state: { openChatId: res.data._id } });
+            navigate(`/messages?chatId=${res.data._id}`);
         } catch (err) {
             console.error('Failed to start conversation', err);
         }
@@ -249,13 +249,13 @@ const Profile = () => {
                         <div className="text-sm"><span className="font-bold">{posts.length}</span> <span className="text-text-secondary">posts</span></div>
                         <div
                             className="text-sm cursor-pointer hover:underline text-slate-900 dark:text-white"
-                            onClick={() => isOwner && navigate('/relationships', { state: { tab: 'followers' } })}
+                            onClick={() => isOwner && navigate('/relationships?tab=followers')}
                         >
                             <span className="font-bold">{profileUser.followers_count || 0}</span> <span className="text-text-secondary">followers</span>
                         </div>
                         <div
                             className="text-sm cursor-pointer hover:underline text-slate-900 dark:text-white"
-                            onClick={() => isOwner && navigate('/relationships', { state: { tab: 'following' } })}
+                            onClick={() => isOwner && navigate('/relationships?tab=following')}
                         >
                             <span className="font-bold">{profileUser.following_count || 0}</span> <span className="text-text-secondary">following</span>
                         </div>

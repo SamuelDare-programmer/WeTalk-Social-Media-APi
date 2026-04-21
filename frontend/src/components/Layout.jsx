@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { Outlet, Link, useLocation } from 'react-router-dom';
+import { Outlet } from 'react-router-dom';
 import Navbar from './Navbar';
 import { Home, Compass, PlusSquare, Film, User, Clock, Menu } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 
-const Layout = () => {
+const Layout = ({ children }) => {
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const [showMobileHeader, setShowMobileHeader] = useState(true);
     const [lastScrollY, setLastScrollY] = useState(0);
@@ -60,7 +60,7 @@ const Layout = () => {
             {/* Main Content Area */}
             <main className="lg:pl-20 min-h-screen relative transition-all pt-14 lg:pt-0">
                 <div className="max-w-[1100px] mx-auto px-2 sm:px-4 py-6 sm:py-8">
-                    <Outlet />
+                    {children ?? <Outlet />}
                 </div>
             </main>
         </div>
