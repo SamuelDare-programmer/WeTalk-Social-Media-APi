@@ -54,8 +54,12 @@ api.interceptors.response.use(
                 localStorage.removeItem('refresh_token');
                 sessionStorage.removeItem('access_token');
                 sessionStorage.removeItem('refresh_token');
+
+                // If we're already on login, don't redirect (keeps query params)
                 if (window.location.pathname !== '/login') {
-                    window.location.href = '/login';
+                    // Include existing search params in the redirect
+                    const currentSearch = window.location.search;
+                    window.location.href = `/login${currentSearch}`;
                 }
                 return Promise.reject(refreshError);
             }

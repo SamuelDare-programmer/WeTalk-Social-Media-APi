@@ -115,34 +115,57 @@ class UserService:
         email = token_data.get("email")
         uid = token_data.get("uid")
         
-        logging.info(f"Verifying user with email: {email}, uid: {uid}")
+        logging.info(f"Attempting to verify user: email={email}, uid={uid}")
 
+        # Find user by ID or Email
         user = None
         if uid:
-            user = await User.get(uid)
+            try:
+                user = await User.get(uid)
+            except Exception as e:
+                logging.error(f"Error fetching user by ID {uid}: {str(e)}")
 
         if not user and email:
             user = await User.find_one(User.email == email)
         
         if not user:
-            logging.error(f"User not found for verification: email={email}, uid={uid}")
+            logging.error(f"Verification failed: User not found (email={email}, uid={uid})")
             raise UserNotFoundException()
         
         if user.is_verified:
-            logging.info(f"User {user.email} is already verified.")
+            logging.info(f"User {user.email} is already verified. Proceeding to redirect.")
             return
 
-        # Use a more explicit update with string key to ensure it hits the DB correctly
+        logging.info(f"User found: {user.email} (verified={user.is_verified}). Performing update.")
+
+        # Use atomic $set on the collection to avoid race conditions/stale document issues
+        # We use a more direct Beanie update method that is known to be very reliable
         await User.find_one(User.id == user.id).update({"$set": {"is_verified": True}})
 
-        # Double check and force if necessary
-        updated_user = await User.get(user.id)
-        if not updated_user or not updated_user.is_verified:
-            logging.warning(f"Verification update didn't persist for {user.email}, trying manual save")
-            user.is_verified = True
-            await user.save()
+        # Verify the update by fetching a fresh copy from the database
+        # This bypasses any instance-level state
+        final_user = await User.find_one(User.id == user.id)
 
-        logging.info(f"User {user.email} marked as verified.")
+        if final_user and final_user.is_verified:
+            logging.info(f"Verification successfully confirmed in DB for {user.email}")
+            print(f"DEBUG: User {user.email} verified successfully.")
+        else:
+            logging.warning(f"Initial update attempt for {user.email} failed to persist. Attempting emergency save.")
+            # Emergency fallback using save() on a fresh document
+            if final_user:
+                final_user.is_verified = True
+                await final_user.save()
+            else:
+                user.is_verified = True
+                await user.save()
+
+            # Final, final check
+            final_user_v2 = await User.find_one(User.id == user.id)
+            if final_user_v2 and final_user_v2.is_verified:
+                logging.info(f"Verification confirmed after emergency save for {user.email}")
+            else:
+                logging.error(f"CRITICAL: Verification state persistently failed for {user.email}")
+                print(f"ERROR: Failed to verify user {user.email} in DB.")
         
     async def initiate_password_reset(self, email: str):
         user = await self.get_user(email)
