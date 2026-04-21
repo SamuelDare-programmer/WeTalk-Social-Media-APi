@@ -2,7 +2,7 @@ from app.core.auth import utils
 from app.core.auth.schemas import UserCreateModel, UserUpdateModel, PasswordResetModel, ResendVerificationModel, UpdateUnverifiedEmailModel
 from app.core.auth.utils import hash_password, verify_password, create_url_safe_token
 from app.core.db.models import User
-from app.core.errors import UserAlreadyExistsException, UserNotFoundException,InvalidCredentials, UserNotUpdated, EmailNotVerifiedException
+from app.core.errors import UserAlreadyExistsException,InvalidToken, UserNotFoundException,InvalidCredentials, UserNotUpdated, EmailNotVerifiedException
 from datetime import datetime
 
 from app.core.services.mail import send_email_background
