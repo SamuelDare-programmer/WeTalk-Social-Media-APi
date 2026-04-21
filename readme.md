@@ -1,5 +1,6 @@
-***WeTalk Project Description***  
-🚀 Project Overview
+# WeTalk Project Description
+
+## Project Overview
 WeTalk is a modern, feature-rich social media platform designed to foster real-time connection and content discovery. Built with a "user-first" philosophy, it combines the best elements of short-form video, ephemeral stories, and classic social networking into a single, cohesive application. Whether sharing life's moments through stories, discovering trends via shorts, or chatting with friends, WeTalk offers a premium, responsive experience.
 
 ✨ Core Features
