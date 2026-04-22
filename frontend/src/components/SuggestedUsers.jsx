@@ -1,3 +1,4 @@
+"use client";
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from '../lib/react-router-dom';
 import axios from '../api/axios';

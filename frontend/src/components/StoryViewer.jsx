@@ -1,3 +1,4 @@
+"use client";
 import React, { useState, useEffect, useCallback } from 'react';
 import { formatDistanceToNow } from 'date-fns';
 import { X, ChevronLeft, ChevronRight, Volume2, VolumeX, Eye } from 'lucide-react';

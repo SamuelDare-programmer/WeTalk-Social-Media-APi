@@ -1,3 +1,4 @@
+"use client";
 import React, { useState } from 'react';
 import { Outlet } from '../lib/react-router-dom';
 import Navbar from './Navbar';
