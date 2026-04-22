@@ -1,3 +1,4 @@
+"use client";
 import React, { useState, useEffect } from 'react';
 import { Home, Compass, Film, MessageSquare, Bell, User, PlusSquare, Search, LogOut, Menu, X, Sun, Moon, Plus, Image, Clapperboard } from 'lucide-react';
 import { useNavigate, useLocation } from '../lib/react-router-dom';

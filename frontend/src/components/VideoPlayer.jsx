@@ -1,3 +1,4 @@
+"use client";
 import React, { useEffect, useRef, forwardRef, useImperativeHandle } from 'react';
 import Hls from 'hls.js';
 

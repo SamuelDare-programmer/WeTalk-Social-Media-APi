@@ -1,3 +1,4 @@
+"use client";
 import React, { useState } from 'react';
 import { Plus, Edit3, Clapperboard, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
