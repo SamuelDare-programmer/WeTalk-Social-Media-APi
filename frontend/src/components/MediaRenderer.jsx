@@ -62,16 +62,16 @@ const MediaRenderer = ({ media, postId, onDoubleTap, onClick, showImmersiveIcon 
         setCurrentIndex(initialIndex);
     }, [initialIndex]);
 
-    const currentMedia = media[currentIndex];
-    const isVideo = currentMedia.media_type?.startsWith('video');
+    const currentMedia = media?.[currentIndex];
+    const isVideo = !!(currentMedia?.media_type?.startsWith('video') || currentMedia?.file_type === 'video');
     // Prefer HLS -> Optimized -> View Link (fixed)
-    const hlsUrl = currentMedia.hls_url;
-    const optimizedUrl = currentMedia.optimized_url || getVideoUrl(currentMedia);
-    const thumbUrl = currentMedia.thumbnail_url || currentMedia.view_link?.replace(/\.[^/.]+$/, ".jpg");
+    const hlsUrl = currentMedia?.hls_url;
+    const optimizedUrl = currentMedia?.optimized_url || (currentMedia ? getVideoUrl(currentMedia) : '');
+    const thumbUrl = currentMedia?.thumbnail_url || currentMedia?.view_link?.replace(/\.[^/.]+$/, ".jpg");
 
     // For display, if it's video, we pass hlsUrl as src and optimizedUrl as fallback
     const videoSrc = hlsUrl || optimizedUrl;
-    const displayUrl = isVideo ? videoSrc : getVideoUrl(currentMedia);
+    const displayUrl = isVideo ? videoSrc : (currentMedia ? getVideoUrl(currentMedia) : '');
 
     useEffect(() => {
         if (isVideo && videoRef.current) {
@@ -109,7 +109,7 @@ const MediaRenderer = ({ media, postId, onDoubleTap, onClick, showImmersiveIcon 
         }
     }, [activeVideoId, postId, isPlaying, isVideo, forcePause, currentIndex]);
 
-    if (!media || media.length === 0) return null;
+    if (!media || media.length === 0 || !currentMedia) return null;
 
     const isCarousel = media.length > 1;
 

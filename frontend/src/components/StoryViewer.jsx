@@ -45,7 +45,7 @@ const StoryViewer = ({ storyGroups, initialGroupIndex = 0, onClose }) => {
     }, [storyIndex, groupIndex, storyGroups]);
 
     useEffect(() => {
-        if (currentStory.media_type?.startsWith('video')) return;
+        if (currentStory?.media_type?.startsWith('video')) return;
 
         const duration = 10000;
         const interval = 50;
@@ -84,7 +84,7 @@ const StoryViewer = ({ storyGroups, initialGroupIndex = 0, onClose }) => {
                 >
                     {/* Blurred Background for Stories */}
                     <div className="absolute inset-0 z-0">
-                        {currentStory.media_type?.startsWith('video') && currentStory.media_url.match(/\.(mp4|mov|webm)$/i) ? (
+                        {currentStory?.media_type?.startsWith('video') && currentStory.media_url.match(/\.(mp4|mov|webm)$/i) ? (
                             <video src={currentStory.media_url} className="w-full h-full object-cover blur-2xl opacity-40 scale-110" muted playsInline />
                         ) : (
                             <img src={currentStory.media_url} alt="" className="w-full h-full object-cover blur-2xl opacity-40 scale-110" />
@@ -92,7 +92,7 @@ const StoryViewer = ({ storyGroups, initialGroupIndex = 0, onClose }) => {
                     </div>
 
                     {/* Media */}
-                    {currentStory.media_type?.startsWith('video') ? (
+                    {currentStory?.media_type?.startsWith('video') ? (
                         <video
                             src={getVideoUrl(currentStory.media_url)}
                             className="relative z-10 w-full h-full object-contain"

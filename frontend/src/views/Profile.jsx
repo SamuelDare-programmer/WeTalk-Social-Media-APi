@@ -319,7 +319,7 @@ const Profile = () => {
                                 onClick={() => setSelectedMediaIndex(index)}
                                 className="aspect-square bg-slate-100 dark:bg-white/5 overflow-hidden rounded-lg relative group cursor-pointer"
                             >
-                                {item.media_type?.startsWith('video') ? (
+                                {item?.media_type?.startsWith('video') ? (
                                     <video src={item.view_link} className="w-full h-full object-cover" />
                                 ) : (
                                     <img src={item.view_link} className="w-full h-full object-cover" alt="" />
@@ -445,7 +445,7 @@ const Profile = () => {
                             className="w-full h-full max-w-5xl max-h-[90vh] p-4 flex items-center justify-center"
                             onClick={(e) => e.stopPropagation()}
                         >
-                            {media[selectedMediaIndex].media_type?.startsWith('video') ? (
+                            {media?.[selectedMediaIndex]?.media_type?.startsWith('video') ? (
                                 <video
                                     src={media[selectedMediaIndex].view_link}
                                     className="max-w-full max-h-full object-contain shadow-2xl"

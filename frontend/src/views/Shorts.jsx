@@ -159,7 +159,7 @@ const ShortCard = React.memo(({ post, mediaItem, isActive, onComment }) => {
     };
 
     // Use passed mediaItem OR find the first video (fallback)
-    const media = mediaItem || post.media?.find(m => m.media_type?.startsWith('video'));
+    const media = mediaItem || post.media?.find(m => m?.media_type?.startsWith('video'));
 
     // Prefer explicitly generated URLs from backend, fallback to manual fixes
     const hlsUrl = media?.hls_url;
@@ -345,9 +345,9 @@ const Shorts = () => {
                 // Explode Logic: Create a unique feed item for EVERY video in a post
                 const explodedItems = res.data.flatMap(post => {
                     const videos = post.media?.filter(m =>
-                        (m.media_type && m.media_type.startsWith('video')) ||
+                        (m?.media_type && m?.media_type.startsWith('video')) ||
                         (m.view_link && m.view_link.includes('/video/upload/')) ||
-                        (m.media_type === 'video')
+                        (m?.media_type === 'video')
                     ) || [];
 
                     return videos.map((video, idx) => ({
