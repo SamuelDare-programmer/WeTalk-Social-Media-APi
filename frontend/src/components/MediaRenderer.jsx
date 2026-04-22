@@ -18,10 +18,10 @@ const MediaRenderer = ({ media, postId, onDoubleTap, onClick, showImmersiveIcon 
     const videoRef = useRef(null);
 
     const getVideoUrl = (mediaItem) => {
-        const rawUrl = mediaItem.view_link || mediaItem.url;
+        const rawUrl = mediaItem?.view_link || mediaItem?.url;
         if (!rawUrl) return '';
         // If it's a video, ensure we have the video file extension
-        if (mediaItem.media_type?.startsWith('video')) {
+        if (mediaItem?.media_type?.startsWith('video')) {
             return rawUrl.replace(/\.(jpg|jpeg|png|webp)$/i, '.mp4');
         }
         return rawUrl;

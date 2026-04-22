@@ -320,9 +320,9 @@ const Profile = () => {
                                 className="aspect-square bg-slate-100 dark:bg-white/5 overflow-hidden rounded-lg relative group cursor-pointer"
                             >
                                 {item?.media_type?.startsWith('video') ? (
-                                    <video src={item.view_link} className="w-full h-full object-cover" />
+                                    <video src={item?.view_link} className="w-full h-full object-cover" />
                                 ) : (
-                                    <img src={item.view_link} className="w-full h-full object-cover" alt="" />
+                                    <img src={item?.view_link} className="w-full h-full object-cover" alt="" />
                                 )}
                             </div>
                         ))}
@@ -447,14 +447,14 @@ const Profile = () => {
                         >
                             {media?.[selectedMediaIndex]?.media_type?.startsWith('video') ? (
                                 <video
-                                    src={media[selectedMediaIndex].view_link}
+                                    src={media?.[selectedMediaIndex]?.view_link}
                                     className="max-w-full max-h-full object-contain shadow-2xl"
                                     controls
                                     autoPlay
                                 />
                             ) : (
                                 <img
-                                    src={media[selectedMediaIndex].view_link}
+                                    src={media?.[selectedMediaIndex]?.view_link}
                                     className="max-w-full max-h-full object-contain shadow-2xl"
                                     alt=""
                                 />

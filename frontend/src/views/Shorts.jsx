@@ -346,7 +346,7 @@ const Shorts = () => {
                 const explodedItems = res.data.flatMap(post => {
                     const videos = post.media?.filter(m =>
                         (m?.media_type && m?.media_type.startsWith('video')) ||
-                        (m.view_link && m.view_link.includes('/video/upload/')) ||
+                        (m?.view_link && m?.view_link.includes('/video/upload/')) ||
                         (m?.media_type === 'video')
                     ) || [];
 
