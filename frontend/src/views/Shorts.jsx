@@ -159,7 +159,7 @@ const ShortCard = React.memo(({ post, mediaItem, isActive, onComment }) => {
     };
 
     // Use passed mediaItem OR find the first video (fallback)
-    const media = mediaItem || post.media?.find(m => m.media_type?.startsWith('video'));
+    const media = mediaItem || post.media?.find(m => m?.media_type?.startsWith('video'));
 
     // Prefer explicitly generated URLs from backend, fallback to manual fixes
     const hlsUrl = media?.hls_url;
@@ -219,7 +219,7 @@ const ShortCard = React.memo(({ post, mediaItem, isActive, onComment }) => {
                         initial={{ opacity: 0, scale: 0.5, rotate: feedbackType === 'play' ? 0 : -10 }}
                         animate={{ opacity: 1, scale: 1.5, rotate: 0 }}
                         exit={{ opacity: 0, scale: 2, rotate: 10 }}
-                        className="absolute inset-x-0 inset-y-0 flex items-center justify-center z-40 pointer-events-none"
+                        className="absolute inset-x-0 inset-y-0 flex items-center justify-center z-[60] pointer-events-none"
                     >
                         <div className="p-8 bg-black/40 backdrop-blur-md rounded-full text-white border border-white/20 shadow-2xl">
                             {feedbackType === 'play' ? (
@@ -266,7 +266,7 @@ const ShortCard = React.memo(({ post, mediaItem, isActive, onComment }) => {
             </div>
 
             {/* Title & Info */}
-            <div className="absolute left-0 right-16 bottom-12 p-6 z-40 pointer-events-none">
+            <div className="absolute left-0 right-16 bottom-12 p-6 z-[60] pointer-events-none">
                 <div className="flex items-center gap-3 mb-4 pointer-events-auto w-fit">
                     <img
                         src={avatarUrl}
@@ -345,9 +345,9 @@ const Shorts = () => {
                 // Explode Logic: Create a unique feed item for EVERY video in a post
                 const explodedItems = res.data.flatMap(post => {
                     const videos = post.media?.filter(m =>
-                        (m.media_type && m.media_type.startsWith('video')) ||
-                        (m.view_link && m.view_link.includes('/video/upload/')) ||
-                        (m.media_type === 'video')
+                        (m?.media_type && m?.media_type.startsWith('video')) ||
+                        (m?.view_link && m?.view_link.includes('/video/upload/')) ||
+                        (m?.media_type === 'video')
                     ) || [];
 
                     return videos.map((video, idx) => ({

@@ -111,8 +111,8 @@ const PostDetailModal = ({ post, onClose, onLike, onBookmark }) => {
 
     const getPrimaryMediaUrl = () => {
         if (!post.media || post.media.length === 0) return null;
-        const media = post.media[0];
-        return media.view_link || media.url;
+        const media = post.media?.[0];
+        return media?.view_link || media?.url;
     };
 
     return (
@@ -345,11 +345,11 @@ const PostDetailModal = ({ post, onClose, onLike, onBookmark }) => {
                                         autoPlay
                                         name="media"
                                         className="w-full h-full object-contain pointer-events-auto"
-                                        src={getVideoUrl(post.media[activeIndex].view_link || post.media[activeIndex].url)}
+                                        src={getVideoUrl(post.media?.[activeIndex].view_link || post.media?.[activeIndex].url)}
                                         muted={isMuted}
                                         playsInline
                                     >
-                                        <source src={getVideoUrl(post.media[activeIndex].view_link || post.media[activeIndex].url)} type="video/mp4" />
+                                        <source src={getVideoUrl(post.media?.[activeIndex].view_link || post.media?.[activeIndex].url)} type="video/mp4" />
                                     </video>
                                 ) : (
                                     <div className="w-full h-full flex items-center justify-center pointer-events-none">
