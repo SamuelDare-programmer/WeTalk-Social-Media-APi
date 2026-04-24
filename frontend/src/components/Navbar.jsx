@@ -61,7 +61,7 @@ const Navbar = (props) => {
                 x: isMobile ? (props.isOpen ? 0 : '-100%') : 0
             }}
             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            className={`fixed left-0 top-0 h-full bg-white dark:bg-surface-dark border-r border-slate-200 dark:border-border-dark flex flex-col p-3 z-50 overflow-hidden shadow-2xl lg:shadow-none`}
+            className={`fixed left-0 top-0 h-full bg-white dark:bg-surface-dark border-r border-slate-200 dark:border-border-dark flex flex-col p-3 z-[100] overflow-hidden shadow-2xl lg:shadow-none`}
         >
             <div className="mb-6 px-2 flex items-center justify-between h-10">
                 <AnimatePresence mode="wait">
@@ -147,7 +147,7 @@ const Navbar = (props) => {
                                 initial={{ opacity: 0, scale: 0.9, y: 10 }}
                                 animate={{ opacity: 1, scale: 1, y: 0 }}
                                 exit={{ opacity: 0, scale: 0.9, y: 10 }}
-                                className="absolute left-0 mt-2 w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-border-dark rounded-2xl shadow-2xl p-2 z-[60]"
+                                className="absolute left-0 mt-2 w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-border-dark rounded-2xl shadow-2xl p-2 z-[110]"
                             >
                                 <button
                                     onClick={() => { navigate('/create/post'); setShowCreateOptions(false); props.onClose?.(); }}
