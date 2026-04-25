@@ -29,17 +29,17 @@ const Layout = ({ children }) => {
     }, [lastScrollY]);
 
     return (
-        <div className="min-h-screen bg-background-light dark:bg-background-dark text-slate-900 dark:text-white">
+        <div className="min-h-screen bg-bg-base text-text-primary">
             <Navbar isOpen={isMobileMenuOpen} onClose={() => setIsMobileMenuOpen(false)} />
 
             {/* Mobile Header */}
-            <header className={`lg:hidden fixed top-0 left-0 right-0 h-14 bg-white/80 dark:bg-surface-dark/80 backdrop-blur-md border-b border-slate-200 dark:border-border-dark flex items-center justify-between px-4 z-40 transition-transform duration-300 ${showMobileHeader ? 'translate-y-0' : '-translate-y-full'}`}>
-                <h1 className="text-xl font-black bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
+            <header className={`lg:hidden fixed top-0 left-0 right-0 h-16 bg-bg-surface/80 backdrop-blur-md border-b border-border-default/10 flex items-center justify-between px-4 z-40 transition-transform duration-300 ${showMobileHeader ? 'translate-y-0' : '-translate-y-full'}`}>
+                <h1 className="text-xl font-display font-black bg-gradient-to-r from-brand-primary to-brand-mid bg-clip-text text-transparent">
                     WETALK
                 </h1>
                 <button
                     onClick={() => setIsMobileMenuOpen(true)}
-                    className="p-2 -mr-2 text-slate-500 dark:text-gray-400 hover:text-primary active:scale-95 transition-transform"
+                    className="p-2 -mr-2 text-text-secondary hover:text-brand-primary active:scale-95 transition-transform"
                 >
                     <Menu className="size-7" />
                 </button>

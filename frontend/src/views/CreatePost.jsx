@@ -167,7 +167,7 @@ const CreatePost = () => {
     // ... handleSubmit ...
     const handleSubmit = async (e) => {
         e.preventDefault();
-        if (selectedFiles.length === 0) return;
+        if (selectedFiles.length === 0 && !caption.trim()) return;
 
         setLoading(true);
         try {
@@ -191,7 +191,7 @@ const CreatePost = () => {
             // 2. Create Post
             await axios.post('/posts/', {
                 caption: caption,
-                media_ids: mediaIds,
+                media_ids: mediaIds.length > 0 ? mediaIds : undefined,
                 location_id: selectedLocation?._id
             });
             navigate('/');
@@ -205,14 +205,14 @@ const CreatePost = () => {
     return (
         <div className="max-w-[800px] mx-auto animate-in fade-in slide-in-from-bottom-4 duration-700">
             {/* ... Header ... */}
-            <div className="flex items-center justify-between mb-8">
-                <h1 className="text-2xl font-black dark:text-white">Create New Post</h1>
+            <div className="flex items-center justify-between mb-8 px-4 sm:px-0">
+                <h1 className="text-2xl font-display font-black text-text-primary">Create New Post</h1>
                 <button
                     onClick={handleSubmit}
-                    disabled={selectedFiles.length === 0 || loading}
-                    className="px-6 py-2 bg-primary text-white rounded-xl font-bold shadow-lg shadow-primary/20 hover:scale-105 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:scale-100"
+                    disabled={(selectedFiles.length === 0 && !caption.trim()) || loading}
+                    className="px-6 py-2 bg-brand-primary text-bg-base dark:text-text-primary rounded-xl font-bold shadow-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all"
                 >
-                    {loading ? <Loader2 className="size-5 animate-spin" /> : 'Share'}
+                    {loading ? <Loader2 className="size-5 animate-spin" /> : 'Chronicle'}
                 </button>
             </div>
 
@@ -252,7 +252,7 @@ const CreatePost = () => {
                 )}
             </AnimatePresence>
 
-            <div className={`bg-white dark:bg-surface-dark border border-slate-200 dark:border-border-dark rounded-3xl overflow-hidden shadow-sm flex flex-col md:flex-row min-h-[500px] ${shake ? 'animate-shake' : ''}`}>
+            <div className={`bg-bg-surface border border-border-default rounded-3xl overflow-hidden shadow-sm flex flex-col md:flex-row min-h-[500px] mx-4 sm:mx-0 ${shake ? 'animate-shake' : ''}`}>
                 {/* Media Upload Area */}
                 <div className="flex-1 bg-slate-50 dark:bg-slate-900/50 border-b md:border-b-0 md:border-r border-slate-200 dark:border-border-dark flex flex-col relative group overflow-hidden">
                     {previews.length > 0 ? (
@@ -291,19 +291,23 @@ const CreatePost = () => {
 
                 {/* Caption & Info Area */}
                 <div className="w-full md:w-[350px] flex flex-col">
-                    <div className="p-6 border-b border-slate-100 dark:divide-white/5">
+                    <div className="p-6 border-b border-border-default/10">
                         <div className="flex items-center gap-3 mb-4">
-                            <div className="size-8 rounded-full bg-slate-200 animate-pulse" />
-                            <div className="h-4 w-24 bg-slate-200 animate-pulse rounded" />
+                            <img
+                                src={user?.avatar_url || `https://ui-avatars.com/api/?name=${user?.username}`}
+                                className="size-10 rounded-full border border-border-default"
+                                alt=""
+                            />
+                            <p className="font-display font-bold text-text-primary">{user?.username}</p>
                         </div>
                         <textarea
-                            placeholder="Write a caption..."
+                            placeholder="What's the story?"
                             value={caption}
                             onChange={(e) => setCaption(e.target.value)}
-                            className="w-full h-40 bg-transparent border-none outline-none resize-none text-sm dark:text-white"
+                            className="w-full h-60 md:h-40 bg-transparent border-none outline-none resize-none text-lg font-body text-text-primary placeholder:text-text-tertiary"
                         />
-                        <div className="flex justify-between items-center mt-2 text-slate-400">
-                            <Smile className="size-5 hover:text-primary cursor-pointer transition-colors" />
+                        <div className="flex justify-between items-center mt-2 text-text-tertiary">
+                            <Smile className="size-5 hover:text-brand-primary cursor-pointer transition-colors" />
                             <span className="text-xs">{caption.length}/2200</span>
                         </div>
                     </div>

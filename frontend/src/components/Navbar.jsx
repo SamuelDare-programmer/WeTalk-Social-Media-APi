@@ -61,7 +61,7 @@ const Navbar = (props) => {
                 x: isMobile ? (props.isOpen ? 0 : '-100%') : 0
             }}
             transition={{ type: 'spring', damping: 20, stiffness: 150 }}
-            className={`fixed left-0 top-0 h-full bg-white dark:bg-prussian-500 border-r border-gold-500/10 flex flex-col p-4 z-[100] overflow-hidden shadow-2xl lg:shadow-none`}
+            className={`fixed left-0 top-0 h-full bg-bg-surface border-r border-border-default flex flex-col p-4 z-[100] overflow-hidden shadow-2xl lg:shadow-none`}
         >
             <div className="mb-6 px-2 flex items-center justify-between h-10">
                 <AnimatePresence mode="wait">
@@ -71,7 +71,7 @@ const Navbar = (props) => {
                             initial={{ opacity: 0, x: -10 }}
                             animate={{ opacity: 1, x: 0 }}
                             exit={{ opacity: 0, x: -10 }}
-                            className="text-2xl font-display font-black bg-gradient-to-r from-gold-500 to-bronze bg-clip-text text-transparent px-2"
+                            className="text-2xl font-display font-black bg-gradient-to-r from-brand-primary to-brand-mid bg-clip-text text-transparent px-2"
                         >
                             WETALK
                         </motion.h1>
@@ -81,9 +81,9 @@ const Navbar = (props) => {
                             initial={{ opacity: 0, rotate: -90 }}
                             animate={{ opacity: 1, rotate: 0 }}
                             exit={{ opacity: 0, rotate: 90 }}
-                            className="size-12 bg-prussian dark:bg-gold-500 rounded-2xl flex items-center justify-center shrink-0 shadow-lg"
+                            className="size-12 bg-brand-primary rounded-2xl flex items-center justify-center shrink-0 shadow-lg"
                         >
-                            <span className="text-white dark:text-prussian font-display font-black text-2xl">W</span>
+                            <span className="text-bg-base dark:text-text-primary font-display font-black text-2xl">W</span>
                         </motion.div>
                     )}
                 </AnimatePresence>
@@ -91,7 +91,7 @@ const Navbar = (props) => {
                 {/* Mobile Close Button */}
                 <button
                     onClick={props.onClose}
-                    className="lg:hidden p-2 text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white"
+                    className="lg:hidden p-2 text-text-secondary hover:text-text-primary"
                 >
                     <X className="size-6" />
                 </button>
@@ -107,8 +107,8 @@ const Navbar = (props) => {
                             whileTap={{ scale: 0.95 }}
                             onClick={() => { navigate(item.path); props.onClose?.(); }}
                             className={`flex items-center gap-4 px-3 py-3.5 rounded-2xl transition-all font-body tracking-tight ${isActive
-                                ? 'bg-rose-200/10 dark:bg-gold-500/10 text-prussian dark:text-gold-500'
-                                : 'text-text-secondary hover:text-prussian dark:hover:text-gold-400'
+                                ? 'bg-bg-subtle text-text-primary'
+                                : 'text-text-secondary hover:text-text-primary hover:bg-bg-subtle/50'
                                 }`}
                         >
                             <item.icon className={`size-6 shrink-0 ${isActive ? 'fill-current' : ''}`} />
@@ -131,7 +131,7 @@ const Navbar = (props) => {
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
                         onClick={() => setShowCreateOptions(!showCreateOptions)}
-                        className="w-full h-12 bg-prussian dark:bg-gold-500 text-white dark:text-prussian rounded-2xl shadow-xl flex items-center justify-center gap-4 transition-all"
+                        className="w-full h-12 bg-brand-primary hover:bg-brand-mid text-bg-base dark:text-text-primary rounded-2xl shadow-xl flex items-center justify-center gap-4 transition-all"
                     >
                         <PlusSquare className="size-6 shrink-0" />
                         {(isHovered || isMobile) && (
@@ -151,22 +151,22 @@ const Navbar = (props) => {
                                 initial={{ opacity: 0, scale: 0.9, y: 10 }}
                                 animate={{ opacity: 1, scale: 1, y: 0 }}
                                 exit={{ opacity: 0, scale: 0.9, y: 10 }}
-                                className="absolute left-0 mt-2 w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-border-dark rounded-2xl shadow-2xl p-2 z-[110]"
+                                className="absolute left-0 mt-2 w-full bg-bg-surface border border-border-default rounded-2xl shadow-2xl p-2 z-[110]"
                             >
                                 <button
                                     onClick={() => { navigate('/create/post'); setShowCreateOptions(false); props.onClose?.(); }}
-                                    className="w-full flex items-center gap-3 px-3 py-3 hover:bg-slate-50 dark:hover:bg-white/5 rounded-xl transition-all text-sm font-bold text-slate-700 dark:text-gray-200"
+                                    className="w-full flex items-center gap-3 px-3 py-3 hover:bg-bg-subtle rounded-xl transition-all text-sm font-bold text-text-primary"
                                 >
-                                    <div className="size-8 rounded-lg bg-blue-100 dark:bg-blue-500/10 flex items-center justify-center text-blue-600">
+                                    <div className="size-8 rounded-lg bg-bg-muted flex items-center justify-center text-brand-primary">
                                         <Plus className="size-4" />
                                     </div>
                                     Create Post
                                 </button>
                                 <button
                                     onClick={() => { navigate('/create/story'); setShowCreateOptions(false); props.onClose?.(); }}
-                                    className="w-full flex items-center gap-3 px-3 py-3 hover:bg-slate-50 dark:hover:bg-white/5 rounded-xl transition-all text-sm font-bold text-slate-700 dark:text-gray-200"
+                                    className="w-full flex items-center gap-3 px-3 py-3 hover:bg-bg-subtle rounded-xl transition-all text-sm font-bold text-text-primary"
                                 >
-                                    <div className="size-8 rounded-lg bg-purple-100 dark:bg-purple-500/10 flex items-center justify-center text-purple-600">
+                                    <div className="size-8 rounded-lg bg-bg-muted flex items-center justify-center text-brand-mid">
                                         <Film className="size-4" />
                                     </div>
                                     Add Story
@@ -177,11 +177,11 @@ const Navbar = (props) => {
                 </div>
             </div>
 
-            <div className="mt-auto flex flex-col gap-2 pt-4 border-t border-slate-200 dark:border-border-dark">
+            <div className="mt-auto flex flex-col gap-2 pt-4 border-t border-border-default">
                 {/* Theme Toggle */}
                 <button
                     onClick={toggleTheme}
-                    className="flex items-center gap-4 px-3 py-2.5 rounded-xl text-slate-600 dark:text-text-secondary hover:bg-slate-50 dark:hover:bg-white/5 transition-all font-medium"
+                    className="flex items-center gap-4 px-3 py-2.5 rounded-xl text-text-secondary hover:text-text-primary hover:bg-bg-subtle transition-all font-medium"
                 >
                     <div className="size-6 flex items-center justify-center shrink-0">
                         {isDarkMode ? <Sun className="size-6" /> : <Moon className="size-6" />}
@@ -199,7 +199,7 @@ const Navbar = (props) => {
 
                 <button
                     onClick={handleLogout}
-                    className="flex items-center gap-4 px-3 py-2.5 rounded-xl text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-all font-medium"
+                    className="flex items-center gap-4 px-3 py-2.5 rounded-xl text-text-accent hover:bg-bg-subtle transition-all font-medium"
                 >
                     <LogOut className="size-6 shrink-0" />
                     {(isHovered || isMobile) && (
@@ -217,10 +217,10 @@ const Navbar = (props) => {
             {/* Profile Summary at Bottom */}
             {user && (
                 <div
-                    className="mt-3 flex items-center gap-3 p-2 cursor-pointer hover:bg-slate-100 dark:hover:bg-white/10 rounded-xl transition-all h-14 overflow-hidden"
+                    className="mt-3 flex items-center gap-3 p-2 cursor-pointer hover:bg-bg-subtle rounded-xl transition-all h-14 overflow-hidden"
                     onClick={() => { navigate(`/profile/${user.username}`); props.onClose?.(); }}
                 >
-                    <div className="size-10 rounded-full overflow-hidden border border-slate-200 dark:border-border-dark shrink-0">
+                    <div className="size-10 rounded-full overflow-hidden border border-border-default shrink-0">
                         <img src={user.avatar_url || `https://ui-avatars.com/api/?name=${user.username}`} alt={user.username} className="w-full h-full object-cover" />
                     </div>
                     {(isHovered || isMobile) && (
@@ -229,7 +229,7 @@ const Navbar = (props) => {
                             animate={{ opacity: 1 }}
                             className="flex-1 min-w-0"
                         >
-                            <p className="text-sm font-bold text-slate-900 dark:text-white truncate">{user.username}</p>
+                            <p className="text-sm font-bold text-text-primary truncate">{user.username}</p>
                             <p className="text-xs text-text-secondary truncate">View profile</p>
                         </motion.div>
                     )}

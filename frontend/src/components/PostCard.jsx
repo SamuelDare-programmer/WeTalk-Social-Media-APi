@@ -25,7 +25,7 @@ const PostCard = ({ post, onLike, onComment, onShare, onBookmark, onDelete, onMe
     const content = post.caption || post.content || "";
     const isLongForm = content.length > 280;
 
-    // Magnetic effect for the whole card or specific elements
+    // Magnetic effect
     const x = useMotionValue(0);
     const y = useMotionValue(0);
     const mouseXSpring = useSpring(x);
@@ -54,7 +54,6 @@ const PostCard = ({ post, onLike, onComment, onShare, onBookmark, onDelete, onMe
         const nextIsLiked = !isLiked;
         setIsLiked(nextIsLiked);
         setLikesCount(prev => nextIsLiked ? prev + 1 : prev - 1);
-
         try {
             if (nextIsLiked) {
                 await axios.post(`/posts/${post.id || post._id}/likes`);
@@ -72,7 +71,6 @@ const PostCard = ({ post, onLike, onComment, onShare, onBookmark, onDelete, onMe
     const handleBookmark = async () => {
         const nextIsBookmarked = !isBookmarked;
         setIsBookmarked(nextIsBookmarked);
-
         try {
             if (nextIsBookmarked) {
                 await axios.post(`/posts/${post.id || post._id}/bookmark`);
@@ -113,25 +111,21 @@ const PostCard = ({ post, onLike, onComment, onShare, onBookmark, onDelete, onMe
             style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}
             onMouseMove={handleMouseMove}
             onMouseLeave={handleMouseLeave}
-            className={`relative group transition-all duration-500 mb-8 sm:mb-12
-                ${isLongForm ? 'max-w-2xl mx-auto' : 'max-w-xl mx-auto'}
-            `}
+            className={`relative group transition-all duration-500 mb-8 sm:mb-12 ${isLongForm ? 'max-w-2xl mx-auto' : 'max-w-xl mx-auto'}`}
         >
-            {/* Magazine Background: Seamless & Refined */}
-            <div className="absolute -inset-4 bg-white/40 dark:bg-prussian-500/20 backdrop-blur-sm rounded-[2rem] -z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-700 border border-gold-500/10" />
+            <div className="absolute -inset-4 bg-bg-surface/60 dark:bg-bg-surface/20 backdrop-blur-sm rounded-[2rem] -z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-700 border border-border-default/20" />
 
             <div className="relative flex flex-col gap-4">
-                {/* Header: Editorial Style */}
                 <div className="flex items-center gap-4 px-2">
                     <motion.div
                         whileHover={{ scale: 1.1, rotate: 5 }}
-                        className="size-12 rounded-full border-2 border-gold-500/20 overflow-hidden cursor-pointer shadow-xl"
+                        className="size-12 rounded-full border-2 border-accent-gold/20 overflow-hidden cursor-pointer shadow-xl"
                         onClick={() => navigate?.(`/profile/${author.username}`)}
                     >
                         <img src={authorAvatar} alt={author.username} className="w-full h-full object-cover" />
                     </motion.div>
                     <div className="flex-1">
-                        <h4 className="font-display text-lg tracking-tight text-prussian dark:text-gold-500 cursor-pointer hover:text-rose-500 transition-colors"
+                        <h4 className="font-display text-lg tracking-tight text-text-primary cursor-pointer hover:text-text-accent transition-colors"
                             onClick={() => navigate?.(`/profile/${author.username}`)}>
                             {authorName}
                         </h4>
@@ -140,42 +134,40 @@ const PostCard = ({ post, onLike, onComment, onShare, onBookmark, onDelete, onMe
                         </p>
                     </div>
                     {isOwner ? (
-                        <motion.button whileTap={{ scale: 0.9 }} onClick={() => setShowDeleteModal(true)} className="p-2 text-rose-400 hover:text-rose-600">
+                        <motion.button whileTap={{ scale: 0.9 }} onClick={() => setShowDeleteModal(true)} className="p-2 text-text-accent hover:opacity-80">
                             <Trash2 className="size-5" />
                         </motion.button>
                     ) : (
-                        <button className="p-2 text-prussian-300 dark:text-rose-900/40">
+                        <button className="p-2 text-text-tertiary">
                             <MoreHorizontal className="size-5" />
                         </button>
                     )}
                 </div>
 
-                {/* Content: Magazine Typography */}
                 <div className={`px-2 ${isLongForm ? 'mt-2' : ''}`}>
-                    <div className={`font-body leading-relaxed text-prussian dark:text-rose-900/90
-                        ${isLongForm ? 'text-lg first-letter:text-5xl first-letter:font-display first-letter:mr-3 first-letter:float-left first-letter:text-gold-500' : 'text-xl font-light italic'}
+                    <div className={`font-body leading-relaxed text-text-primary
+                        ${isLongForm ? 'text-lg first-letter:text-5xl first-letter:font-display first-letter:mr-3 first-letter:float-left first-letter:text-brand-primary' : 'text-xl font-light italic'}
                     `}>
                         {formatCaptionWithHashtags(content).map((part) => (
                             part.type === 'text' ? part.text :
-                                <span key={part.key} className="text-bronze font-bold cursor-pointer hover:underline">
+                                <span key={part.key} className="text-text-accent font-bold cursor-pointer hover:underline">
                                     {part.text}
                                 </span>
                         ))}
                     </div>
                     {post.location && (
-                        <div className="flex items-center gap-1 text-xs font-bold text-gold-600 mt-4 uppercase tracking-tighter">
+                        <div className="flex items-center gap-1 text-xs font-bold text-text-accent mt-4 uppercase tracking-tighter">
                             <MapPin className="size-3" />
                             <span>{post.location.name}</span>
                         </div>
                     )}
                 </div>
 
-                {/* Media: Centered / Art-Gallery Style */}
                 {post.media && post.media.length > 0 && (
                     <motion.div
                         whileHover={{ scale: 1.01 }}
                         transition={premiumTransition}
-                        className="relative rounded-[2rem] overflow-hidden shadow-2xl border border-white/20 dark:border-prussian-400/30"
+                        className="relative rounded-[2rem] overflow-hidden shadow-2xl border border-border-default/20"
                     >
                         <MediaRenderer
                             media={post.media}
@@ -183,7 +175,6 @@ const PostCard = ({ post, onLike, onComment, onShare, onBookmark, onDelete, onMe
                             onDoubleTap={handleDoubleTap}
                             onClick={() => onMediaClick?.(post)}
                         />
-                        {/* Heart Pop */}
                         <AnimatePresence>
                             {showHeartPop && (
                                 <motion.div
@@ -192,29 +183,22 @@ const PostCard = ({ post, onLike, onComment, onShare, onBookmark, onDelete, onMe
                                     exit={{ scale: 1.5, opacity: 0 }}
                                     className="absolute inset-0 flex items-center justify-center pointer-events-none z-30"
                                 >
-                                    <Heart className="text-white fill-rose-500 size-32 drop-shadow-[0_0_20px_rgba(255,255,255,0.8)]" />
+                                    <Heart className="text-white fill-brand-primary size-32 drop-shadow-2xl" />
                                 </motion.div>
                             )}
                         </AnimatePresence>
                     </motion.div>
                 )}
 
-                {/* Interactions: Tactile & Gold */}
-                <div className="flex items-center justify-between px-2 pt-2 border-t border-gold-500/10">
+                <div className="flex items-center justify-between px-2 pt-2 border-t border-border-default/10">
                     <div className="flex items-center gap-6">
                         <motion.button
                             whileTap={{ scale: 0.8 }}
                             onClick={handleLike}
-                            className={`flex items-center gap-2 group/btn ${isLiked ? 'text-rose-500' : 'text-prussian-300 dark:text-rose-900/60'}`}
+                            className={`flex items-center gap-2 group/btn ${isLiked ? 'text-brand-primary' : 'text-text-secondary hover:text-text-accent'}`}
                         >
                             <div className="relative">
-                                <Heart className={`size-6 transition-colors ${isLiked ? 'fill-current' : 'group-hover/btn:text-rose-400'}`} />
-                                {isLiked && (
-                                    <motion.div
-                                        layoutId={`like-glow-${post.id}`}
-                                        className="absolute inset-0 bg-rose-500/20 blur-xl rounded-full"
-                                    />
-                                )}
+                                <Heart className={`size-6 transition-colors ${isLiked ? 'fill-current' : ''}`} />
                             </div>
                             <span className="text-sm font-bold font-body">{likesCount}</span>
                         </motion.button>
@@ -222,7 +206,7 @@ const PostCard = ({ post, onLike, onComment, onShare, onBookmark, onDelete, onMe
                         <motion.button
                             whileTap={{ scale: 0.8 }}
                             onClick={() => onComment?.(post.id || post._id)}
-                            className="flex items-center gap-2 text-prussian-300 dark:text-rose-900/60 hover:text-bronze transition-colors"
+                            className="flex items-center gap-2 text-text-secondary hover:text-text-accent transition-colors"
                         >
                             <MessageCircle className="size-6" />
                             <span className="text-sm font-bold font-body">{post.comments_count || 0}</span>
@@ -231,7 +215,7 @@ const PostCard = ({ post, onLike, onComment, onShare, onBookmark, onDelete, onMe
                         <motion.button
                             whileTap={{ scale: 0.8 }}
                             onClick={handleShare}
-                            className="flex items-center gap-2 text-prussian-300 dark:text-rose-900/60 hover:text-gold-500 transition-colors"
+                            className="flex items-center gap-2 text-text-secondary hover:text-text-accent transition-colors"
                         >
                             <Repeat className="size-6" />
                             <span className="text-sm font-bold font-body">{post.share_count || 0}</span>
@@ -241,21 +225,20 @@ const PostCard = ({ post, onLike, onComment, onShare, onBookmark, onDelete, onMe
                     <motion.button
                         whileTap={{ scale: 0.8 }}
                         onClick={handleBookmark}
-                        className={`${isBookmarked ? 'text-gold-500' : 'text-prussian-300 dark:text-rose-900/60'} hover:text-gold-400 transition-colors`}
+                        className={`${isBookmarked ? 'text-accent-gold' : 'text-text-secondary hover:text-accent-gold'} transition-colors`}
                     >
                         <Bookmark className={`size-6 ${isBookmarked ? 'fill-current' : ''}`} />
                     </motion.button>
                 </div>
             </div>
 
-            {/* Delete Modal: Premium Refinement */}
             <AnimatePresence>
                 {showDeleteModal && (
                     <motion.div
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        className="fixed inset-0 z-[100] flex items-center justify-center bg-prussian/80 backdrop-blur-md p-4"
+                        className="fixed inset-0 z-[100] flex items-center justify-center bg-bg-base/80 backdrop-blur-md p-4"
                         onClick={() => setShowDeleteModal(false)}
                     >
                         <motion.div
@@ -264,25 +247,25 @@ const PostCard = ({ post, onLike, onComment, onShare, onBookmark, onDelete, onMe
                             exit={{ scale: 0.9, y: 20 }}
                             transition={premiumTransition}
                             onClick={(e) => e.stopPropagation()}
-                            className="bg-white dark:bg-prussian-500 w-full max-w-sm rounded-[2rem] shadow-2xl overflow-hidden border border-gold-500/20 p-8 text-center"
+                            className="bg-bg-surface w-full max-w-sm rounded-[2rem] shadow-2xl overflow-hidden border border-border-default/20 p-8 text-center"
                         >
-                            <div className="mx-auto size-16 bg-rose-100 dark:bg-rose-900/20 rounded-full flex items-center justify-center mb-6">
-                                <Trash2 className="size-8 text-rose-500" />
+                            <div className="mx-auto size-16 bg-bg-subtle rounded-full flex items-center justify-center mb-6">
+                                <Trash2 className="size-8 text-text-accent" />
                             </div>
-                            <h3 className="font-display text-2xl text-prussian dark:text-white mb-3">Remove this Story?</h3>
+                            <h3 className="font-display text-2xl text-text-primary mb-3">Remove this Story?</h3>
                             <p className="font-body text-text-secondary mb-8">
                                 This narrative will be lost to the winds of time. Are you certain?
                             </p>
                             <div className="flex flex-col gap-3">
                                 <button
                                     onClick={confirmDelete}
-                                    className="w-full py-4 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-bold transition-all shadow-lg shadow-rose-500/30"
+                                    className="w-full py-4 rounded-2xl bg-brand-primary hover:bg-brand-mid text-bg-base dark:text-text-primary font-bold transition-all shadow-lg"
                                 >
                                     Confirm Deletion
                                 </button>
                                 <button
                                     onClick={() => setShowDeleteModal(false)}
-                                    className="w-full py-4 rounded-2xl text-prussian dark:text-rose-900 font-bold hover:bg-rose-50 dark:hover:bg-white/5 transition-all"
+                                    className="w-full py-4 rounded-2xl text-text-primary font-bold hover:bg-bg-subtle transition-all"
                                 >
                                     Keep Narrative
                                 </button>

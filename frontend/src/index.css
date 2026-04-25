@@ -16,7 +16,8 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
-  @apply bg-background-light dark:bg-background-dark text-slate-900 dark:text-rose-900;
+  background-color: var(--bg-base);
+  color: var(--text-primary);
 }
 
 /* Premium seamless feel - subtle grain or gradient */
@@ -28,7 +29,7 @@ body::before {
   width: 100%;
   height: 100%;
   z-index: -1;
-  background: radial-gradient(circle at 50% 50%, rgba(222, 184, 65, 0.05) 0%, transparent 50%);
+  background: radial-gradient(circle at 50% 50%, rgba(212, 165, 32, 0.05) 0%, transparent 50%);
   pointer-events: none;
 }
 
@@ -41,12 +42,12 @@ body::before {
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  @apply bg-rose-300/30 dark:bg-prussian-400;
+  background-color: var(--brand-tint);
   border-radius: 10px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  @apply bg-rose-400/50 dark:bg-prussian-300;
+  background-color: var(--brand-mid);
 }
 
 .hide-scrollbar::-webkit-scrollbar {

@@ -9,7 +9,7 @@ const Skeleton = ({ className, variant = 'rect' }) => {
     };
 
     return (
-        <div className={`relative overflow-hidden bg-rose-200/20 dark:bg-prussian-400/30 ${variants[variant]} ${className}`}>
+        <div className={`relative overflow-hidden bg-bg-muted ${variants[variant]} ${className}`}>
             <motion.div
                 initial={{ x: '-100%' }}
                 animate={{ x: '100%' }}
@@ -18,7 +18,7 @@ const Skeleton = ({ className, variant = 'rect' }) => {
                     duration: 1.5,
                     ease: 'linear',
                 }}
-                className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 dark:via-white/5 to-transparent"
+                className="absolute inset-0 bg-gradient-to-r from-transparent via-bg-base/20 to-transparent"
             />
         </div>
     );
