@@ -3,15 +3,33 @@
 @tailwind utilities;
 
 :root {
-  font-family: 'Spline Sans', system-ui, Avenir, Helvetica, Arial, sans-serif;
+  font-family: var(--font-lato), system-ui, sans-serif;
   line-height: 1.5;
   font-weight: 400;
+}
+
+h1, h2, h3, h4, h5, h6, .font-display {
+  font-family: var(--font-playfair), serif;
 }
 
 body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  @apply bg-background-light dark:bg-background-dark text-slate-900 dark:text-rose-900;
+}
+
+/* Premium seamless feel - subtle grain or gradient */
+body::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  background: radial-gradient(circle at 50% 50%, rgba(222, 184, 65, 0.05) 0%, transparent 50%);
+  pointer-events: none;
 }
 
 .custom-scrollbar::-webkit-scrollbar {
@@ -23,12 +41,12 @@ body {
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #334155;
+  @apply bg-rose-300/30 dark:bg-prussian-400;
   border-radius: 10px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #475569;
+  @apply bg-rose-400/50 dark:bg-prussian-300;
 }
 
 .hide-scrollbar::-webkit-scrollbar {
@@ -38,4 +56,9 @@ body {
 .hide-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+/* Kinetic Luxury Easing */
+.ease-premium {
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
 }

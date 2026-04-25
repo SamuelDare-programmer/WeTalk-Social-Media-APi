@@ -57,11 +57,11 @@ const Navbar = (props) => {
             onMouseLeave={() => { setIsHovered(false); setShowCreateOptions(false); }}
             initial={false}
             animate={{
-                width: isMobile ? 280 : (isHovered ? 240 : 80),
+                width: isMobile ? 280 : (isHovered ? 260 : 88),
                 x: isMobile ? (props.isOpen ? 0 : '-100%') : 0
             }}
-            transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            className={`fixed left-0 top-0 h-full bg-white dark:bg-surface-dark border-r border-slate-200 dark:border-border-dark flex flex-col p-3 z-[100] overflow-hidden shadow-2xl lg:shadow-none`}
+            transition={{ type: 'spring', damping: 20, stiffness: 150 }}
+            className={`fixed left-0 top-0 h-full bg-white dark:bg-prussian-500 border-r border-gold-500/10 flex flex-col p-4 z-[100] overflow-hidden shadow-2xl lg:shadow-none`}
         >
             <div className="mb-6 px-2 flex items-center justify-between h-10">
                 <AnimatePresence mode="wait">
@@ -71,19 +71,19 @@ const Navbar = (props) => {
                             initial={{ opacity: 0, x: -10 }}
                             animate={{ opacity: 1, x: 0 }}
                             exit={{ opacity: 0, x: -10 }}
-                            className="text-2xl font-black bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent px-2"
+                            className="text-2xl font-display font-black bg-gradient-to-r from-gold-500 to-bronze bg-clip-text text-transparent px-2"
                         >
                             WETALK
                         </motion.h1>
                     ) : (
                         <motion.div
                             key="logo-small"
-                            initial={{ opacity: 0, scale: 0.8 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            exit={{ opacity: 0, scale: 0.8 }}
-                            className="size-10 bg-primary rounded-xl flex items-center justify-center shrink-0"
+                            initial={{ opacity: 0, rotate: -90 }}
+                            animate={{ opacity: 1, rotate: 0 }}
+                            exit={{ opacity: 0, rotate: 90 }}
+                            className="size-12 bg-prussian dark:bg-gold-500 rounded-2xl flex items-center justify-center shrink-0 shadow-lg"
                         >
-                            <span className="text-white font-black text-xl">W</span>
+                            <span className="text-white dark:text-prussian font-display font-black text-2xl">W</span>
                         </motion.div>
                     )}
                 </AnimatePresence>
@@ -101,12 +101,14 @@ const Navbar = (props) => {
                 {navItems.map((item) => {
                     const isActive = location.pathname === item.path;
                     return (
-                        <button
+                        <motion.button
                             key={item.label}
+                            whileHover={{ x: 5 }}
+                            whileTap={{ scale: 0.95 }}
                             onClick={() => { navigate(item.path); props.onClose?.(); }}
-                            className={`flex items-center gap-4 px-3 py-2.5 rounded-xl transition-all font-medium min-w-[48px] ${isActive
-                                ? 'bg-slate-100 dark:bg-white/10 text-slate-900 dark:text-white'
-                                : 'text-slate-600 dark:text-text-secondary hover:bg-slate-50 dark:hover:bg-white/5 hover:text-slate-900 dark:hover:text-white'
+                            className={`flex items-center gap-4 px-3 py-3.5 rounded-2xl transition-all font-body tracking-tight ${isActive
+                                ? 'bg-rose-200/10 dark:bg-gold-500/10 text-prussian dark:text-gold-500'
+                                : 'text-text-secondary hover:text-prussian dark:hover:text-gold-400'
                                 }`}
                         >
                             <item.icon className={`size-6 shrink-0 ${isActive ? 'fill-current' : ''}`} />
@@ -119,15 +121,17 @@ const Navbar = (props) => {
                                     {item.label}
                                 </motion.span>
                             )}
-                        </button>
+                        </motion.button>
                     );
                 })}
 
                 {/* Universal Create Button */}
                 <div className="relative mt-2 px-1">
-                    <button
+                    <motion.button
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.98 }}
                         onClick={() => setShowCreateOptions(!showCreateOptions)}
-                        className="w-full h-11 bg-primary hover:bg-primary-hover text-white rounded-xl shadow-lg shadow-primary/20 flex items-center justify-center gap-4 transition-all"
+                        className="w-full h-12 bg-prussian dark:bg-gold-500 text-white dark:text-prussian rounded-2xl shadow-xl flex items-center justify-center gap-4 transition-all"
                     >
                         <PlusSquare className="size-6 shrink-0" />
                         {(isHovered || isMobile) && (
@@ -139,7 +143,7 @@ const Navbar = (props) => {
                                 Create
                             </motion.span>
                         )}
-                    </button>
+                    </motion.button>
 
                     <AnimatePresence>
                         {showCreateOptions && (

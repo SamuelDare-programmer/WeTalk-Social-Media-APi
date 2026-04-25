@@ -120,14 +120,15 @@ const PostDetailModal = ({ post, onClose, onLike, onBookmark }) => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+            className="fixed inset-0 z-[100] bg-prussian/90 backdrop-blur-lg flex items-center justify-center p-4"
             onClick={onClose}
         >
             <motion.div
-                initial={{ scale: 0.95, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                exit={{ scale: 0.95, opacity: 0 }}
-                className="bg-white dark:bg-slate-900 w-full max-w-6xl max-h-[90vh] rounded-3xl overflow-hidden flex flex-col md:flex-row shadow-2xl relative"
+                initial={{ scale: 0.9, y: 20, opacity: 0 }}
+                animate={{ scale: 1, y: 0, opacity: 1 }}
+                exit={{ scale: 0.9, y: 20, opacity: 0 }}
+                transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                className="bg-white dark:bg-prussian-500 w-full max-w-6xl max-h-[90vh] rounded-[2.5rem] overflow-hidden flex flex-col md:flex-row shadow-[0_0_50px_rgba(0,0,0,0.5)] relative border border-gold-500/20"
                 onClick={e => e.stopPropagation()}
             >
                 {/* Close Button Mobile */}
@@ -259,21 +260,29 @@ const PostDetailModal = ({ post, onClose, onLike, onBookmark }) => {
                             {likesCount} likes
                         </div>
 
-                        <form onSubmit={handlePostComment} className="flex gap-2 items-center">
-                            <input
-                                type="text"
-                                placeholder="Add a comment..."
-                                className="flex-1 bg-transparent border-none outline-none text-sm text-slate-900 dark:text-white placeholder:text-slate-400"
-                                value={newComment}
-                                onChange={(e) => setNewComment(e.target.value)}
-                            />
-                            <button
+                        <form onSubmit={handlePostComment} className="flex gap-4 items-center">
+                            <motion.div
+                                whileFocus={{ scale: 1.02 }}
+                                className="flex-1 relative group"
+                            >
+                                <input
+                                    type="text"
+                                    placeholder="Share your perspective..."
+                                    className="w-full bg-rose-200/10 dark:bg-prussian-400/30 border-2 border-transparent focus:border-gold-500/50 rounded-2xl px-5 py-3 outline-none text-sm text-prussian dark:text-white placeholder:text-text-secondary transition-all font-body"
+                                    value={newComment}
+                                    onChange={(e) => setNewComment(e.target.value)}
+                                />
+                                <div className="absolute inset-0 rounded-2xl bg-gold-500/5 blur-xl group-focus-within:opacity-100 opacity-0 transition-opacity pointer-events-none" />
+                            </motion.div>
+                            <motion.button
+                                whileHover={{ scale: 1.05 }}
+                                whileTap={{ scale: 0.95 }}
                                 type="submit"
                                 disabled={!newComment.trim()}
-                                className="text-primary font-bold text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:text-primary-hover"
+                                className="px-6 py-3 bg-prussian dark:bg-gold-500 text-white dark:text-prussian rounded-2xl font-display font-bold text-sm disabled:opacity-30 disabled:cursor-not-allowed shadow-lg shadow-prussian/20 dark:shadow-gold-500/20"
                             >
-                                Post
-                            </button>
+                                Chronos
+                            </motion.button>
                         </form>
                     </div>
                 </div>
