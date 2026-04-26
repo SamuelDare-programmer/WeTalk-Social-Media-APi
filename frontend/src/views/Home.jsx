@@ -172,7 +172,7 @@ const Home = () => {
                     <div className="py-10 flex justify-center">
                         <button
                             onClick={() => fetchPosts()}
-                            className="px-6 py-2 bg-white dark:bg-surface-dark border border-slate-200 dark:border-border-dark rounded-xl font-bold hover:bg-slate-50 dark:hover:bg-white/5 transition-all"
+                            className="px-6 py-2 bg-white dark:bg-surface-dark border border-border-default dark:border-border-dark rounded-xl font-bold hover:bg-bg-muted dark:hover:bg-white/5 transition-all"
                         >
                             Load More
                         </button>

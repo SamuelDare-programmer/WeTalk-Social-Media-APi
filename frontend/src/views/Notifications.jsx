@@ -70,7 +70,7 @@ const Notifications = () => {
     const getIcon = (type, size = "size-4") => {
         switch (type) {
             case 'like': return <Heart className={`${size} fill-red-500 text-red-500`} />;
-            case 'follow': return <UserPlus className={`${size} text-blue-500`} />;
+            case 'follow': return <UserPlus className={`${size} text-brand-primary`} />;
             case 'comment': return <MessageCircle className={`${size} text-green-500`} />;
             case 'mention': return <span className={`${size === "size-4" ? "text-xs" : "text-2xl"} font-bold text-brand-primary`}>@</span>;
             case 'share': return <Repeat className={`${size} text-green-500`} />;

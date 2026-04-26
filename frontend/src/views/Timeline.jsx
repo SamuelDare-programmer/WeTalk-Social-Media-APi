@@ -156,7 +156,7 @@ const Timeline = () => {
                 )}
 
                 {posts.length === 0 && !loading && (
-                    <div className="text-center py-20 text-text-secondary bg-slate-50 dark:bg-white/5 rounded-3xl">
+                    <div className="text-center py-20 text-text-secondary bg-bg-subtle dark:bg-white/5 rounded-3xl">
                         <p className="font-bold mb-2">Your timeline is empty!</p>
                         <p className="text-sm">Follow people to see their posts here.</p>
                         <Link to="/explore" className="inline-block mt-4 px-6 py-2 bg-primary text-white rounded-xl font-bold hover:bg-primary-hover transition-colors">
@@ -192,7 +192,7 @@ const Timeline = () => {
 
                 <TrendingHashtags />
 
-                <div className="px-2 pt-4 border-t border-slate-100 dark:border-white/5">
+                <div className="px-2 pt-4 border-t border-border-default dark:border-white/5">
                     <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-text-secondary/60">
                         {['About', 'Help', 'Press', 'API', 'Privacy', 'Terms'].map(link => (
                             <a key={link} href="#" className="hover:underline">{link}</a>

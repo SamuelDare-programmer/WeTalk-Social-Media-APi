@@ -33,18 +33,18 @@ const StoryTray = ({ onStoryClick }) => {
             {/* Create Story Button - Only show if no active story */}
             {!hasActiveStory && (
                 <div
-                    className="relative w-[84px] h-[140px] shrink-0 rounded-xl overflow-hidden bg-bg-muted group cursor-pointer border border-border-default transition-all hover:brightness-110 snap-start"
+                    className="relative w-[84px] h-[140px] shrink-0 rounded-[1.5rem] overflow-hidden bg-bg-base group cursor-pointer border border-border-default transition-all hover:brightness-110 snap-start"
                     onClick={() => navigate('/create/story')}
                 >
                     <div
-                        className="h-[100px] bg-cover bg-center opacity-80 group-hover:opacity-100 transition-opacity"
+                        className="h-[100px] bg-cover bg-center opacity-70 group-hover:opacity-100 transition-opacity"
                         style={{ backgroundImage: `url(${user?.avatar_url || user?.profile_image || `https://ui-avatars.com/api/?name=${user?.username || 'Me'}`})` }}
                     />
                     <div className="absolute bottom-0 w-full bg-bg-surface h-[40px] flex flex-col items-center pt-3.5">
-                        <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-brand-primary rounded-full p-0.5 border-2 border-bg-surface">
+                        <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-brand-primary rounded-full p-0.5 border-2 border-bg-surface shadow-lg">
                             <Plus className="text-white size-5" />
                         </div>
-                        <span className="text-[10px] font-semibold text-text-primary leading-tight">Create</span>
+                        <span className="text-[10px] font-bold text-text-secondary leading-tight font-display tracking-tight uppercase">Create</span>
                     </div>
                 </div>
             )}
@@ -57,7 +57,7 @@ const StoryTray = ({ onStoryClick }) => {
                 return (
                     <div
                         key={storyGroup.user_id || storyGroup.username || `story-${index}`}
-                        className="relative w-[84px] h-[140px] shrink-0 rounded-xl overflow-hidden bg-black border border-border-default group cursor-pointer snap-start transition-all hover:scale-105 active:scale-95"
+                        className="relative w-[84px] h-[140px] shrink-0 rounded-[1.5rem] overflow-hidden bg-bg-base border border-border-default group cursor-pointer snap-start transition-all hover:scale-105 active:scale-95 shadow-sm"
                         onClick={() => onStoryClick?.(stories, index)}
                     >
                         <img

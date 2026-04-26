@@ -53,8 +53,8 @@ const CreateStory = () => {
     };
 
     return (
-        <div className="h-[calc(100vh-120px)] flex flex-col items-center justify-center animate-in zoom-in-95 duration-500">
-            <div className="relative w-full max-w-md aspect-[9/16] bg-black rounded-3xl shadow-2xl overflow-hidden flex flex-col border border-gray-800">
+        <div className="h-[calc(100vh-120px)] flex flex-col items-center justify-center animate-in zoom-in-95 duration-700">
+            <div className="relative w-full max-w-md aspect-[9/16] bg-bg-surface rounded-[2rem] shadow-2xl overflow-hidden flex flex-col border border-border-default/50">
                 {previewUrl ? (
                     <div className="relative flex-1 flex flex-col h-full">
                         <div className="relative flex-1 bg-black overflow-hidden h-full">
@@ -92,14 +92,14 @@ const CreateStory = () => {
                         <div className="absolute bottom-6 left-0 right-0 px-6 flex gap-3 z-30">
                             <button
                                 onClick={() => navigate('/')}
-                                className="flex-1 py-3 bg-white/20 backdrop-blur-md text-white font-bold rounded-xl hover:bg-white/30 transition-all"
+                                className="flex-1 py-3 bg-black/20 backdrop-blur-md text-white font-bold rounded-full hover:bg-black/30 transition-all border border-white/10 font-display"
                             >
                                 Cancel
                             </button>
                             <button
                                 onClick={handleSubmit}
                                 disabled={loading}
-                                className="flex-[2] px-8 py-3 bg-white text-black font-bold rounded-xl hover:bg-gray-100 transition-all shadow-xl flex items-center justify-center gap-2 disabled:opacity-50"
+                                className="flex-[2] px-8 py-3 bg-brand-primary text-white font-black rounded-full hover:opacity-90 active:scale-95 transition-all shadow-xl shadow-brand-primary/20 flex items-center justify-center gap-2 disabled:opacity-50 font-display"
                             >
                                 {loading ? <Loader2 className="size-5 animate-spin" /> : 'Share Story'}
                             </button>
@@ -107,13 +107,13 @@ const CreateStory = () => {
                     </div>
                 ) : (
                     <div className="flex-1 flex flex-col items-center justify-center p-10 text-center">
-                        <div className="size-20 bg-white/5 rounded-full flex items-center justify-center mb-6">
-                            <Clapperboard className="size-10 text-white/50" />
+                        <div className="size-20 bg-brand-primary/5 rounded-full flex items-center justify-center mb-6">
+                            <Clapperboard className="size-10 text-brand-primary/40" />
                         </div>
-                        <h3 className="text-xl font-bold text-white mb-2">Create Story</h3>
-                        <p className="text-white/40 text-sm mb-8">Photos and videos will disappear from your profile after 24 hours.</p>
+                        <h3 className="text-2xl font-black text-text-primary mb-2 font-display">Capture the Moment</h3>
+                        <p className="text-text-tertiary text-sm mb-8 font-medium">Your story will grace your profile for 24 hours.</p>
 
-                        <label className="px-8 py-4 bg-brand-primary text-white font-black rounded-2xl shadow-lg shadow-brand-primary/20 hover:scale-105 transition-all cursor-pointer">
+                        <label className="px-8 py-4 bg-brand-primary text-white font-black rounded-full shadow-xl shadow-brand-primary/20 hover:scale-105 active:scale-95 transition-all cursor-pointer font-display tracking-wide">
                             Select Media
                             <input type="file" className="hidden" accept="image/*,video/*" onChange={handleFileChange} />
                         </label>
@@ -121,9 +121,9 @@ const CreateStory = () => {
                 )}
             </div>
 
-            <p className="mt-8 text-slate-500 font-medium flex items-center gap-2">
+            <p className="mt-8 text-text-tertiary font-medium flex items-center gap-2 text-sm italic">
                 <InfoIcon className="size-4" />
-                Tap to select a vertical photo or video for best results.
+                Vertical visuals are recommended for the most immersive experience.
             </p>
         </div>
     );

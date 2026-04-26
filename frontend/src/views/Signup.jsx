@@ -88,7 +88,7 @@ const Signup = () => {
             <div className="bg-bg-surface rounded-2xl shadow-2xl overflow-hidden w-full max-w-5xl flex flex-col md:flex-row min-h-[650px] transition-colors duration-300 border border-border-default">
 
                 {/* Left Side (Image) */}
-                <div className="relative w-full md:w-5/12 hidden md:flex flex-col justify-center items-center text-white p-12 overflow-hidden bg-gray-900">
+                <div className="relative w-full md:w-5/12 hidden md:flex flex-col justify-center items-center text-white p-12 overflow-hidden bg-[#1a1a1a]">
                     <div className="absolute inset-0 z-0">
                         <img
                             alt="Abstract background"
@@ -110,7 +110,7 @@ const Signup = () => {
                         </div>
                         <div className="flex flex-col justify-center items-center h-full text-center space-y-4 backdrop-blur-sm bg-black/30 rounded-2xl p-8 border border-white/10 shadow-lg">
                             <h1 className="text-4xl lg:text-5xl font-bold tracking-tight text-white font-display animate-in fade-in slide-in-from-bottom-8 duration-1000">Let's Get <br />Started!</h1>
-                            <p className="text-gray-200 text-sm max-w-xs mx-auto mt-2 animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-200">Join our community and explore new horizons with just a few clicks.</p>
+                            <p className="text-white/80 text-sm max-w-xs mx-auto mt-2 animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-200">Join our community and explore new horizons with just a few clicks.</p>
                         </div>
                         <div className="w-full flex justify-center pt-8">
                             <div className="h-1 w-16 bg-white/30 rounded-full"></div>

@@ -213,11 +213,11 @@ const CreatePost = () => {
         <div className="max-w-[800px] mx-auto animate-in fade-in slide-in-from-bottom-4 duration-700">
             {/* ... Header ... */}
             <div className="flex items-center justify-between mb-8 px-4 sm:px-0">
-                <h1 className="text-2xl font-display font-black text-text-primary">Create New Post</h1>
+                <h1 className="text-3xl font-display font-black text-text-primary">Create New Post</h1>
                 <button
                     onClick={handleSubmit}
                     disabled={(selectedFiles.length === 0 && !caption.trim()) || loading}
-                    className="px-6 py-2 bg-brand-primary text-bg-base dark:text-text-primary rounded-xl font-bold shadow-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                    className="px-8 py-2.5 bg-brand-primary text-white rounded-full font-bold shadow-lg shadow-brand-primary/20 disabled:opacity-50 disabled:cursor-not-allowed hover:scale-105 active:scale-95 transition-all font-display tracking-wide"
                 >
                     {loading ? <Loader2 className="size-5 animate-spin" /> : 'Chronicle'}
                 </button>
@@ -243,16 +243,16 @@ const CreatePost = () => {
                         exit={{ opacity: 0, y: -20, x: '-50%' }}
                         className="fixed top-6 left-1/2 z-[60]"
                     >
-                        <div className="backdrop-blur-xl bg-white/60 dark:bg-black/60 border border-white/40 dark:border-white/10 shadow-2xl rounded-2xl px-6 py-4 flex items-center gap-4 min-w-[320px] max-w-md">
-                            <div className="flex items-center justify-center w-10 h-10 rounded-full bg-red-100/50 dark:bg-red-900/30 shadow-inner">
-                                <AlertCircle className="size-6 text-red-600 dark:text-red-400" />
+                        <div className="backdrop-blur-xl bg-bg-surface/60 border border-border-default shadow-2xl rounded-2xl px-6 py-4 flex items-center gap-4 min-w-[320px] max-w-md">
+                            <div className="flex items-center justify-center w-10 h-10 rounded-full bg-brand-primary/10 shadow-inner">
+                                <AlertCircle className="size-6 text-brand-primary" />
                             </div>
                             <div className="flex-1">
-                                <h4 className="font-bold text-sm text-gray-900 dark:text-white font-display">Upload Blocked</h4>
-                                <p className="text-xs text-gray-700 dark:text-gray-300 font-medium mt-0.5 whitespace-pre-wrap">{fileError}</p>
+                                <h4 className="font-bold text-sm text-text-primary font-display">Upload Blocked</h4>
+                                <p className="text-xs text-text-secondary font-medium mt-0.5 whitespace-pre-wrap">{fileError}</p>
                             </div>
-                            <button onClick={() => setFileError(null)} className="p-1 hover:bg-black/5 dark:hover:bg-white/5 rounded-full">
-                                <X className="size-4 text-slate-400" />
+                            <button onClick={() => setFileError(null)} className="p-1 hover:bg-black/5 rounded-full">
+                                <X className="size-4 text-text-tertiary" />
                             </button>
                         </div>
                     </motion.div>
@@ -261,11 +261,11 @@ const CreatePost = () => {
 
             <div className={`bg-bg-surface border border-border-default rounded-3xl overflow-hidden shadow-sm flex flex-col md:flex-row min-h-[500px] mx-4 sm:mx-0 ${shake ? 'animate-shake' : ''}`}>
                 {/* Media Upload Area */}
-                <div className="flex-1 bg-slate-50 dark:bg-slate-900/50 border-b md:border-b-0 md:border-r border-slate-200 dark:border-border-dark flex flex-col relative group overflow-hidden">
+                <div className="flex-1 bg-bg-base/50 border-b md:border-b-0 md:border-r border-border-default/30 flex flex-col relative group overflow-hidden">
                     {previews.length > 0 ? (
                         <div className="w-full h-full p-4 overflow-y-auto grid grid-cols-2 gap-4 content-start">
                             {previews.map((preview, idx) => (
-                                <div key={idx} className="relative aspect-square rounded-xl overflow-hidden bg-black/5 dark:bg-white/5 border border-slate-200 dark:border-white/10 group/item">
+                                <div key={idx} className="relative aspect-square rounded-xl overflow-hidden bg-bg-base border border-border-default/50 group/item">
                                     {preview.type.startsWith('video') ? (
                                         <video src={preview.url} className="w-full h-full object-cover" controls />
                                     ) : (
@@ -279,7 +279,7 @@ const CreatePost = () => {
                                     </button>
                                 </div>
                             ))}
-                            <label className="aspect-square rounded-xl border-2 border-dashed border-slate-300 dark:border-white/10 flex flex-col items-center justify-center cursor-pointer hover:border-primary hover:bg-primary/5 transition-all text-slate-400 hover:text-primary">
+                            <label className="aspect-square rounded-xl border-2 border-dashed border-border-default flex flex-col items-center justify-center cursor-pointer hover:border-brand-primary hover:bg-brand-primary/5 transition-all text-text-tertiary hover:text-brand-primary">
                                 <Plus className="size-8 mb-2" />
                                 <span className="text-xs font-bold">Add Media</span>
                                 <input type="file" className="hidden" multiple accept="image/*,video/*" onChange={handleFileChange} />
@@ -287,10 +287,10 @@ const CreatePost = () => {
                         </div>
                     ) : (
                         <label className="flex-1 flex flex-col items-center justify-center gap-4 cursor-pointer hover:scale-105 transition-all group w-full h-full">
-                            <div className="size-16 bg-white dark:bg-white/5 rounded-2xl flex items-center justify-center shadow-sm border border-slate-200 dark:border-border-dark group-hover:border-primary transition-colors">
-                                <ImageIcon className="size-8 text-slate-400 group-hover:text-primary transition-colors" />
+                            <div className="size-16 bg-bg-surface rounded-2xl flex items-center justify-center shadow-sm border border-border-default group-hover:border-brand-primary transition-colors">
+                                <ImageIcon className="size-8 text-text-tertiary group-hover:text-brand-primary transition-colors" />
                             </div>
-                            <span className="text-sm font-bold text-slate-600 dark:text-gray-400">Click to upload photos or videos</span>
+                            <span className="text-sm font-bold text-text-secondary">Click to upload photos or videos</span>
                             <input type="file" className="hidden" multiple accept="image/*,video/*" onChange={handleFileChange} />
                         </label>
                     )}
@@ -311,7 +311,7 @@ const CreatePost = () => {
                             placeholder="What's the story?"
                             value={caption}
                             onChange={(e) => setCaption(e.target.value)}
-                            className="w-full h-60 md:h-40 bg-transparent border-none outline-none resize-none text-lg font-body text-text-primary placeholder:text-text-tertiary"
+                            className="w-full h-60 md:h-40 bg-transparent border-none outline-none resize-none text-lg font-body text-text-primary placeholder:text-text-tertiary font-medium"
                         />
                         <div className="flex justify-between items-center mt-2 text-text-tertiary">
                             <Smile className="size-5 hover:text-brand-primary cursor-pointer transition-colors" />
@@ -322,30 +322,30 @@ const CreatePost = () => {
                     <div className="p-2 space-y-1">
                         <button
                             onClick={() => setIsLocationModalOpen(true)}
-                            className={`w-full flex items-center justify-between p-4 hover:bg-slate-50 dark:hover:bg-white/5 rounded-xl transition-all text-sm font-medium ${selectedLocation ? 'text-primary bg-primary/5' : 'text-slate-700 dark:text-gray-200'}`}
+                            className={`w-full flex items-center justify-between p-4 hover:bg-bg-base/50 rounded-xl transition-all text-sm font-medium ${selectedLocation ? 'text-brand-primary bg-brand-primary/5' : 'text-text-secondary'}`}
                         >
                             <div className="flex items-center gap-3">
-                                <MapPin className={`size-5 ${selectedLocation ? 'text-primary' : 'text-slate-400'}`} />
+                                <MapPin className={`size-5 ${selectedLocation ? 'text-brand-primary' : 'text-text-tertiary'}`} />
                                 <span className="truncate max-w-[200px]">{selectedLocation ? selectedLocation.name : 'Add Location'}</span>
                             </div>
                             {selectedLocation ? (
-                                <div onClick={(e) => { e.stopPropagation(); setSelectedLocation(null); }} className="p-1 hover:bg-slate-200 dark:hover:bg-white/20 rounded-full">
-                                    <X className="size-4 text-slate-500" />
+                                <div onClick={(e) => { e.stopPropagation(); setSelectedLocation(null); }} className="p-1 hover:bg-bg-base rounded-full">
+                                    <X className="size-4 text-text-tertiary" />
                                 </div>
                             ) : (
-                                <span className="text-slate-400">›</span>
+                                <span className="text-text-tertiary">›</span>
                             )}
                         </button>
-                        <button className="w-full flex items-center justify-between p-4 hover:bg-slate-50 dark:hover:bg-white/5 rounded-xl transition-all text-sm font-medium text-slate-700 dark:text-gray-200">
+                        <button className="w-full flex items-center justify-between p-4 hover:bg-bg-base/50 rounded-xl transition-all text-sm font-medium text-text-secondary">
                             <div className="flex items-center gap-3">
-                                <Tag className="size-5 text-slate-400" />
+                                <Tag className="size-5 text-text-tertiary" />
                                 <span>Tag People</span>
                             </div>
-                            <span className="text-slate-400">›</span>
+                            <span className="text-text-tertiary">›</span>
                         </button>
                     </div>
 
-                    <div className="mt-auto p-6 text-[10px] text-slate-400 border-t border-slate-100 dark:border-white/5">
+                    <div className="mt-auto p-6 text-[10px] text-text-tertiary border-t border-border-default/30 italic">
                         Your post will be shared with your followers and can appear on the Explore page.
                     </div>
                 </div>
@@ -366,31 +366,31 @@ const CreatePost = () => {
                             animate={{ scale: 1, opacity: 1 }}
                             exit={{ scale: 0.95, opacity: 0 }}
                             onClick={e => e.stopPropagation()}
-                            className="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl shadow-2xl overflow-hidden border border-slate-200 dark:border-border-dark flex flex-col max-h-[80vh]"
+                            className="bg-bg-surface w-full max-w-md rounded-2xl shadow-2xl overflow-hidden border border-border-default dark:border-border-dark flex flex-col max-h-[80vh]"
                         >
-                            <div className="p-4 border-b border-slate-200 dark:border-border-dark flex justify-between items-center bg-white dark:bg-slate-900 z-10">
-                                <h3 className="font-bold text-lg dark:text-white">{isCustomLocationMode ? 'New Location' : 'Add Location'}</h3>
-                                <button onClick={() => { setIsLocationModalOpen(false); setIsCustomLocationMode(false); }} className="p-1 hover:bg-slate-100 dark:hover:bg-white/10 rounded-full">
-                                    <X className="size-5 text-slate-500" />
+                            <div className="p-4 border-b border-border-default/30 flex justify-between items-center bg-bg-surface z-10">
+                                <h3 className="font-display font-bold text-lg text-text-primary">{isCustomLocationMode ? 'New Location' : 'Add Location'}</h3>
+                                <button onClick={() => { setIsLocationModalOpen(false); setIsCustomLocationMode(false); }} className="p-1 hover:bg-bg-base rounded-full">
+                                    <X className="size-5 text-text-tertiary" />
                                 </button>
                             </div>
 
-                            <div className="p-4 flex-1 overflow-y-auto">
+                            <div className="p-4 flex-1 overflow-y-auto bg-bg-surface">
                                 {!isCustomLocationMode ? (
                                     <>
                                         <div className="relative mb-6">
-                                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-slate-400" />
+                                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-text-tertiary" />
                                             <input
                                                 autoFocus
                                                 type="text"
                                                 placeholder="Search places..."
                                                 value={locationQuery}
                                                 onChange={(e) => setLocationQuery(e.target.value)}
-                                                className="w-full pl-10 pr-4 py-3 bg-slate-100 dark:bg-white/5 rounded-xl border-none outline-none text-sm focus:ring-2 focus:ring-primary/50 dark:text-white transition-all"
+                                                className="w-full pl-10 pr-4 py-3 bg-bg-base rounded-xl border-none outline-none text-sm focus:ring-2 focus:ring-brand-primary/50 text-text-primary transition-all"
                                             />
                                             {isSearchingLocation && (
                                                 <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                                                    <Loader2 className="size-4 animate-spin text-primary" />
+                                                    <Loader2 className="size-4 animate-spin text-brand-primary" />
                                                 </div>
                                             )}
                                         </div>
@@ -400,14 +400,14 @@ const CreatePost = () => {
                                             {!locationQuery && (
                                                 <button
                                                     onClick={handleGetCurrentLocation}
-                                                    className="w-full flex items-center gap-3 p-3 hover:bg-slate-50 dark:hover:bg-white/5 rounded-xl transition-colors text-left group"
+                                                    className="w-full flex items-center gap-3 p-3 hover:bg-bg-base rounded-xl transition-colors text-left group"
                                                 >
-                                                    <div className="p-2 bg-indigo-50 dark:bg-indigo-500/10 rounded-full text-indigo-500 group-hover:bg-indigo-100 dark:group-hover:bg-indigo-500/20 transition-colors">
+                                                    <div className="p-2 bg-brand-primary/10 rounded-full text-brand-primary group-hover:bg-brand-primary/20 transition-colors">
                                                         <MapPin className="size-5" />
                                                     </div>
                                                     <div>
-                                                        <p className="font-bold text-sm text-indigo-600 dark:text-indigo-400">Use my current location</p>
-                                                        {userCoords && <p className="text-xs text-green-500">Active</p>}
+                                                        <p className="font-bold text-sm text-brand-primary">Use my current location</p>
+                                                        {userCoords && <p className="text-xs text-green-500 font-medium">Active</p>}
                                                     </div>
                                                 </button>
                                             )}
@@ -415,19 +415,19 @@ const CreatePost = () => {
                                             {/* Recent Locations */}
                                             {!locationQuery && recentLocations.length > 0 && (
                                                 <div>
-                                                    <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 px-2">Recent</h4>
+                                                    <h4 className="text-xs font-bold text-text-tertiary uppercase tracking-wider mb-2 px-2">Recent</h4>
                                                     {recentLocations.map(place => (
                                                         <button
                                                             key={place._id}
                                                             onClick={() => handleSelectLocation(place)}
-                                                            className="w-full flex items-center gap-3 p-3 hover:bg-slate-50 dark:hover:bg-white/5 rounded-xl transition-colors text-left"
+                                                            className="w-full flex items-center gap-3 p-3 hover:bg-bg-base rounded-xl transition-colors text-left"
                                                         >
-                                                            <div className="p-2 bg-slate-100 dark:bg-white/10 rounded-full">
-                                                                <div className="size-5 border-2 border-slate-400 rounded-full opacity-50" />
+                                                            <div className="p-2 bg-bg-base rounded-full border border-border-default/50">
+                                                                <MapPin className="size-4 text-text-tertiary" />
                                                             </div>
                                                             <div>
-                                                                <p className="font-bold text-sm dark:text-white">{place.name}</p>
-                                                                <p className="text-xs text-slate-500 truncate">{place.address}</p>
+                                                                <p className="font-bold text-sm text-text-primary">{place.name}</p>
+                                                                <p className="text-xs text-text-tertiary truncate">{place.address}</p>
                                                             </div>
                                                         </button>
                                                     ))}
@@ -441,10 +441,10 @@ const CreatePost = () => {
                                                         // Skeletons
                                                         [1, 2, 3].map(i => (
                                                             <div key={i} className="flex items-center gap-3 p-3">
-                                                                <div className="size-9 bg-slate-200 dark:bg-white/10 rounded-full animate-pulse" />
+                                                                <div className="size-9 bg-bg-muted dark:bg-white/10 rounded-full animate-pulse" />
                                                                 <div className="space-y-2 flex-1">
-                                                                    <div className="h-4 w-1/3 bg-slate-200 dark:bg-white/10 rounded animate-pulse" />
-                                                                    <div className="h-3 w-2/3 bg-slate-200 dark:bg-white/10 rounded animate-pulse" />
+                                                                    <div className="h-4 w-1/3 bg-bg-muted dark:bg-white/10 rounded animate-pulse" />
+                                                                    <div className="h-3 w-2/3 bg-bg-muted dark:bg-white/10 rounded animate-pulse" />
                                                                 </div>
                                                             </div>
                                                         ))
@@ -453,20 +453,20 @@ const CreatePost = () => {
                                                             <button
                                                                 key={place._id}
                                                                 onClick={() => handleSelectLocation(place)}
-                                                                className="w-full flex items-center gap-3 p-3 hover:bg-slate-50 dark:hover:bg-white/5 rounded-xl transition-colors text-left"
+                                                                className="w-full flex items-center gap-3 p-3 hover:bg-bg-muted dark:hover:bg-white/5 rounded-xl transition-colors text-left"
                                                             >
-                                                                <div className="p-2 bg-slate-100 dark:bg-white/10 rounded-full">
-                                                                    <MapPin className="size-5 text-slate-500 dark:text-slate-400" />
+                                                                <div className="p-2 bg-bg-subtle dark:bg-white/10 rounded-full">
+                                                                    <MapPin className="size-5 text-text-muted dark:text-slate-400" />
                                                                 </div>
                                                                 <div>
                                                                     <p className="font-bold text-sm dark:text-white">{place.name}</p>
-                                                                    <p className="text-xs text-slate-500 truncate">{place.address}</p>
+                                                                    <p className="text-xs text-text-muted truncate">{place.address}</p>
                                                                 </div>
                                                             </button>
                                                         ))
                                                     ) : (
                                                         !isSearchingLocation && (
-                                                            <div className="text-center py-8 text-slate-500">
+                                                            <div className="text-center py-8 text-text-muted">
                                                                 <p>No places found.</p>
                                                             </div>
                                                         )
@@ -475,10 +475,10 @@ const CreatePost = () => {
                                             )}
                                         </div>
 
-                                        <div className="mt-8 pt-4 border-t border-slate-100 dark:border-white/5">
+                                        <div className="mt-8 pt-4 border-t border-border-default/30">
                                             <button
                                                 onClick={() => setIsCustomLocationMode(true)}
-                                                className="w-full p-4 border border-dashed border-slate-300 dark:border-white/20 rounded-xl text-slate-500 hover:text-primary hover:border-primary hover:bg-primary/5 transition-all text-sm font-bold"
+                                                className="w-full p-4 border border-dashed border-border-default rounded-xl text-text-tertiary hover:text-brand-primary hover:border-brand-primary hover:bg-brand-primary/5 transition-all text-sm font-bold font-display"
                                             >
                                                 Can't find it? Add Custom Location
                                             </button>
@@ -488,43 +488,43 @@ const CreatePost = () => {
                                     // Custom Location Form
                                     <form onSubmit={handleCustomLocationSubmit} className="space-y-4">
                                         <div>
-                                            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Place Name</label>
+                                            <label className="text-xs font-bold text-text-tertiary uppercase tracking-wider mb-2 block">Place Name</label>
                                             <input
                                                 autoFocus
                                                 type="text"
                                                 placeholder="e.g. My Secret Base"
                                                 value={customLocation.name}
                                                 onChange={e => setCustomLocation(p => ({ ...p, name: e.target.value }))}
-                                                className="w-full p-3 bg-slate-100 dark:bg-white/5 rounded-xl border-none outline-none text-sm dark:text-white"
+                                                className="w-full p-3 bg-bg-base rounded-xl border-none outline-none text-sm text-text-primary"
                                                 required
                                             />
                                         </div>
                                         <div>
-                                            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">City (Optional)</label>
+                                            <label className="text-xs font-bold text-text-muted uppercase tracking-wider mb-2 block">City (Optional)</label>
                                             <input
                                                 type="text"
                                                 value={customLocation.city}
                                                 onChange={e => setCustomLocation(p => ({ ...p, city: e.target.value }))}
-                                                className="w-full p-3 bg-slate-100 dark:bg-white/5 rounded-xl border-none outline-none text-sm dark:text-white"
+                                                className="w-full p-3 bg-bg-subtle dark:bg-white/5 rounded-xl border-none outline-none text-sm dark:text-white"
                                             />
                                         </div>
                                         <div className="grid grid-cols-2 gap-4">
                                             <div>
-                                                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">State (Optional)</label>
+                                                <label className="text-xs font-bold text-text-muted uppercase tracking-wider mb-2 block">State (Optional)</label>
                                                 <input
                                                     type="text"
                                                     value={customLocation.state}
                                                     onChange={e => setCustomLocation(p => ({ ...p, state: e.target.value }))}
-                                                    className="w-full p-3 bg-slate-100 dark:bg-white/5 rounded-xl border-none outline-none text-sm dark:text-white"
+                                                    className="w-full p-3 bg-bg-subtle dark:bg-white/5 rounded-xl border-none outline-none text-sm dark:text-white"
                                                 />
                                             </div>
                                             <div>
-                                                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Country</label>
+                                                <label className="text-xs font-bold text-text-muted uppercase tracking-wider mb-2 block">Country</label>
                                                 <input
                                                     type="text"
                                                     value={customLocation.country}
                                                     onChange={e => setCustomLocation(p => ({ ...p, country: e.target.value }))}
-                                                    className="w-full p-3 bg-slate-100 dark:bg-white/5 rounded-xl border-none outline-none text-sm dark:text-white"
+                                                    className="w-full p-3 bg-bg-subtle dark:bg-white/5 rounded-xl border-none outline-none text-sm dark:text-white"
                                                     required
                                                 />
                                             </div>
@@ -534,14 +534,14 @@ const CreatePost = () => {
                                             <button
                                                 type="button"
                                                 onClick={() => setIsCustomLocationMode(false)}
-                                                className="flex-1 py-3 bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-white rounded-xl font-bold"
+                                                className="flex-1 py-3 bg-bg-base text-text-secondary rounded-xl font-bold font-display"
                                             >
                                                 Back
                                             </button>
                                             <button
                                                 type="submit"
                                                 disabled={loading}
-                                                className="flex-1 py-3 bg-primary text-white rounded-xl font-bold hover:scale-105 transition-all"
+                                                className="flex-1 py-3 bg-brand-primary text-white rounded-xl font-bold hover:scale-105 transition-all font-display"
                                             >
                                                 {loading ? <Loader2 className="animate-spin mx-auto" /> : 'Create Place'}
                                             </button>

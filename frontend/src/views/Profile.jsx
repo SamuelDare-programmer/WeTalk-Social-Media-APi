@@ -403,7 +403,7 @@ const Profile = () => {
                             animate={{ scale: 1, opacity: 1 }}
                             exit={{ scale: 0.9, opacity: 0 }}
                             src={profileUser.avatar_url || `https://ui-avatars.com/api/?name=${profileUser.username}`}
-                            className="max-w-full max-h-[80vh] aspect-square rounded-full object-cover shadow-2xl border-4 border-white dark:border-slate-800"
+                            className="max-w-full max-h-[80vh] aspect-square rounded-full object-cover shadow-2xl border-4 border-white dark:border-border-default"
                             onClick={(e) => e.stopPropagation()}
                         />
                     </motion.div>

@@ -290,7 +290,7 @@ const Login = () => {
             <div className="bg-bg-surface rounded-2xl shadow-2xl w-full max-w-5xl flex overflow-hidden min-h-[600px] flex-col md:flex-row relative transition-colors duration-300 border border-border-default">
 
                 {/* Left Side (Image) */}
-                <div className="hidden md:flex w-full md:w-1/2 relative bg-gray-900 overflow-hidden order-1 md:order-1 flex-col justify-center items-center text-white p-8">
+                <div className="hidden md:flex w-full md:w-1/2 relative bg-[#1a1a1a] overflow-hidden order-1 md:order-1 flex-col justify-center items-center text-white p-8">
                     <div className="absolute inset-0 z-0">
                         <img
                             alt="Abstract background"

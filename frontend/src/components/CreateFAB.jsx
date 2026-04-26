@@ -9,12 +9,12 @@ const CreateFAB = () => {
     const navigate = useNavigate();
 
     const options = [
-        { icon: Edit3, label: 'Create Post', path: '/create/post', color: 'bg-blue-500' },
-        { icon: Clapperboard, label: 'Add Story', path: '/create/story', color: 'bg-purple-500' }
+        { icon: Edit3, label: 'Chronicle Post', path: '/create/post', color: 'bg-brand-primary' },
+        { icon: Clapperboard, label: 'Share Story', path: '/create/story', color: 'bg-accent-gold' }
     ];
 
     return (
-        <div className="fixed bottom-24 right-6 xl:bottom-10 xl:right-10 z-50 flex flex-col items-end gap-3">
+        <div className="fixed bottom-24 right-6 xl:bottom-10 xl:right-10 z-50 flex flex-col items-end gap-4">
             <AnimatePresence>
                 {isOpen && (
                     <motion.div
@@ -27,11 +27,11 @@ const CreateFAB = () => {
                             <button
                                 key={idx}
                                 onClick={() => { navigate(option.path); setIsOpen(false); }}
-                                className="flex items-center gap-3 px-5 py-2.5 bg-bg-surface rounded-full shadow-2xl border border-border-default hover:scale-105 transition-all text-sm font-black text-text-primary group"
+                                className="flex items-center gap-4 px-6 py-3 bg-bg-surface/80 backdrop-blur-xl rounded-full shadow-2xl border border-border-default hover:scale-105 active:scale-95 transition-all text-sm font-bold text-text-primary group ring-1 ring-black/5"
                             >
-                                <span>{option.label}</span>
-                                <div className={`size-8 rounded-full ${option.color} flex items-center justify-center text-white shadow-lg`}>
-                                    <option.icon className="size-4" />
+                                <span className="font-display tracking-tight">{option.label}</span>
+                                <div className={`size-10 rounded-full ${option.color} flex items-center justify-center text-white shadow-lg shadow-black/10`}>
+                                    <option.icon className="size-5" />
                                 </div>
                             </button>
                         ))}
@@ -40,10 +40,10 @@ const CreateFAB = () => {
             </AnimatePresence>
 
             <motion.button
-                whileHover={{ scale: 1.1 }}
-                whileTap={{ scale: 0.9 }}
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
                 onClick={() => setIsOpen(!isOpen)}
-                className={`size-14 ${isOpen ? 'bg-text-primary' : 'bg-brand-primary'} text-white rounded-full shadow-2xl flex items-center justify-center transition-colors relative group`}
+                className={`size-16 ${isOpen ? 'bg-text-primary' : 'bg-brand-primary'} text-white rounded-full shadow-2xl flex items-center justify-center transition-all duration-500 relative group border-4 border-bg-surface`}
             >
                 <motion.div
                     animate={{ rotate: isOpen ? 45 : 0 }}
