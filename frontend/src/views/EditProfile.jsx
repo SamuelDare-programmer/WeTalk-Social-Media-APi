@@ -90,7 +90,7 @@ const EditProfile = () => {
     if (loading) {
         return (
             <div className="flex items-center justify-center min-h-[50vh]">
-                <Loader2 className="size-8 text-primary animate-spin" />
+                <Loader2 className="size-8 text-brand-primary animate-spin" />
             </div>
         );
     }
@@ -100,100 +100,100 @@ const EditProfile = () => {
             <div className="flex items-center gap-4 mb-8">
                 <button
                     onClick={() => navigate(-1)}
-                    className="p-2 hover:bg-slate-100 dark:hover:bg-white/10 rounded-full transition-colors"
+                    className="p-2 hover:bg-bg-muted rounded-full transition-colors"
                 >
-                    <ArrowLeft className="size-6 text-slate-900 dark:text-white" />
+                    <ArrowLeft className="size-6 text-text-primary" />
                 </button>
-                <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Edit Profile</h1>
+                <h1 className="text-2xl font-display font-bold text-text-primary">Edit Profile</h1>
             </div>
 
-            <div className="bg-white dark:bg-surface-dark border border-slate-200 dark:border-border-dark rounded-3xl p-8 shadow-sm">
+            <div className="bg-bg-surface border border-brand-primary/10 rounded-3xl p-8 shadow-sm">
                 <form onSubmit={handleSubmit} className="space-y-6">
                     <div className="flex flex-col items-center mb-6">
                         <div className="relative group cursor-pointer">
                             <img
                                 src={avatarPreview || formData.avatar_url || `https://ui-avatars.com/api/?name=${formData.first_name}`}
                                 alt="Profile"
-                                className="size-32 rounded-full object-cover border-4 border-white dark:border-slate-800 shadow-xl"
+                                className="size-32 rounded-full object-cover border-4 border-bg-surface shadow-xl"
                             />
                             <label className="absolute inset-0 flex items-center justify-center bg-black/40 rounded-full opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
                                 <Camera className="size-8 text-white" />
                                 <input type="file" className="hidden" accept="image/*" onChange={handleFileChange} />
                             </label>
                         </div>
-                        <p className="text-xs text-slate-500 mt-2">Tap to change profile photo</p>
+                        <p className="text-xs text-text-tertiary mt-2">Tap to change profile photo</p>
                     </div>
 
                     <div className="space-y-2">
-                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Username</label>
+                        <label className="text-xs font-bold text-text-secondary uppercase tracking-wider">Username</label>
                         <input
                             type="text"
                             value={formData.username}
                             disabled
-                            className="w-full px-4 py-3 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-border-dark text-slate-500 dark:text-slate-400 cursor-not-allowed"
+                            className="w-full px-4 py-3 rounded-xl bg-bg-muted border border-brand-primary/10 text-text-tertiary cursor-not-allowed"
                         />
                     </div>
 
                     <div className="space-y-2">
-                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Email</label>
+                        <label className="text-xs font-bold text-text-secondary uppercase tracking-wider">Email</label>
                         <input
                             type="email"
                             value={formData.email}
                             disabled
-                            className="w-full px-4 py-3 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-border-dark text-slate-500 dark:text-slate-400 cursor-not-allowed"
+                            className="w-full px-4 py-3 rounded-xl bg-bg-muted border border-brand-primary/10 text-text-tertiary cursor-not-allowed"
                         />
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                         <div className="space-y-2">
-                            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">First Name</label>
+                            <label className="text-xs font-bold text-text-secondary uppercase tracking-wider">First Name</label>
                             <input
                                 type="text"
                                 value={formData.first_name}
                                 onChange={(e) => setFormData({ ...formData, first_name: e.target.value })}
-                                className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-border-dark focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white"
+                                className="w-full px-4 py-3 rounded-xl bg-bg-muted border border-brand-primary/10 focus:border-brand-primary focus:ring-1 focus:ring-brand-primary outline-none transition-all text-text-primary"
                             />
                         </div>
                         <div className="space-y-2">
-                            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Middle Name</label>
+                            <label className="text-xs font-bold text-text-secondary uppercase tracking-wider">Middle Name</label>
                             <input
                                 type="text"
                                 value={formData.middle_name}
                                 onChange={(e) => setFormData({ ...formData, middle_name: e.target.value })}
-                                className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-border-dark focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white"
+                                className="w-full px-4 py-3 rounded-xl bg-bg-muted border border-brand-primary/10 focus:border-brand-primary focus:ring-1 focus:ring-brand-primary outline-none transition-all text-text-primary"
                             />
                         </div>
                         <div className="space-y-2">
-                            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Last Name</label>
+                            <label className="text-xs font-bold text-text-secondary uppercase tracking-wider">Last Name</label>
                             <input
                                 type="text"
                                 value={formData.last_name}
                                 onChange={(e) => setFormData({ ...formData, last_name: e.target.value })}
-                                className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-border-dark focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white"
+                                className="w-full px-4 py-3 rounded-xl bg-bg-muted border border-brand-primary/10 focus:border-brand-primary focus:ring-1 focus:ring-brand-primary outline-none transition-all text-text-primary"
                             />
                         </div>
                     </div>
 
                     <div className="space-y-2">
-                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Bio</label>
+                        <label className="text-xs font-bold text-text-secondary uppercase tracking-wider">Bio</label>
                         <textarea
                             rows={4}
                             value={formData.bio}
                             onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
-                            className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-border-dark focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white resize-none"
+                            className="w-full px-4 py-3 rounded-xl bg-bg-muted border border-brand-primary/10 focus:border-brand-primary focus:ring-1 focus:ring-brand-primary outline-none transition-all text-text-primary resize-none"
                             placeholder="Tell us about yourself..."
                         />
                     </div>
 
-                    <div className="flex items-center gap-3 p-4 bg-slate-50 dark:bg-white/5 rounded-xl border border-slate-200 dark:border-border-dark">
+                    <div className="flex items-center gap-3 p-4 bg-bg-muted rounded-xl border border-brand-primary/10">
                         <input
                             type="checkbox"
                             id="is_private"
                             checked={formData.is_private}
                             onChange={(e) => setFormData({ ...formData, is_private: e.target.checked })}
-                            className="size-5 rounded border-slate-300 text-primary focus:ring-primary"
+                            className="size-5 rounded border-brand-primary/20 text-brand-primary focus:ring-brand-primary"
                         />
-                        <label htmlFor="is_private" className="text-sm font-bold text-slate-900 dark:text-white cursor-pointer select-none">
+                        <label htmlFor="is_private" className="text-sm font-bold text-text-primary cursor-pointer select-none">
                             Private Account
                         </label>
                     </div>
@@ -202,7 +202,7 @@ const EditProfile = () => {
                         <button
                             type="submit"
                             disabled={saving}
-                            className="w-full py-4 bg-primary text-white font-bold rounded-xl hover:bg-primary-hover transition-all shadow-lg shadow-primary/20 flex items-center justify-center gap-2 disabled:opacity-70"
+                            className="w-full py-4 bg-brand-primary text-white font-bold rounded-xl hover:opacity-90 transition-opacity shadow-lg shadow-brand-primary/20 flex items-center justify-center gap-2 disabled:opacity-70"
                         >
                             {saving ? (
                                 <Loader2 className="size-5 animate-spin" />

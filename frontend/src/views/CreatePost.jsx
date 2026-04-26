@@ -1,9 +1,10 @@
 "use client";
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Image as ImageIcon, X, MapPin, Tag, Smile, Loader2, Search, Plus, AlertCircle } from 'lucide-react';
 import { useNavigate } from '../lib/react-router-dom';
 import axios from '../api/axios';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useAuth } from '../context/AuthContext';
 
 const CreatePost = () => {
     const [caption, setCaption] = useState('');
@@ -21,18 +22,24 @@ const CreatePost = () => {
     const [customLocation, setCustomLocation] = useState({ name: '', city: '', state: '', country: '' });
     const [shake, setShake] = useState(false);
     const [fileError, setFileError] = useState(null);
+    const { user } = useAuth();
     const navigate = useNavigate();
 
     // Load recent locations on mount
-    React.useEffect(() => {
+    useEffect(() => {
         const savedRecents = localStorage.getItem('recent_locations');
         if (savedRecents) {
-            setRecentLocations(JSON.parse(savedRecents));
+            try {
+                setRecentLocations(JSON.parse(savedRecents));
+            } catch (e) {
+                console.error("Failed to parse recent locations", e);
+                setRecentLocations([]);
+            }
         }
     }, []);
 
     // Debounced Search
-    React.useEffect(() => {
+    useEffect(() => {
         const timer = setTimeout(async () => {
             if (locationQuery.length < 2) {
                 if (!locationQuery) setLocationResults([]);

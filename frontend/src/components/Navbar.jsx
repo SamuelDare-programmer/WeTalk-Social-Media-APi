@@ -10,7 +10,7 @@ const Navbar = (props) => {
     const [user, setUser] = useState(null);
     const [isHovered, setIsHovered] = useState(false);
     const [showCreateOptions, setShowCreateOptions] = useState(false);
-    const [isMobile, setIsMobile] = useState(window.innerWidth < 1024);
+    const [isMobile, setIsMobile] = useState(false);
     const navigate = useNavigate();
     const location = useLocation();
     const { isDarkMode, toggleTheme } = useTheme();
@@ -33,6 +33,7 @@ const Navbar = (props) => {
             setIsMobile(window.innerWidth < 1024);
         };
 
+        handleResize(); // Set initial value on mount
         window.addEventListener('resize', handleResize);
         return () => window.removeEventListener('resize', handleResize);
     }, []);

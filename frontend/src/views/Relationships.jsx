@@ -107,7 +107,7 @@ const Relationships = () => {
 
     return (
         <div className="max-w-4xl mx-auto px-4 py-8">
-            <h1 className="text-2xl font-bold mb-6 text-slate-900 dark:text-white">Connections</h1>
+            <h1 className="text-2xl font-display font-bold mb-6 text-text-primary">Connections</h1>
 
             {/* Tabs */}
             <div className="flex gap-2 overflow-x-auto pb-4 mb-6 scrollbar-hide">
@@ -116,8 +116,8 @@ const Relationships = () => {
                         key={tab.id}
                         onClick={() => setActiveTab(tab.id)}
                         className={`flex items-center gap-2 px-6 py-3 rounded-xl font-bold transition-all whitespace-nowrap ${activeTab === tab.id
-                            ? 'bg-primary text-white shadow-lg shadow-primary/25'
-                            : 'bg-white dark:bg-white/5 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-white/10'
+                            ? 'bg-brand-primary text-white shadow-lg shadow-brand-primary/25'
+                            : 'bg-bg-surface border border-brand-primary/10 text-text-secondary hover:bg-bg-muted'
                             }`}
                     >
                         <tab.icon className="size-4" />
@@ -128,23 +128,23 @@ const Relationships = () => {
 
             {/* Search */}
             <div className="relative mb-8">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 size-5 text-slate-400" />
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 size-5 text-text-tertiary" />
                 <input
                     type="text"
                     placeholder={`Search ${activeTab}...`}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full pl-12 pr-4 py-4 rounded-2xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 focus:outline-none focus:border-primary transition-colors text-slate-900 dark:text-white font-medium"
+                    className="w-full pl-12 pr-4 py-4 rounded-2xl bg-bg-surface border border-brand-primary/10 focus:outline-none focus:border-brand-primary transition-colors text-text-primary font-medium placeholder:text-text-tertiary"
                 />
             </div>
 
             {/* Content */}
             {loading ? (
                 <div className="flex justify-center py-20">
-                    <Loader2 className="size-8 text-primary animate-spin" />
+                    <Loader2 className="size-8 text-brand-primary animate-spin" />
                 </div>
             ) : filteredData.length === 0 ? (
-                <div className="text-center py-20 text-slate-400 bg-slate-50 dark:bg-slate-900/50 rounded-3xl border border-slate-200 dark:border-white/5 border-dashed">
+                <div className="text-center py-20 text-text-secondary bg-bg-muted rounded-3xl border border-brand-primary/10 border-dashed">
                     <div className="flex justify-center mb-4">
                         <UserX className="size-12 opacity-50" />
                     </div>
@@ -165,17 +165,17 @@ const Relationships = () => {
                                     initial={{ opacity: 0, scale: 0.9 }}
                                     animate={{ opacity: 1, scale: 1 }}
                                     exit={{ opacity: 0, scale: 0.9 }}
-                                    className="flex items-center justify-between p-4 bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-2xl"
+                                    className="flex items-center justify-between p-4 bg-bg-surface border border-brand-primary/10 rounded-2xl"
                                 >
                                     <div className="flex items-center gap-4 cursor-pointer" onClick={() => userObj.username && navigate(`/profile/${userObj.username}`)}>
                                         <img
                                             src={userObj.avatar_url || `https://ui-avatars.com/api/?name=${userObj.username}`}
-                                            className="size-12 rounded-full object-cover border border-slate-200 dark:border-white/10"
+                                            className="size-12 rounded-full object-cover border border-brand-primary/10"
                                             alt=""
                                         />
                                         <div>
-                                            <h4 className="font-bold text-slate-900 dark:text-white">{userObj.username}</h4>
-                                            <p className="text-xs text-slate-500">{userObj.first_name} {userObj.last_name}</p>
+                                            <h4 className="font-bold text-text-primary">{userObj.username}</h4>
+                                            <p className="text-xs text-text-secondary">{userObj.first_name} {userObj.last_name}</p>
                                         </div>
                                     </div>
 
@@ -184,13 +184,13 @@ const Relationships = () => {
                                             <>
                                                 <button
                                                     onClick={() => handleAction(item.user_id, 'accept')}
-                                                    className="px-4 py-2 bg-primary text-white text-sm font-bold rounded-lg hover:bg-primary-hover transition-colors"
+                                                    className="px-4 py-2 bg-brand-primary text-white text-sm font-bold rounded-lg hover:opacity-90 transition-opacity"
                                                 >
                                                     Accept
                                                 </button>
                                                 <button
                                                     onClick={() => handleAction(item.user_id, 'decline')}
-                                                    className="px-4 py-2 bg-slate-100 dark:bg-white/10 text-slate-900 dark:text-white text-sm font-bold rounded-lg hover:bg-slate-200 dark:hover:bg-white/20 transition-colors"
+                                                    className="px-4 py-2 bg-bg-muted text-text-primary text-sm font-bold rounded-lg hover:opacity-80 transition-opacity"
                                                 >
                                                     Decline
                                                 </button>
@@ -199,7 +199,7 @@ const Relationships = () => {
                                         {activeTab === 'following' && (
                                             <button
                                                 onClick={() => handleAction(itemId, 'unfollow')}
-                                                className="px-4 py-2 bg-slate-100 dark:bg-white/10 text-slate-900 dark:text-white text-sm font-bold rounded-lg hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-500/10 dark:hover:text-red-500 transition-colors"
+                                                className="px-4 py-2 bg-bg-muted text-text-primary text-sm font-bold rounded-lg hover:bg-red-50 hover:text-red-500 transition-colors"
                                             >
                                                 Unfollow
                                             </button>
@@ -207,7 +207,7 @@ const Relationships = () => {
                                         {activeTab === 'followers' && (
                                             <button
                                                 onClick={() => handleAction(itemId, 'block')}
-                                                className="px-4 py-2 text-slate-400 hover:text-red-500 text-xs font-bold transition-colors"
+                                                className="px-4 py-2 text-text-tertiary hover:text-red-500 text-xs font-bold transition-colors"
                                             >
                                                 Remove
                                             </button>

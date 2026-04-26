@@ -104,6 +104,16 @@ const PostCard = ({ post, onLike, onComment, onShare, onBookmark, onDelete, onMe
         setTimeout(() => setShowHeartPop(false), 800);
     };
 
+    const confirmDelete = async () => {
+        try {
+            await axios.delete(`/posts/${post.id || post._id}`);
+            setShowDeleteModal(false);
+            onDelete?.(post.id || post._id);
+        } catch (err) {
+            console.error('Delete failed', err);
+        }
+    };
+
     const premiumTransition = { type: "spring", stiffness: 300, damping: 20 };
 
     return (

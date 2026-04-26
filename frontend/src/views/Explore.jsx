@@ -106,7 +106,7 @@ const Explore = () => {
             {/* Search Header */}
             <div className="flex flex-col gap-6 mb-8">
                 <div className="relative group max-w-md">
-                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 size-5 text-slate-400 group-focus-within:text-primary transition-colors" />
+                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 size-5 text-text-tertiary group-focus-within:text-brand-primary transition-colors" />
                     <input
                         type="text"
                         placeholder="Search for users, hashtags, or topics..."
@@ -117,7 +117,7 @@ const Explore = () => {
                                 navigate(`/explore?query=${encodeURIComponent(searchQuery)}&cat=${activeCategory}`);
                             }
                         }}
-                        className="w-full pl-12 pr-4 py-3.5 rounded-2xl bg-white dark:bg-white/5 border border-slate-200 dark:border-border-dark focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none transition-all shadow-sm"
+                        className="w-full pl-12 pr-4 py-3.5 rounded-2xl bg-bg-surface border border-brand-primary/10 focus:border-brand-primary focus:ring-4 focus:ring-brand-primary/10 outline-none transition-all shadow-sm text-text-primary placeholder:text-text-tertiary"
                     />
                 </div>
 
@@ -132,8 +132,8 @@ const Explore = () => {
                                 }
                             }}
                             className={`px-6 py-2 rounded-xl text-xs font-bold transition-all border shrink-0 ${activeCategory === cat
-                                ? 'bg-primary border-primary text-white shadow-lg shadow-primary/20'
-                                : 'bg-white dark:bg-white/5 border-slate-200 dark:border-border-dark text-slate-600 dark:text-gray-400 hover:border-slate-300 dark:hover:border-slate-600'
+                                ? 'bg-brand-primary border-brand-primary text-white shadow-lg shadow-brand-primary/20'
+                                : 'bg-bg-surface border-brand-primary/10 text-text-secondary hover:border-brand-primary/30'
                                 }`}
                         >
                             {cat}
@@ -144,16 +144,16 @@ const Explore = () => {
 
             {loading ? (
                 <div className="flex flex-col items-center justify-center py-20">
-                    <Loader2 className="size-10 text-primary animate-spin" />
+                    <Loader2 className="size-10 text-brand-primary animate-spin" />
                     <p className="text-text-secondary mt-4">Curating content for you...</p>
                 </div>
             ) : error ? (
                 <div className="flex flex-col items-center justify-center py-20">
-                    <p className="text-red-500 font-bold mb-2">Something went wrong.</p>
-                    <p className="text-slate-500 text-sm">{error.message || "Failed to load content"}</p>
+                    <p className="text-brand-primary font-bold mb-2">Something went wrong.</p>
+                    <p className="text-text-secondary text-sm">{error.message || "Failed to load content"}</p>
                     <button
                         onClick={() => reset()}
-                        className="mt-4 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-hover transition-colors"
+                        className="mt-4 px-4 py-2 bg-brand-primary text-white rounded-lg hover:opacity-90 transition-opacity"
                     >
                         Retry
                     </button>
@@ -161,19 +161,19 @@ const Explore = () => {
             ) : (activeCategory === 'Places' && !isLocationFeed) ? (
                 // Location List View (Search Results)
                 <div className="flex flex-col gap-2">
-                    {posts.length === 0 && <p className="text-center text-slate-500 py-10">No places found.</p>}
+                    {posts.length === 0 && <p className="text-center text-text-secondary py-10">No places found.</p>}
                     {posts.map((place) => (
                         <div
                             key={place._id}
                             onClick={() => navigate(`/explore?query=${place._id}&type=location`)}
-                            className="flex items-center gap-4 p-4 bg-white dark:bg-white/5 rounded-2xl cursor-pointer hover:bg-slate-50 dark:hover:bg-white/10 transition-colors border border-slate-100 dark:border-white/5"
+                            className="flex items-center gap-4 p-4 bg-bg-surface rounded-2xl cursor-pointer hover:bg-bg-muted transition-colors border border-brand-primary/5"
                         >
-                            <div className="size-12 rounded-full bg-slate-100 dark:bg-white/10 flex items-center justify-center shrink-0">
-                                <Search className="size-5 text-slate-500" />
+                            <div className="size-12 rounded-full bg-bg-muted flex items-center justify-center shrink-0">
+                                <Search className="size-5 text-text-tertiary" />
                             </div>
                             <div>
-                                <h3 className="font-bold text-slate-900 dark:text-white">{place.name}</h3>
-                                <p className="text-sm text-slate-500">{place.address}</p>
+                                <h3 className="font-bold text-text-primary">{place.name}</h3>
+                                <p className="text-sm text-text-secondary">{place.address}</p>
                             </div>
                         </div>
                     ))}
@@ -195,7 +195,7 @@ const Explore = () => {
                                 key={postId}
                                 ref={isLast ? lastElementRef : null}
                                 className={`relative group overflow-hidden cursor-pointer sm:rounded-xl transition-all hover:z-10 ${isLarge ? 'md:row-span-2 md:col-span-1' : ''
-                                    } ${!url ? 'aspect-square bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500' : 'bg-slate-100 dark:bg-white/5 shadow-sm'}`}
+                                    } ${!url ? 'aspect-square bg-gradient-to-br from-brand-primary via-brand-mid to-brand-light' : 'bg-bg-muted shadow-sm'}`}
                                 onClick={() => setSelectedPost(post)}
                             >
                                 {url ? (

@@ -129,15 +129,15 @@ const Home = () => {
         <div className="max-w-[1100px] mx-auto px-4 py-8 flex gap-8">
             <div className="flex-1 max-w-[650px] space-y-12">
                 {/* Feed Toggle */}
-                <div className="flex bg-rose-200/10 dark:bg-prussian-400/20 p-1.5 rounded-2xl mb-8 border border-gold-500/10">
+                <div className="flex bg-bg-muted p-1.5 rounded-2xl mb-8 border border-border-default">
                     <button
-                        className="flex-1 py-2 text-sm font-bold bg-white dark:bg-prussian-500 shadow-xl rounded-xl transition-all text-prussian dark:text-gold-500 font-display tracking-tight"
+                        className="flex-1 py-2 text-sm font-bold bg-bg-surface shadow-xl rounded-xl transition-all text-brand-primary font-display tracking-tight"
                     >
                         For You
                     </button>
                     <Link
                         to="/timeline"
-                        className="flex-1 py-2 text-sm font-bold text-text-secondary hover:text-prussian dark:hover:text-gold-400 transition-all text-center font-display tracking-tight"
+                        className="flex-1 py-2 text-sm font-bold text-text-tertiary hover:text-brand-mid transition-all text-center font-display tracking-tight"
                     >
                         Following
                     </Link>

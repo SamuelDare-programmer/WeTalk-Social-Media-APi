@@ -118,6 +118,35 @@ const PostDetailModal = ({ post, onClose, onLike, onBookmark }) => {
             className="fixed inset-0 z-[100] bg-bg-base/90 backdrop-blur-lg flex items-center justify-center p-4"
             onClick={onClose}
         >
+            <AnimatePresence>
+                {isFullscreen && (
+                    <motion.div
+                        initial={{ opacity: 0, scale: 0.9 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.9 }}
+                        className="fixed inset-0 z-[110] bg-black flex items-center justify-center"
+                        onClick={(e) => { e.stopPropagation(); setIsFullscreen(false); }}
+                    >
+                        <button
+                            className="absolute top-6 right-6 z-50 p-3 bg-white/10 hover:bg-white/20 rounded-full text-white backdrop-blur-md transition-all"
+                            onClick={() => setIsFullscreen(false)}
+                        >
+                            <X className="size-8" />
+                        </button>
+
+                        <div className="w-full h-full p-4 md:p-12" onClick={e => e.stopPropagation()}>
+                            <MediaRenderer
+                                media={post.media}
+                                postId={`${postId}-fs`}
+                                showImmersiveIcon={false}
+                                initialIndex={activeIndex}
+                                onIndexChange={setActiveIndex}
+                            />
+                        </div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+
             <motion.div
                 initial={{ scale: 0.9, y: 20, opacity: 0 }}
                 animate={{ scale: 1, y: 0, opacity: 1 }}

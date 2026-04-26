@@ -113,7 +113,7 @@ const CreateStory = () => {
                         <h3 className="text-xl font-bold text-white mb-2">Create Story</h3>
                         <p className="text-white/40 text-sm mb-8">Photos and videos will disappear from your profile after 24 hours.</p>
 
-                        <label className="px-8 py-4 bg-primary text-white font-black rounded-2xl shadow-lg shadow-primary/20 hover:scale-105 transition-all cursor-pointer">
+                        <label className="px-8 py-4 bg-brand-primary text-white font-black rounded-2xl shadow-lg shadow-brand-primary/20 hover:scale-105 transition-all cursor-pointer">
                             Select Media
                             <input type="file" className="hidden" accept="image/*,video/*" onChange={handleFileChange} />
                         </label>

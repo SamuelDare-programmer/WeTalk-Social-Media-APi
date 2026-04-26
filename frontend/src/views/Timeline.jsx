@@ -89,15 +89,15 @@ const Timeline = () => {
         <div className="max-w-[1100px] mx-auto px-4 py-8 flex gap-8">
             <div className="flex-1 max-w-[650px] space-y-12">
                 {/* Feed Toggle */}
-                <div className="flex bg-rose-200/10 dark:bg-prussian-400/20 p-1.5 rounded-2xl mb-8 border border-gold-500/10">
+                <div className="flex bg-bg-muted p-1.5 rounded-2xl mb-8 border border-brand-primary/10">
                     <Link
                         to="/"
-                        className="flex-1 py-2 text-sm font-bold text-text-secondary hover:text-prussian dark:hover:text-gold-400 transition-all text-center font-display tracking-tight"
+                        className="flex-1 py-2 text-sm font-bold text-text-secondary hover:text-brand-primary transition-all text-center font-display tracking-tight"
                     >
                         For You
                     </Link>
                     <button
-                        className="flex-1 py-2 text-sm font-bold bg-white dark:bg-prussian-500 shadow-xl rounded-xl transition-all text-prussian dark:text-gold-500 font-display tracking-tight"
+                        className="flex-1 py-2 text-sm font-bold bg-bg-surface shadow-xl rounded-xl transition-all text-brand-primary font-display tracking-tight"
                     >
                         Following
                     </button>
@@ -112,8 +112,8 @@ const Timeline = () => {
                 </motion.div>
 
                 <div className="flex justify-between items-center mb-4">
-                    <h2 className="text-3xl font-display text-prussian dark:text-gold-500 tracking-tight">Your Narrative</h2>
-                    <span className="text-xs font-body font-bold uppercase tracking-widest text-rose-400">Chronicle</span>
+                    <h2 className="text-3xl font-display text-text-primary tracking-tight">Your Narrative</h2>
+                    <span className="text-xs font-body font-bold uppercase tracking-widest text-brand-primary">Chronicle</span>
                 </div>
 
                 <motion.div
@@ -172,14 +172,14 @@ const Timeline = () => {
                 <div className="flex items-center gap-3 px-2">
                     <img
                         src={user?.avatar_url || user?.profile_image || `https://ui-avatars.com/api/?name=${user?.username}`}
-                        className="size-12 rounded-full border-2 border-primary/20 p-0.5 object-cover"
+                        className="size-12 rounded-full border-2 border-brand-primary/20 p-0.5 object-cover"
                         alt=""
                     />
                     <div className="flex-1 min-w-0">
-                        <p className="font-black text-sm dark:text-white truncate">{user?.first_name} {user?.last_name}</p>
+                        <p className="font-black text-sm text-text-primary truncate">{user?.first_name} {user?.last_name}</p>
                         <p className="text-xs text-text-secondary truncate">@{user?.username}</p>
                     </div>
-                    <Link to="/profile" className="text-xs font-bold text-primary hover:text-indigo-400">Profile</Link>
+                    <Link to="/profile" className="text-xs font-bold text-brand-primary hover:opacity-80 transition-opacity">Profile</Link>
                 </div>
 
                 {/* Friend of Friends Suggestions (Simulated via regular suggestions but with different header) */}

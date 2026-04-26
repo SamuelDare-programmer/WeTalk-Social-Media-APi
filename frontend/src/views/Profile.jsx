@@ -182,7 +182,7 @@ const Profile = () => {
     if (loading && !profileUser) {
         return (
             <div className="flex flex-col items-center justify-center py-20">
-                <Loader2 className="size-10 text-primary animate-spin" />
+                <Loader2 className="size-10 text-brand-primary animate-spin" />
             </div>
         );
     }
@@ -190,8 +190,8 @@ const Profile = () => {
     if (!profileUser) {
         return (
             <div className="text-center py-20">
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white">User not found</h2>
-                <button onClick={() => navigate('/')} className="text-primary hover:underline mt-4">Go home</button>
+                <h2 className="text-2xl font-display font-bold text-text-primary">User not found</h2>
+                <button onClick={() => navigate('/')} className="text-brand-primary hover:underline mt-4">Go home</button>
             </div>
         );
     }
@@ -202,7 +202,7 @@ const Profile = () => {
             <div className="flex flex-col md:flex-row gap-8 items-center md:items-start mb-12">
                 <div
                     onClick={() => setShowAvatarModal(true)}
-                    className="size-32 md:size-40 rounded-full border-4 border-white dark:border-surface-dark overflow-hidden shadow-xl shrink-0 cursor-pointer hover:opacity-90 transition-opacity"
+                    className="size-32 md:size-40 rounded-full border-4 border-bg-surface overflow-hidden shadow-xl shrink-0 cursor-pointer hover:opacity-90 transition-opacity"
                 >
                     <img
                         src={profileUser.avatar_url || `https://ui-avatars.com/api/?name=${profileUser.username}`}
@@ -213,14 +213,14 @@ const Profile = () => {
 
                 <div className="flex-1 text-center md:text-left">
                     <div className="flex flex-col md:flex-row md:items-center gap-4 mb-6">
-                        <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
+                        <h2 className="text-2xl font-display font-bold text-text-primary">
                             {profileUser.first_name || profileUser.username} {profileUser.last_name || ''}
                         </h2>
                         <div className="flex gap-2 justify-center md:justify-start">
                             {isOwner ? (
                                 <button
                                     onClick={() => navigate('/edit-profile')}
-                                    className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-white/10 border border-slate-200 dark:border-border-dark rounded-lg text-sm font-bold hover:bg-slate-50 dark:hover:bg-white/5 transition-all text-slate-900 dark:text-white"
+                                    className="flex items-center gap-2 px-4 py-2 bg-bg-surface border border-brand-primary/10 rounded-lg text-sm font-bold hover:bg-bg-muted transition-all text-text-primary"
                                 >
                                     <Edit className="size-4" /> Edit Profile
                                 </button>
@@ -229,15 +229,15 @@ const Profile = () => {
                                     <button
                                         onClick={handleFollow}
                                         className={`flex items-center gap-2 px-6 py-2 rounded-lg text-sm font-bold transition-all shadow-md ${isFollowing
-                                            ? 'bg-green-500 text-white hover:bg-green-600 shadow-green-500/20'
-                                            : 'bg-primary text-white hover:bg-indigo-600 shadow-primary/20'}`}
+                                            ? 'bg-green-600 text-white hover:bg-green-700 shadow-green-600/20'
+                                            : 'bg-brand-primary text-white hover:opacity-90 shadow-brand-primary/20'}`}
                                     >
                                         {isFollowing ? <UserCheck className="size-4" /> : <UserPlus className="size-4" />}
                                         {isFollowing ? 'Following' : 'Follow'}
                                     </button>
                                     <button
                                         onClick={handleMessage}
-                                        className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-white/10 border border-slate-200 dark:border-border-dark rounded-lg text-sm font-bold hover:bg-slate-50 dark:hover:bg-white/5 transition-all text-slate-900 dark:text-white"
+                                        className="flex items-center gap-2 px-4 py-2 bg-bg-surface border border-brand-primary/10 rounded-lg text-sm font-bold hover:bg-bg-muted transition-all text-text-primary"
                                     >
                                         <Mail className="size-4" /> Message
                                     </button>
@@ -247,29 +247,29 @@ const Profile = () => {
                     </div>
 
                     <div className="flex justify-center md:justify-start gap-8 mb-6">
-                        <div className="text-sm"><span className="font-bold">{posts.length}</span> <span className="text-text-secondary">posts</span></div>
+                        <div className="text-sm"><span className="font-bold text-text-primary">{posts.length}</span> <span className="text-text-secondary">posts</span></div>
                         <div
-                            className="text-sm cursor-pointer hover:underline text-slate-900 dark:text-white"
+                            className="text-sm cursor-pointer hover:underline text-text-primary"
                             onClick={() => isOwner && navigate('/relationships?tab=followers')}
                         >
                             <span className="font-bold">{profileUser.followers_count || 0}</span> <span className="text-text-secondary">followers</span>
                         </div>
                         <div
-                            className="text-sm cursor-pointer hover:underline text-slate-900 dark:text-white"
+                            className="text-sm cursor-pointer hover:underline text-text-primary"
                             onClick={() => isOwner && navigate('/relationships?tab=following')}
                         >
                             <span className="font-bold">{profileUser.following_count || 0}</span> <span className="text-text-secondary">following</span>
                         </div>
                     </div>
 
-                    <p className="text-slate-800 dark:text-gray-200 whitespace-pre-wrap max-w-md text-sm">
+                    <p className="text-text-secondary whitespace-pre-wrap max-w-md text-sm">
                         {profileUser.bio || "No bio yet."}
                     </p>
                 </div>
             </div>
 
             {/* Tabs */}
-            <div className="flex justify-center gap-4 md:gap-16 border-t border-slate-200 dark:border-border-dark mb-8">
+            <div className="flex justify-center gap-4 md:gap-16 border-t border-brand-primary/10 mb-8">
                 {[
                     { id: 'posts', icon: Grid, label: 'POSTS' },
                     { id: 'media', icon: Play, label: 'MEDIA' },
@@ -280,8 +280,8 @@ const Profile = () => {
                         key={tab.id}
                         onClick={() => setActiveTab(tab.id)}
                         className={`flex-1 md:flex-none flex items-center justify-center gap-2 py-4 border-t-2 transition-all text-[11px] font-bold tracking-widest ${activeTab === tab.id
-                            ? 'border-slate-800 dark:border-white text-slate-900 dark:text-white'
-                            : 'border-transparent text-text-secondary hover:text-slate-900 dark:hover:text-white'
+                            ? 'border-brand-primary text-text-primary'
+                            : 'border-transparent text-text-secondary hover:text-text-primary'
                             }`}
                     >
                         <tab.icon className="size-4" /> {tab.label}
@@ -317,7 +317,7 @@ const Profile = () => {
                             <div
                                 key={item._id || item.id}
                                 onClick={() => setSelectedMediaIndex(index)}
-                                className="aspect-square bg-slate-100 dark:bg-white/5 overflow-hidden rounded-lg relative group cursor-pointer"
+                                className="aspect-square bg-bg-muted overflow-hidden rounded-lg relative group cursor-pointer"
                             >
                                 {item?.media_type?.startsWith('video') ? (
                                     <video src={item?.view_link} className="w-full h-full object-cover" />

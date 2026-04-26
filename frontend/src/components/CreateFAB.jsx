@@ -27,7 +27,7 @@ const CreateFAB = () => {
                             <button
                                 key={idx}
                                 onClick={() => { navigate(option.path); setIsOpen(false); }}
-                                className="flex items-center gap-3 px-5 py-2.5 bg-white dark:bg-surface-dark rounded-full shadow-2xl border border-slate-100 dark:border-white/5 hover:scale-105 transition-all text-sm font-black dark:text-white group"
+                                className="flex items-center gap-3 px-5 py-2.5 bg-bg-surface rounded-full shadow-2xl border border-border-default hover:scale-105 transition-all text-sm font-black text-text-primary group"
                             >
                                 <span>{option.label}</span>
                                 <div className={`size-8 rounded-full ${option.color} flex items-center justify-center text-white shadow-lg`}>
@@ -43,7 +43,7 @@ const CreateFAB = () => {
                 whileHover={{ scale: 1.1 }}
                 whileTap={{ scale: 0.9 }}
                 onClick={() => setIsOpen(!isOpen)}
-                className={`size-14 ${isOpen ? 'bg-slate-800' : 'bg-primary'} text-white rounded-full shadow-2xl flex items-center justify-center transition-colors relative group`}
+                className={`size-14 ${isOpen ? 'bg-text-primary' : 'bg-brand-primary'} text-white rounded-full shadow-2xl flex items-center justify-center transition-colors relative group`}
             >
                 <motion.div
                     animate={{ rotate: isOpen ? 45 : 0 }}
