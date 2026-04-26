@@ -149,28 +149,29 @@ const Navbar = (props) => {
                     <AnimatePresence>
                         {showCreateOptions && (
                             <motion.div
-                                initial={{ opacity: 0, scale: 0.9, y: 10 }}
-                                animate={{ opacity: 1, scale: 1, y: 0 }}
-                                exit={{ opacity: 0, scale: 0.9, y: 10 }}
-                                className="absolute left-0 mt-2 w-full bg-bg-surface border border-border-default rounded-2xl shadow-2xl p-2 z-[110]"
+                                initial={{ opacity: 0, height: 0 }}
+                                animate={{ opacity: 1, height: 'auto' }}
+                                exit={{ opacity: 0, height: 0 }}
+                                transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+                                className="relative mt-2 w-full bg-bg-subtle/30 rounded-2xl overflow-hidden p-1"
                             >
                                 <button
                                     onClick={() => { navigate('/create/post'); setShowCreateOptions(false); props.onClose?.(); }}
                                     className="w-full flex items-center gap-3 px-3 py-3 hover:bg-bg-subtle rounded-xl transition-all text-sm font-bold text-text-primary"
                                 >
-                                    <div className="size-8 rounded-lg bg-bg-muted flex items-center justify-center text-brand-primary">
+                                    <div className="size-8 rounded-lg bg-bg-muted flex items-center justify-center text-brand-primary shrink-0">
                                         <Plus className="size-4" />
                                     </div>
-                                    Create Post
+                                    {(isHovered || isMobile) && <span className="truncate">Chronicle Post</span>}
                                 </button>
                                 <button
                                     onClick={() => { navigate('/create/story'); setShowCreateOptions(false); props.onClose?.(); }}
                                     className="w-full flex items-center gap-3 px-3 py-3 hover:bg-bg-subtle rounded-xl transition-all text-sm font-bold text-text-primary"
                                 >
-                                    <div className="size-8 rounded-lg bg-bg-muted flex items-center justify-center text-brand-mid">
+                                    <div className="size-8 rounded-lg bg-bg-muted flex items-center justify-center text-brand-mid shrink-0">
                                         <Film className="size-4" />
                                     </div>
-                                    Add Story
+                                    {(isHovered || isMobile) && <span className="truncate">Share Story</span>}
                                 </button>
                             </motion.div>
                         )}
