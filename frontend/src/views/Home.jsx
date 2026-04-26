@@ -126,7 +126,7 @@ const Home = () => {
     };
 
     return (
-        <div className="max-w-[1100px] mx-auto px-4 py-8 flex gap-8">
+        <div className="max-w-[1100px] mx-auto px-4 py-8 flex gap-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
             <div className="flex-1 max-w-[650px] space-y-12">
                 {/* Feed Toggle */}
                 <div className="flex bg-bg-muted p-1.5 rounded-2xl mb-8 border border-border-default">

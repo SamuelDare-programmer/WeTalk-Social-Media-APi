@@ -55,7 +55,7 @@ const Navbar = (props) => {
     return (
         <motion.nav
             onMouseEnter={() => !isMobile && setIsHovered(true)}
-            onMouseLeave={() => { setIsHovered(false); setShowCreateOptions(false); }}
+            onMouseLeave={() => { if (!isMobile) { setIsHovered(false); setShowCreateOptions(false); } }}
             initial={false}
             animate={{
                 width: isMobile ? 280 : (isHovered ? 260 : 88),

@@ -387,7 +387,7 @@ const Shorts = () => {
     }
 
     return (
-        <div className="fixed inset-0 lg:left-20 bg-bg-base z-[60] overflow-hidden">
+        <div className="fixed inset-0 lg:left-20 bg-bg-base z-[60] overflow-hidden animate-in fade-in duration-700">
             {/* Back Button */}
             <button
                 onClick={() => navigate(-1)}
