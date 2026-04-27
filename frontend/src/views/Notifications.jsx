@@ -6,6 +6,7 @@ import { formatDistanceToNow } from 'date-fns';
 import axios from '../api/axios';
 import { useNavigate } from '../lib/react-router-dom';
 import PostDetailModal from '../components/PostDetailModal';
+import CreateFAB from '../components/CreateFAB';
 
 const Notifications = () => {
     const [notifications, setNotifications] = useState([]);
@@ -70,9 +71,9 @@ const Notifications = () => {
     const getIcon = (type, size = "size-4") => {
         switch (type) {
             case 'like': return <Heart className={`${size} fill-red-500 text-red-500`} />;
-            case 'follow': return <UserPlus className={`${size} text-blue-500`} />;
+            case 'follow': return <UserPlus className={`${size} text-brand-primary`} />;
             case 'comment': return <MessageCircle className={`${size} text-green-500`} />;
-            case 'mention': return <span className={`${size === "size-4" ? "text-xs" : "text-2xl"} font-bold text-primary`}>@</span>;
+            case 'mention': return <span className={`${size === "size-4" ? "text-xs" : "text-2xl"} font-bold text-brand-primary`}>@</span>;
             case 'share': return <Repeat className={`${size} text-green-500`} />;
             default: return <Star className={`${size} text-yellow-500`} />;
         }
@@ -90,71 +91,74 @@ const Notifications = () => {
     };
 
     return (
-        <div className="max-w-[600px] mx-auto animate-in fade-in slide-in-from-bottom-4 duration-700">
-            <div className="flex items-center justify-between mb-8">
+        <>
+            <div className="animate-in fade-in slide-in-from-bottom-4 duration-700">
+                <div className="max-w-[600px] mx-auto">
+                    <div className="flex items-center justify-between mb-8">
                 <div className="flex items-center gap-2">
-                    <h1 className="text-2xl font-black dark:text-white">Notifications</h1>
+                    <h1 className="text-2xl font-display font-black text-text-primary">Notifications</h1>
                     {unreadCount > 0 && (
-                        <span className="bg-primary text-white text-xs font-bold px-2 py-0.5 rounded-full">{unreadCount}</span>
+                        <span className="bg-brand-primary text-white text-xs font-bold px-2 py-0.5 rounded-full">{unreadCount}</span>
                     )}
                 </div>
                 {unreadCount > 0 && (
                     <button
                         onClick={markAllAsRead}
-                        className="text-xs font-bold text-primary hover:underline flex items-center gap-1"
+                        className="text-xs font-bold text-brand-primary hover:underline flex items-center gap-1"
                     >
                         <Check className="size-3" /> Mark all as read
                     </button>
                 )}
             </div>
 
-            <div className="bg-white dark:bg-surface-dark border border-slate-200 dark:border-border-dark rounded-3xl overflow-hidden shadow-sm">
+            <div className="bg-bg-surface border border-brand-primary/10 rounded-3xl overflow-hidden shadow-sm">
                 {loading ? (
-                    <div className="py-20 flex justify-center"><Loader2 className="size-8 text-primary animate-spin" /></div>
+                    <div className="py-20 flex justify-center"><Loader2 className="size-8 text-brand-primary animate-spin" /></div>
                 ) : notifications.length === 0 ? (
                     <div className="py-20 text-center text-text-secondary">No new notifications.</div>
                 ) : (
-                    <div className="divide-y divide-slate-100 dark:divide-white/5">
+                    <div className="divide-y divide-brand-primary/5">
                         {notifications.map((notif) => (
                             <div
                                 key={notif.id}
                                 onClick={() => handleNotificationClick(notif)}
-                                className={`p-4 transition-all flex items-center justify-between group cursor-pointer ${!notif.is_read ? 'bg-blue-50/50 dark:bg-blue-500/5' : 'hover:bg-slate-50 dark:hover:bg-white/5'
+                                className={`p-4 transition-all flex items-center justify-between group cursor-pointer ${!notif.is_read ? 'bg-brand-primary/5' : 'hover:bg-bg-muted'
                                     }`}
                             >
                                 <div className="flex items-center gap-4">
                                     <div className="relative">
                                         <img
                                             src={notif.actor.avatar_url || `https://ui-avatars.com/api/?name=${notif.actor.username}`}
-                                            className="size-12 rounded-full border border-slate-200 dark:border-border-dark object-cover"
+                                            className="size-12 rounded-full border border-brand-primary/10 object-cover"
                                             alt=""
                                         />
-                                        <div className="absolute -bottom-1 -right-1 size-6 bg-white dark:bg-slate-900 rounded-full flex items-center justify-center shadow-sm">
+                                        <div className="absolute -bottom-1 -right-1 size-6 bg-bg-surface rounded-full flex items-center justify-center shadow-sm border border-brand-primary/10">
                                             {getIcon(notif.type)}
                                         </div>
                                     </div>
                                     <div>
-                                        <p className="text-sm dark:text-white">
+                                        <p className="text-sm text-text-primary">
                                             <span className="font-bold hover:underline">{notif.actor.username}</span>{' '}
-                                            <span className="text-slate-600 dark:text-gray-400">{getContent(notif)}</span>
+                                            <span className="text-text-secondary">{getContent(notif)}</span>
                                         </p>
-                                        <p className="text-[10px] font-bold text-slate-400 mt-1 uppercase tracking-wider">
+                                        <p className="text-[10px] font-bold text-brand-primary/60 mt-1 uppercase tracking-wider">
                                             {formatDistanceToNow(new Date(notif.created_at), { addSuffix: true })}
                                         </p>
                                     </div>
                                 </div>
                                 <div className="flex items-center gap-3">
-                                    {/* Optional: Follow Back button could be re-added if we check follow status */}
                                     {!notif.is_read && (
-                                        <div className="size-2 rounded-full bg-primary" />
+                                        <div className="size-2 rounded-full bg-brand-primary" />
                                     )}
                                 </div>
                             </div>
                         ))}
                     </div>
                 )}
+                    </div>
+                </div>
             </div>
-
+            <CreateFAB />
             <AnimatePresence>
                 {selectedPost && (
                     <PostDetailModal
@@ -178,36 +182,36 @@ const Notifications = () => {
                             animate={{ scale: 1, opacity: 1 }}
                             exit={{ scale: 0.95, opacity: 0 }}
                             onClick={(e) => e.stopPropagation()}
-                            className="w-full max-w-sm bg-white dark:bg-slate-900 rounded-3xl shadow-xl overflow-hidden border border-slate-100 dark:border-slate-800 relative"
+                            className="w-full max-w-sm bg-bg-surface rounded-3xl shadow-xl overflow-hidden border border-brand-primary/10 relative"
                         >
                             <button
                                 onClick={() => setSelectedNotification(null)}
-                                className="absolute top-4 right-4 p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                                className="absolute top-4 right-4 p-2 rounded-full hover:bg-bg-muted transition-colors"
                             >
-                                <X className="size-5 text-slate-500" />
+                                <X className="size-5 text-text-secondary" />
                             </button>
 
                             <div className="p-8 text-center">
-                                <div className="mx-auto mb-4 size-16 rounded-full bg-slate-50 dark:bg-slate-800 flex items-center justify-center">
+                                <div className="mx-auto mb-4 size-16 rounded-full bg-bg-muted flex items-center justify-center">
                                     {getIcon(selectedNotification.type, "size-8")}
                                 </div>
 
-                                <h3 className="text-xl font-bold dark:text-white mb-1">
+                                <h3 className="text-xl font-display font-bold text-text-primary mb-1">
                                     {selectedNotification.actor.username}
                                 </h3>
-                                <p className="text-slate-500 dark:text-slate-400 mb-6">
+                                <p className="text-text-secondary mb-6">
                                     {getContent(selectedNotification)}
                                 </p>
 
                                 {selectedNotification.metadata?.preview && (
-                                    <div className="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-2xl mb-6 text-sm text-slate-600 dark:text-slate-300 italic">
+                                    <div className="bg-bg-muted p-4 rounded-2xl mb-6 text-sm text-text-primary italic">
                                         "{selectedNotification.metadata.preview}"
                                     </div>
                                 )}
 
                                 <button
                                     onClick={() => setSelectedNotification(null)}
-                                    className="w-full py-3 bg-primary text-white font-bold rounded-xl hover:bg-primary/90 transition-colors shadow-lg shadow-primary/20"
+                                    className="w-full py-3 bg-brand-primary text-white font-bold rounded-xl hover:opacity-90 transition-opacity shadow-lg shadow-brand-primary/20"
                                 >
                                     Close
                                 </button>
@@ -216,7 +220,7 @@ const Notifications = () => {
                     </motion.div>
                 )}
             </AnimatePresence>
-        </div>
+        </>
     );
 };
 

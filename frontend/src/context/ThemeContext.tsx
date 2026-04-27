@@ -19,9 +19,11 @@ export const ThemeProvider = ({ children }) => {
         const root = window.document.documentElement;
         if (isDarkMode) {
             root.classList.add('dark');
+            root.setAttribute('data-theme', 'dark');
             localStorage.setItem('theme', 'dark');
         } else {
             root.classList.remove('dark');
+            root.setAttribute('data-theme', 'light');
             localStorage.setItem('theme', 'light');
         }
     }, [isDarkMode]);

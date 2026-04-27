@@ -6,6 +6,7 @@ import axios from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import { formatDistanceToNow } from 'date-fns';
 import { useNavigate, useLocation } from '../lib/react-router-dom';
+import CreateFAB from '../components/CreateFAB';
 
 const Messages = () => {
     const { user } = useAuth();
@@ -255,14 +256,16 @@ const Messages = () => {
     );
 
     return (
-        <div className="flex bg-white dark:bg-slate-950 overflow-hidden border-t border-slate-200 dark:border-border-dark animate-in fade-in duration-500 h-[calc(100vh-64px)] -mt-4 -mx-4 lg:fixed lg:inset-0 lg:top-16 lg:left-20 lg:m-0 lg:h-auto lg:z-30">
-            {/* Chat List */}
-            <div className={`w-full lg:w-[350px] flex flex-col border-r border-slate-200 dark:border-border-dark ${selectedChat ? 'hidden lg:flex' : 'flex'}`}>
+        <>
+            <div className="animate-in fade-in duration-500 lg:fixed lg:inset-0 lg:top-16 lg:left-20 lg:z-30">
+                <div className="flex bg-bg-base overflow-hidden border-t border-brand-primary/10 h-[calc(100vh-64px)] -mt-4 -mx-4 lg:m-0 lg:h-auto lg:absolute lg:inset-0">
+                    {/* Chat List */}
+            <div className={`w-full lg:w-[350px] flex flex-col border-r border-brand-primary/10 ${selectedChat ? 'hidden lg:flex' : 'flex'}`}>
                 <div className="p-6 flex items-center justify-between">
-                    <h2 className="text-xl font-bold dark:text-white">Messages</h2>
+                    <h2 className="text-xl font-display font-bold text-text-primary">Messages</h2>
                     <button
                         onClick={() => setIsNewChatOpen(true)}
-                        className="p-2 hover:bg-slate-100 dark:hover:bg-white/5 rounded-full transition-all text-slate-900 dark:text-white"
+                        className="p-2 hover:bg-bg-muted rounded-full transition-all text-text-primary"
                     >
                         <Edit className="size-5" />
                     </button>
@@ -270,13 +273,13 @@ const Messages = () => {
 
                 <div className="px-6 mb-4">
                     <div className="relative group">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-slate-400 group-focus-within:text-primary transition-colors" />
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-text-tertiary group-focus-within:text-brand-primary transition-colors" />
                         <input
                             type="text"
                             value={searchChatQuery}
                             onChange={(e) => setSearchChatQuery(e.target.value)}
                             placeholder="Search chats..."
-                            className="w-full pl-10 pr-4 py-2 bg-slate-100 dark:bg-white/5 rounded-xl border-none outline-none text-sm transition-all focus:ring-2 focus:ring-primary/20 shadow-sm"
+                            className="w-full pl-10 pr-4 py-2 bg-bg-muted rounded-xl border-none outline-none text-sm transition-all focus:ring-2 focus:ring-brand-primary/20 shadow-sm text-text-primary placeholder:text-text-tertiary"
                         />
                     </div>
                 </div>
@@ -284,7 +287,7 @@ const Messages = () => {
                 <div className="flex-1 overflow-y-auto px-2">
                     {loadingChats ? (
                         <div className="flex flex-col items-center justify-center py-10 opacity-50">
-                            <Loader2 className="size-6 animate-spin text-primary" />
+                            <Loader2 className="size-6 animate-spin text-brand-primary" />
                         </div>
                     ) : (
                         filteredChats.map((chat) => (
@@ -292,22 +295,22 @@ const Messages = () => {
                                 key={chat.id}
                                 onClick={() => setSelectedChat(chat)}
                                 className={`w-full flex items-center gap-4 p-4 rounded-2xl transition-all mb-1 cursor-pointer group relative ${selectedChat?.id === chat.id
-                                    ? 'bg-primary/10 text-primary'
-                                    : 'hover:bg-slate-50 dark:hover:bg-white/5 text-slate-900 dark:text-white'
+                                    ? 'bg-brand-primary/10 text-brand-primary'
+                                    : 'hover:bg-bg-muted text-text-primary'
                                     }`}
                             >
                                 <div className="relative">
-                                    <img src={chat.avatar} className="size-12 rounded-full border border-slate-200 dark:border-border-dark object-cover" alt="" />
-                                    {chat.unread && <div className="absolute top-0 right-0 size-3 bg-primary rounded-full border-2 border-white dark:border-slate-950" />}
+                                    <img src={chat.avatar} className="size-12 rounded-full border border-brand-primary/10 object-cover" alt="" />
+                                    {chat.unread && <div className="absolute top-0 right-0 size-3 bg-brand-primary rounded-full border-2 border-bg-base" />}
                                 </div>
                                 <div className="flex-1 text-left min-w-0">
-                                    <p className={`text-sm font-bold truncate ${chat.unread ? 'text-slate-900 dark:text-white' : 'text-slate-500 dark:text-slate-400'}`}>{chat.name}</p>
-                                    <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{chat.lastMessage}</p>
+                                    <p className={`text-sm font-bold truncate ${chat.unread ? 'text-text-primary' : 'text-text-secondary'}`}>{chat.name}</p>
+                                    <p className="text-xs text-text-secondary truncate">{chat.lastMessage}</p>
                                 </div>
-                                <span className="text-[10px] text-slate-400">{chat.time}</span>
+                                <span className="text-[10px] text-text-tertiary">{chat.time}</span>
                                 <button
                                     onClick={(e) => handleDeleteClick(e, chat.id)}
-                                    className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all bg-white dark:bg-slate-900 shadow-sm rounded-full"
+                                    className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-text-tertiary hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all bg-bg-surface shadow-sm rounded-full border border-brand-primary/10"
                                 >
                                     <Trash2 className="size-4" />
                                 </button>
@@ -321,28 +324,28 @@ const Messages = () => {
             <div className={`flex-1 flex flex-col ${!selectedChat ? 'hidden lg:flex' : 'flex'}`}>
                 {selectedChat ? (
                     <>
-                        <div className="p-4 border-b border-slate-200 dark:border-border-dark flex items-center justify-between bg-white/50 dark:bg-slate-950/50 backdrop-blur-md sticky top-0 z-10">
+                        <div className="p-4 border-b border-brand-primary/10 flex items-center justify-between bg-bg-surface/50 backdrop-blur-md sticky top-0 z-10">
                             <div className="flex items-center gap-3">
-                                <button onClick={() => setSelectedChat(null)} className="lg:hidden p-2 -ml-2 text-slate-600 dark:text-gray-400">
+                                <button onClick={() => setSelectedChat(null)} className="lg:hidden p-2 -ml-2 text-text-secondary">
                                     <ArrowLeft className="size-5" />
                                 </button>
                                 <img src={selectedChat.avatar} className="size-10 rounded-full object-cover" alt="" />
                                 <div>
-                                    <p className="text-sm font-bold text-slate-900 dark:text-white">{selectedChat.name}</p>
-                                    <p className="text-[10px] text-green-500 font-bold uppercase tracking-wider">Online</p>
+                                    <p className="text-sm font-display font-bold text-text-primary">{selectedChat.name}</p>
+                                    <p className="text-[10px] text-green-600 font-bold uppercase tracking-wider">Online</p>
                                 </div>
                             </div>
                             <div className="flex items-center gap-1">
                                 <button
                                     onClick={() => !selectedChat.isGroup && selectedChat.name && navigate(`/profile/${selectedChat.name}`)}
-                                    className="p-2 hover:bg-slate-100 dark:hover:bg-white/5 rounded-full text-slate-600 dark:text-gray-400"
+                                    className="p-2 hover:bg-bg-muted rounded-full text-text-secondary"
                                     title="View Profile"
                                 >
                                     <Info className="size-5" />
                                 </button>
                                 <button
                                     onClick={(e) => handleDeleteClick(e, selectedChat.id)}
-                                    className="p-2 hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-900/20 dark:hover:text-red-400 rounded-full text-slate-600 dark:text-gray-400 transition-colors"
+                                    className="p-2 hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-900/20 dark:hover:text-red-400 rounded-full text-text-secondary transition-colors"
                                     title="Delete Conversation"
                                 >
                                     <Trash2 className="size-5" />
@@ -353,23 +356,23 @@ const Messages = () => {
                         <div className="flex-1 overflow-y-auto p-6 space-y-6 scroll-smooth">
                             {loadingMessages ? (
                                 <div className="flex justify-center py-10 opacity-30">
-                                    <Loader2 className="size-8 animate-spin" />
+                                    <Loader2 className="size-8 animate-spin text-brand-primary" />
                                 </div>
                             ) : (
                                 <>
-                                    <div className="flex justify-center"><span className="px-3 py-1 bg-slate-100 dark:bg-white/5 rounded-full text-[10px] font-bold text-slate-500 dark:text-gray-400 uppercase tracking-widest">History Loaded</span></div>
+                                    <div className="flex justify-center"><span className="px-3 py-1 bg-bg-muted rounded-full text-[10px] font-bold text-text-tertiary uppercase tracking-widest">History Loaded</span></div>
 
                                     {messages.map((msg, idx) => (
                                         <div key={msg._id || idx} className={`flex gap-3 max-w-[80%] group ${msg.is_me ? 'ml-auto flex-row-reverse' : ''}`}>
                                             {!msg.is_me && <img src={selectedChat.avatar} className="size-8 rounded-full self-end object-cover" alt="" />}
                                             <div className={`flex flex-col ${msg.is_me ? 'items-end' : ''}`}>
                                                 <div className={`p-4 rounded-2xl text-sm ${msg.is_me
-                                                    ? 'bg-primary text-white rounded-br-none shadow-lg shadow-primary/20'
-                                                    : 'bg-slate-100 dark:bg-white/5 text-slate-800 dark:text-gray-200 rounded-bl-none'
+                                                    ? 'bg-brand-primary text-white rounded-br-none shadow-lg shadow-brand-primary/20'
+                                                    : 'bg-bg-muted text-text-primary rounded-bl-none'
                                                     }`}>
                                                     {msg.content}
                                                 </div>
-                                                <span className="text-[9px] text-slate-400 mt-1 px-1">
+                                                <span className="text-[9px] text-text-tertiary mt-1 px-1">
                                                     {formatDistanceToNow(new Date(msg.created_at), { addSuffix: true })}
                                                 </span>
                                             </div>
@@ -377,7 +380,7 @@ const Messages = () => {
                                                 <div className="self-center opacity-0 group-hover:opacity-100 transition-opacity">
                                                     <button
                                                         onClick={() => handleDeleteMessage(msg._id)}
-                                                        className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-full transition-colors"
+                                                        className="p-2 text-text-tertiary hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-full transition-colors"
                                                         title="Delete message"
                                                     >
                                                         <Trash2 className="size-4" />
@@ -392,20 +395,20 @@ const Messages = () => {
                         </div>
 
                         <div className="p-6">
-                            <form onSubmit={handleSendMessage} className="flex items-center gap-4 p-2 bg-slate-100 dark:bg-white/5 rounded-2xl border border-transparent focus-within:border-primary/20 transition-all">
-                                <button type="button" className="p-2 text-slate-500 hover:text-primary"><Smile className="size-6" /></button>
+                            <form onSubmit={handleSendMessage} className="flex items-center gap-4 p-2 bg-bg-muted rounded-2xl border border-brand-primary/5 focus-within:border-brand-primary/20 transition-all">
+                                <button type="button" className="p-2 text-text-secondary hover:text-brand-primary"><Smile className="size-6" /></button>
                                 <input
                                     type="text"
                                     value={newMessage}
                                     onChange={(e) => setNewMessage(e.target.value)}
                                     placeholder="Message..."
-                                    className="flex-1 bg-transparent border-none outline-none text-sm text-slate-900 dark:text-white"
+                                    className="flex-1 bg-transparent border-none outline-none text-sm text-text-primary placeholder:text-text-tertiary"
                                 />
-                                <button type="button" className="p-2 text-slate-500 hover:text-primary"><Paperclip className="size-6" /></button>
+                                <button type="button" className="p-2 text-text-secondary hover:text-brand-primary"><Paperclip className="size-6" /></button>
                                 <button
                                     type="submit"
                                     disabled={!newMessage.trim()}
-                                    className="p-3 bg-primary text-white rounded-xl shadow-lg shadow-primary/20 hover:scale-105 active:scale-95 transition-all disabled:opacity-50 disabled:scale-100"
+                                    className="p-3 bg-brand-primary text-white rounded-xl shadow-lg shadow-brand-primary/20 hover:opacity-90 active:scale-95 transition-all disabled:opacity-50"
                                 >
                                     <Send className="size-5" />
                                 </button>
@@ -414,15 +417,20 @@ const Messages = () => {
                     </>
                 ) : (
                     <div className="flex-1 flex flex-col items-center justify-center text-center p-10 animate-in fade-in zoom-in-95 duration-700">
-                        <div className="size-20 bg-primary/10 rounded-full flex items-center justify-center mb-6">
-                            <MessageSquare className="size-10 text-primary" />
+                        <div className="size-20 bg-brand-primary/10 rounded-full flex items-center justify-center mb-6">
+                            <MessageSquare className="size-10 text-brand-primary" />
                         </div>
-                        <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">Your Messages</h3>
-                        <p className="text-slate-500 max-w-xs text-sm">Send private photos and messages to a friend or group.</p>
-                        <button className="mt-8 px-8 py-3 bg-primary text-white rounded-xl font-bold shadow-xl shadow-primary/30 hover:scale-105 active:scale-95 transition-all">Start Chatting</button>
+                        <h3 className="text-xl font-display font-bold text-text-primary mb-2">Your Messages</h3>
+                        <p className="text-text-secondary max-w-xs text-sm">Send private photos and messages to a friend or group.</p>
+                        <button className="mt-8 px-8 py-3 bg-brand-primary text-white rounded-xl font-bold shadow-xl shadow-brand-primary/30 hover:opacity-90 active:scale-95 transition-all">Start Chatting</button>
                     </div>
                 )}
             </div>
+
+                </div>
+            </div>
+
+            <CreateFAB />
 
             {/* New Chat Modal */}
             <AnimatePresence>
@@ -439,45 +447,45 @@ const Messages = () => {
                             animate={{ scale: 1, opacity: 1 }}
                             exit={{ scale: 0.95, opacity: 0 }}
                             onClick={e => e.stopPropagation()}
-                            className="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl shadow-2xl overflow-hidden border border-slate-200 dark:border-border-dark"
+                            className="bg-bg-surface w-full max-w-md rounded-2xl shadow-2xl overflow-hidden border border-brand-primary/10"
                         >
-                            <div className="p-4 border-b border-slate-200 dark:border-border-dark flex justify-between items-center">
-                                <h3 className="font-bold text-lg dark:text-white">New Message</h3>
-                                <button onClick={() => setIsNewChatOpen(false)} className="p-1 hover:bg-slate-100 dark:hover:bg-white/10 rounded-full">
-                                    <X className="size-5 text-slate-500" />
+                            <div className="p-4 border-b border-brand-primary/10 flex justify-between items-center">
+                                <h3 className="font-bold text-lg text-text-primary">New Message</h3>
+                                <button onClick={() => setIsNewChatOpen(false)} className="p-1 hover:bg-bg-muted rounded-full">
+                                    <X className="size-5 text-text-tertiary" />
                                 </button>
                             </div>
                             <div className="p-4">
                                 <div className="relative mb-4">
-                                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-slate-400" />
+                                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-text-tertiary" />
                                     <input
                                         autoFocus
                                         type="text"
                                         placeholder="Search people..."
                                         value={userSearchQuery}
                                         onChange={handleSearchUsers}
-                                        className="w-full pl-10 pr-4 py-3 bg-slate-100 dark:bg-white/5 rounded-xl border-none outline-none text-sm focus:ring-2 focus:ring-primary/50 dark:text-white"
+                                        className="w-full pl-10 pr-4 py-3 bg-bg-muted rounded-xl border-none outline-none text-sm focus:ring-2 focus:ring-brand-primary/50 text-text-primary placeholder:text-text-tertiary"
                                     />
                                 </div>
                                 <div className="max-h-[300px] overflow-y-auto space-y-2">
                                     {isSearchingUsers ? (
-                                        <div className="flex justify-center p-4"><Loader2 className="animate-spin text-primary" /></div>
+                                        <div className="flex justify-center p-4"><Loader2 className="animate-spin text-brand-primary" /></div>
                                     ) : searchResults.length > 0 ? (
                                         searchResults.map(u => (
                                             <button
                                                 key={u.id || u._id}
                                                 onClick={() => startNewChat(u)}
-                                                className="w-full flex items-center gap-3 p-2 hover:bg-slate-50 dark:hover:bg-white/5 rounded-xl transition-colors text-left"
+                                                className="w-full flex items-center gap-3 p-2 hover:bg-bg-muted rounded-xl transition-colors text-left"
                                             >
                                                 <img src={u.avatar_url || `https://ui-avatars.com/api/?name=${u.username}`} className="size-10 rounded-full object-cover" alt="" />
                                                 <div>
-                                                    <p className="font-bold text-sm dark:text-white">{u.username}</p>
-                                                    <p className="text-xs text-slate-500">{u.full_name || u.first_name + ' ' + u.last_name}</p>
+                                                    <p className="font-bold text-sm text-text-primary">{u.username}</p>
+                                                    <p className="text-xs text-text-secondary">{u.full_name || u.first_name + ' ' + u.last_name}</p>
                                                 </div>
                                             </button>
                                         ))
                                     ) : userSearchQuery && (
-                                        <p className="text-center text-slate-500 text-sm py-4">No users found.</p>
+                                        <p className="text-center text-text-secondary text-sm py-4">No users found.</p>
                                     )}
                                 </div>
                             </div>
@@ -501,25 +509,25 @@ const Messages = () => {
                             animate={{ scale: 1, opacity: 1 }}
                             exit={{ scale: 0.9, opacity: 0 }}
                             onClick={e => e.stopPropagation()}
-                            className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden border border-white/20 dark:border-white/10 p-6 text-center"
+                            className="bg-bg-surface/80 backdrop-blur-xl w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden border border-brand-primary/10 p-6 text-center"
                         >
                             <div className="mx-auto size-12 bg-red-100 dark:bg-red-900/30 rounded-full flex items-center justify-center mb-4">
                                 <Trash2 className="size-6 text-red-500 dark:text-red-400" />
                             </div>
-                            <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">Delete Conversation?</h3>
-                            <p className="text-slate-500 dark:text-slate-400 text-sm mb-6">
+                            <h3 className="text-lg font-display font-bold text-text-primary mb-2">Delete Conversation?</h3>
+                            <p className="text-text-secondary text-sm mb-6">
                                 Are you sure you want to delete this conversation? This action cannot be undone.
                             </p>
                             <div className="flex gap-3 justify-center">
                                 <button
                                     onClick={() => setChatToDelete(null)}
-                                    className="px-5 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 transition-colors"
+                                    className="px-5 py-2.5 rounded-xl text-sm font-medium text-text-secondary hover:bg-bg-muted transition-colors"
                                 >
                                     Cancel
                                 </button>
                                 <button
                                     onClick={confirmDeleteChat}
-                                    className="px-5 py-2.5 rounded-xl text-sm font-medium bg-red-500 hover:bg-red-600 text-white shadow-lg shadow-red-500/30 transition-all hover:scale-105 active:scale-95"
+                                    className="px-5 py-2.5 rounded-xl text-sm font-medium bg-red-600 hover:opacity-90 text-white shadow-lg shadow-red-600/30 transition-all hover:scale-105 active:scale-95"
                                 >
                                     Delete
                                 </button>
@@ -528,7 +536,7 @@ const Messages = () => {
                     </motion.div>
                 )}
             </AnimatePresence>
-        </div>
+        </>
     );
 };
 

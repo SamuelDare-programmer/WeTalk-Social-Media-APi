@@ -6,7 +6,7 @@ import MediaRenderer from './MediaRenderer';
 import { getTimeAgo, formatCaptionWithHashtags } from '../utils/formatters';
 import axios from '../api/axios';
 import { useAuth } from '../context/AuthContext';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useSpring, useMotionValue, useTransform } from 'framer-motion';
 
 const PostCard = ({ post, onLike, onComment, onShare, onBookmark, onDelete, onMediaClick }) => {
     const navigate = useNavigate();
@@ -15,20 +15,45 @@ const PostCard = ({ post, onLike, onComment, onShare, onBookmark, onDelete, onMe
     const [likesCount, setLikesCount] = useState(post.likes_count || 0);
     const [showHeartPop, setShowHeartPop] = useState(false);
     const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [isBookmarked, setIsBookmarked] = useState(post.is_bookmarked);
 
     const author = post.author || {};
     const authorName = `${author.first_name || ''} ${author.last_name || ''}`.trim() || author.username || 'Unknown';
     const authorAvatar = author.avatar_url || `https://ui-avatars.com/api/?name=${author.username || 'user'}&background=random`;
 
-    const [isBookmarked, setIsBookmarked] = useState(post.is_bookmarked);
-
     const isOwner = user && (post.owner_id === (user.id || user._id));
+    const content = post.caption || post.content || "";
+    const isLongForm = content.length > 280;
+
+    // Magnetic effect
+    const x = useMotionValue(0);
+    const y = useMotionValue(0);
+    const mouseXSpring = useSpring(x);
+    const mouseYSpring = useSpring(y);
+    const rotateX = useTransform(mouseYSpring, [-100, 100], [5, -5]);
+    const rotateY = useTransform(mouseXSpring, [-100, 100], [-5, 5]);
+
+    const handleMouseMove = (e) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        const width = rect.width;
+        const height = rect.height;
+        const mouseX = e.clientX - rect.left;
+        const mouseY = e.clientY - rect.top;
+        const xPct = (mouseX / width - 0.5) * 100;
+        const yPct = (mouseY / height - 0.5) * 100;
+        x.set(xPct);
+        y.set(yPct);
+    };
+
+    const handleMouseLeave = () => {
+        x.set(0);
+        y.set(0);
+    };
 
     const handleLike = async () => {
         const nextIsLiked = !isLiked;
         setIsLiked(nextIsLiked);
         setLikesCount(prev => nextIsLiked ? prev + 1 : prev - 1);
-
         try {
             if (nextIsLiked) {
                 await axios.post(`/posts/${post.id || post._id}/likes`);
@@ -38,7 +63,6 @@ const PostCard = ({ post, onLike, onComment, onShare, onBookmark, onDelete, onMe
             onLike?.(post.id, nextIsLiked);
         } catch (err) {
             console.error('Like failed', err);
-            // Revert state on failure
             setIsLiked(!nextIsLiked);
             setLikesCount(prev => !nextIsLiked ? prev + 1 : prev - 1);
         }
@@ -47,7 +71,6 @@ const PostCard = ({ post, onLike, onComment, onShare, onBookmark, onDelete, onMe
     const handleBookmark = async () => {
         const nextIsBookmarked = !isBookmarked;
         setIsBookmarked(nextIsBookmarked);
-
         try {
             if (nextIsBookmarked) {
                 await axios.post(`/posts/${post.id || post._id}/bookmark`);
@@ -62,11 +85,10 @@ const PostCard = ({ post, onLike, onComment, onShare, onBookmark, onDelete, onMe
     };
 
     const handleShare = async () => {
-        if (!window.confirm("Repost this content?")) return;
+        if (!window.confirm("Repost this narrative to your chronicle?")) return;
         try {
             const res = await axios.post(`/posts/${post.id || post._id}/share`, {});
             if (res.status === 201) {
-                alert("Reposted successfully!");
                 onShare?.(post.id);
             }
         } catch (err) {
@@ -82,182 +104,187 @@ const PostCard = ({ post, onLike, onComment, onShare, onBookmark, onDelete, onMe
         setTimeout(() => setShowHeartPop(false), 800);
     };
 
-    const handleDeleteClick = () => {
-        setShowDeleteModal(true);
-    };
-
     const confirmDelete = async () => {
         try {
             await axios.delete(`/posts/${post.id || post._id}`);
+            setShowDeleteModal(false);
             onDelete?.(post.id || post._id);
         } catch (err) {
             console.error('Delete failed', err);
-        } finally {
-            setShowDeleteModal(false);
         }
     };
 
+    const premiumTransition = { type: "spring", stiffness: 300, damping: 20 };
+
     return (
-        <article className="bg-white dark:bg-surface-dark sm:rounded-2xl border-y sm:border border-slate-200 dark:border-border-dark shadow-sm group transition-all hover:shadow-md mb-2 sm:mb-4 overflow-hidden">
-            {/* Header: Avatar + Info */}
-            <div className="flex items-center gap-3 p-3 sm:p-4 pb-1">
-                <div className="size-9 sm:size-10 rounded-full border border-slate-100 dark:border-border-dark cursor-pointer overflow-hidden shrink-0" onClick={() => navigate?.(`/profile/${author.username}`)}>
-                    <img src={authorAvatar} alt={author.username} className="w-full h-full object-cover" />
-                </div>
-                <div className="flex-1 min-w-0">
-                    <div className="flex justify-between items-center">
-                        <div>
-                            <h4 className="font-bold text-slate-900 dark:text-white text-sm hover:underline cursor-pointer" onClick={() => navigate?.(`/profile/${author.username}`)}>
-                                {authorName}
-                            </h4>
-                            <p className="text-[11px] sm:text-xs text-text-secondary">@{author.username} • {getTimeAgo(post.created_at)}</p>
-                            {post.location && (
-                                <div
-                                    className="flex items-center gap-1 text-[11px] sm:text-xs text-primary mt-0.5 cursor-pointer hover:underline"
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        navigate?.(`/explore?query=${post.location._id || post.location.id}&type=location`);
-                                    }}
-                                >
-                                    <MapPin className="size-3" />
-                                    <span>{post.location.name}</span>
-                                </div>
-                            )}
-                        </div>
-                        <div className="flex items-center gap-2">
-                            {isOwner ? (
-                                <button
-                                    onClick={handleDeleteClick}
-                                    className="p-2 text-text-secondary hover:text-red-500 transition-colors"
-                                    title="Delete Post"
-                                >
-                                    <Trash2 className="size-4" />
-                                </button>
-                            ) : (
-                                <button className="p-2 text-text-secondary hover:text-slate-900 dark:hover:text-white">
-                                    <MoreHorizontal className="size-4" />
-                                </button>
-                            )}
-                        </div>
+        <motion.article
+            style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}
+            onMouseMove={handleMouseMove}
+            onMouseLeave={handleMouseLeave}
+            className={`relative group transition-all duration-500 mb-8 sm:mb-12 ${isLongForm ? 'max-w-2xl mx-auto' : 'max-w-xl mx-auto'}`}
+        >
+            <div className="absolute -inset-4 bg-bg-surface/60 dark:bg-bg-surface/20 backdrop-blur-sm rounded-[2rem] -z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-700 border border-border-default/20" />
+
+            <div className="relative flex flex-col gap-4">
+                <div className="flex items-center gap-4 px-2">
+                    <motion.div
+                        whileHover={{ scale: 1.1, rotate: 5 }}
+                        className="size-12 rounded-full border-2 border-accent-gold/20 overflow-hidden cursor-pointer shadow-xl"
+                        onClick={() => navigate?.(`/profile/${author.username}`)}
+                    >
+                        <img src={authorAvatar} alt={author.username} className="w-full h-full object-cover" />
+                    </motion.div>
+                    <div className="flex-1">
+                        <h4 className="font-display text-lg tracking-tight text-text-primary cursor-pointer hover:text-text-accent transition-colors"
+                            onClick={() => navigate?.(`/profile/${author.username}`)}>
+                            {authorName}
+                        </h4>
+                        <p className="font-body text-xs uppercase tracking-widest text-text-secondary">
+                            @{author.username} • {getTimeAgo(post.created_at)}
+                        </p>
                     </div>
-                </div>
-            </div>
-
-            {/* Caption (Above Media) */}
-            <div className="px-3 sm:px-4 pb-3">
-                <div className="text-slate-800 dark:text-gray-100 text-[13px] sm:text-sm whitespace-pre-wrap leading-relaxed">
-                    {formatCaptionWithHashtags(post.caption || post.content).map((part) => (
-                        part.type === 'text' ? part.text :
-                            <span key={part.key} className="text-primary font-medium cursor-pointer hover:underline">
-                                {part.text}
-                            </span>
-                    ))}
-                </div>
-            </div>
-
-            {/* Media: Centered / Full Width */}
-            <div className="relative w-full bg-slate-50/50 dark:bg-black/20 flex items-center justify-center border-y border-slate-100 dark:border-white/5">
-                <div className="w-full max-w-[650px] mx-auto">
-                    <MediaRenderer
-                        media={post.media}
-                        postId={post.id || post._id}
-                        onDoubleTap={handleDoubleTap}
-                        onClick={() => onMediaClick?.(post)}
-                    />
+                    {isOwner ? (
+                        <motion.button whileTap={{ scale: 0.9 }} onClick={() => setShowDeleteModal(true)} className="p-2 text-text-accent hover:opacity-80">
+                            <Trash2 className="size-5" />
+                        </motion.button>
+                    ) : (
+                        <button className="p-2 text-text-tertiary">
+                            <MoreHorizontal className="size-5" />
+                        </button>
+                    )}
                 </div>
 
-                {/* Heart Pop Animation */}
-                {showHeartPop && (
-                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-30 animate-in fade-in zoom-in duration-300">
-                        <Heart className="text-white fill-white size-24 drop-shadow-2xl opacity-80" />
+                <div className={`px-2 ${isLongForm ? 'mt-2' : ''}`}>
+                    <div className={`font-body leading-relaxed text-text-primary
+                        ${isLongForm ? 'text-lg first-letter:text-5xl first-letter:font-display first-letter:mr-3 first-letter:float-left first-letter:text-brand-primary' : 'text-xl font-light italic'}
+                    `}>
+                        {formatCaptionWithHashtags(content).map((part) => (
+                            part.type === 'text' ? part.text :
+                                <span key={part.key} className="text-text-accent font-bold cursor-pointer hover:underline">
+                                    {part.text}
+                                </span>
+                        ))}
                     </div>
+                    {post.location && (
+                        <div className="flex items-center gap-1 text-xs font-bold text-text-accent mt-4 uppercase tracking-tighter">
+                            <MapPin className="size-3" />
+                            <span>{post.location.name}</span>
+                        </div>
+                    )}
+                </div>
+
+                {post.media && post.media.length > 0 && (
+                    <motion.div
+                        whileHover={{ scale: 1.01 }}
+                        transition={premiumTransition}
+                        className="relative rounded-[2rem] overflow-hidden shadow-2xl border border-border-default/20"
+                    >
+                        <MediaRenderer
+                            media={post.media}
+                            postId={post.id || post._id}
+                            onDoubleTap={handleDoubleTap}
+                            onClick={() => onMediaClick?.(post)}
+                        />
+                        <AnimatePresence>
+                            {showHeartPop && (
+                                <motion.div
+                                    initial={{ scale: 0, opacity: 0 }}
+                                    animate={{ scale: 1, opacity: 1 }}
+                                    exit={{ scale: 1.5, opacity: 0 }}
+                                    className="absolute inset-0 flex items-center justify-center pointer-events-none z-30"
+                                >
+                                    <Heart className="text-white fill-brand-primary size-32 drop-shadow-2xl" />
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
+                    </motion.div>
                 )}
-            </div>
 
-            {/* Interactions */}
-            <div className="px-3 sm:px-4 py-2 sm:py-3">
-                <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-1 sm:gap-2">
-                        <button
+                <div className="flex items-center justify-between px-2 pt-2 border-t border-border-default/10">
+                    <div className="flex items-center gap-6">
+                        <motion.button
+                            whileTap={{ scale: 0.8 }}
                             onClick={handleLike}
-                            className={`flex items-center gap-1.5 sm:gap-2 p-1.5 sm:p-2 rounded-xl transition-all ${isLiked ? 'text-pink-500' : 'text-slate-500 hover:text-pink-500 hover:bg-pink-50 dark:hover:bg-pink-500/10'}`}
+                            className={`flex items-center gap-2 group/btn ${isLiked ? 'text-brand-primary' : 'text-text-secondary hover:text-text-accent'}`}
                         >
-                            <Heart className={`size-5 sm:size-6 transition-transform group-active:scale-125 ${isLiked ? 'fill-current' : ''}`} />
-                            <span className="text-[11px] sm:text-xs font-bold">{likesCount}</span>
-                        </button>
+                            <div className="relative">
+                                <Heart className={`size-6 transition-colors ${isLiked ? 'fill-current' : ''}`} />
+                            </div>
+                            <span className="text-sm font-bold font-body">{likesCount}</span>
+                        </motion.button>
 
-                        <button
+                        <motion.button
+                            whileTap={{ scale: 0.8 }}
                             onClick={() => onComment?.(post.id || post._id)}
-                            className="flex items-center gap-1.5 sm:gap-2 p-1.5 sm:p-2 rounded-xl text-slate-500 hover:text-primary hover:bg-indigo-50 dark:hover:bg-indigo-500/10 transition-all"
+                            className="flex items-center gap-2 text-text-secondary hover:text-text-accent transition-colors"
                         >
-                            <MessageCircle className="size-5 sm:size-6 transition-transform group-active:scale-110" />
-                            <span className="text-[11px] sm:text-xs font-bold">{post.comments_count || 0}</span>
-                        </button>
+                            <MessageCircle className="size-6" />
+                            <span className="text-sm font-bold font-body">{post.comments_count || 0}</span>
+                        </motion.button>
 
-                        <button
+                        <motion.button
+                            whileTap={{ scale: 0.8 }}
                             onClick={handleShare}
-                            className="flex items-center gap-1.5 sm:gap-2 p-1.5 sm:p-2 rounded-xl text-slate-500 hover:text-green-500 hover:bg-green-50 dark:hover:bg-green-500/10 transition-all"
+                            className="flex items-center gap-2 text-text-secondary hover:text-text-accent transition-colors"
                         >
-                            <Repeat className="size-5 sm:size-6 transition-transform group-active:scale-110" />
-                            <span className="text-[11px] sm:text-xs font-bold">{post.share_count || 0}</span>
-                        </button>
+                            <Repeat className="size-6" />
+                            <span className="text-sm font-bold font-body">{post.share_count || 0}</span>
+                        </motion.button>
                     </div>
 
-                    <button
+                    <motion.button
+                        whileTap={{ scale: 0.8 }}
                         onClick={handleBookmark}
-                        className={`p-2 rounded-xl transition-all ${isBookmarked ? 'text-yellow-500' : 'text-slate-500 hover:text-yellow-500 hover:bg-yellow-50 dark:hover:bg-yellow-500/10'}`}
+                        className={`${isBookmarked ? 'text-accent-gold' : 'text-text-secondary hover:text-accent-gold'} transition-colors`}
                     >
                         <Bookmark className={`size-6 ${isBookmarked ? 'fill-current' : ''}`} />
-                    </button>
+                    </motion.button>
                 </div>
             </div>
 
-            {/* Delete Confirmation Modal */}
             <AnimatePresence>
                 {showDeleteModal && (
                     <motion.div
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 cursor-default"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            setShowDeleteModal(false);
-                        }}
+                        className="fixed inset-0 z-[100] flex items-center justify-center bg-bg-base/80 backdrop-blur-md p-4"
+                        onClick={() => setShowDeleteModal(false)}
                     >
                         <motion.div
-                            initial={{ scale: 0.9, opacity: 0 }}
-                            animate={{ scale: 1, opacity: 1 }}
-                            exit={{ scale: 0.9, opacity: 0 }}
+                            initial={{ scale: 0.9, y: 20 }}
+                            animate={{ scale: 1, y: 0 }}
+                            exit={{ scale: 0.9, y: 20 }}
+                            transition={premiumTransition}
                             onClick={(e) => e.stopPropagation()}
-                            className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden border border-white/20 dark:border-white/10 p-6 text-center"
+                            className="bg-bg-surface w-full max-w-sm rounded-[2rem] shadow-2xl overflow-hidden border border-border-default/20 p-8 text-center"
                         >
-                            <div className="mx-auto size-12 bg-red-100 dark:bg-red-900/30 rounded-full flex items-center justify-center mb-4">
-                                <Trash2 className="size-6 text-red-500 dark:text-red-400" />
+                            <div className="mx-auto size-16 bg-bg-subtle rounded-full flex items-center justify-center mb-6">
+                                <Trash2 className="size-8 text-text-accent" />
                             </div>
-                            <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">Delete Post?</h3>
-                            <p className="text-slate-500 dark:text-slate-400 text-sm mb-6">
-                                Are you sure you want to delete this post? This action cannot be undone.
+                            <h3 className="font-display text-2xl text-text-primary mb-3">Remove this Story?</h3>
+                            <p className="font-body text-text-secondary mb-8">
+                                This narrative will be lost to the winds of time. Are you certain?
                             </p>
-                            <div className="flex gap-3 justify-center">
-                                <button
-                                    onClick={() => setShowDeleteModal(false)}
-                                    className="px-5 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 transition-colors"
-                                >
-                                    Cancel
-                                </button>
+                            <div className="flex flex-col gap-3">
                                 <button
                                     onClick={confirmDelete}
-                                    className="px-5 py-2.5 rounded-xl text-sm font-medium bg-red-500 hover:bg-red-600 text-white shadow-lg shadow-red-500/30 transition-all hover:scale-105 active:scale-95"
+                                    className="w-full py-4 rounded-2xl bg-brand-primary hover:bg-brand-mid text-bg-base dark:text-text-primary font-bold transition-all shadow-lg"
                                 >
-                                    Delete
+                                    Confirm Deletion
+                                </button>
+                                <button
+                                    onClick={() => setShowDeleteModal(false)}
+                                    className="w-full py-4 rounded-2xl text-text-primary font-bold hover:bg-bg-subtle transition-all"
+                                >
+                                    Keep Narrative
                                 </button>
                             </div>
                         </motion.div>
                     </motion.div>
                 )}
             </AnimatePresence>
-        </article>
+        </motion.article>
     );
 };
 

@@ -170,9 +170,9 @@ const ShortCard = React.memo(({ post, mediaItem, isActive, onComment }) => {
     const videoSrc = hlsUrl || optimizedUrl;
 
     return (
-        <div className="relative h-full w-full bg-slate-900 snap-start flex items-center justify-center overflow-hidden">
+        <div className="relative h-full w-full bg-bg-base snap-start flex items-center justify-center overflow-hidden">
             {/* Blurred Background for immersion */}
-            <div className="absolute inset-0 z-0">
+            <div className="absolute inset-0 z-0 opacity-40">
                 <img
                     src={thumbUrl}
                     className="h-full w-full object-cover blur-3xl opacity-50 scale-110"
@@ -241,10 +241,13 @@ const ShortCard = React.memo(({ post, mediaItem, isActive, onComment }) => {
                     onClick={handleLike}
                     className="flex flex-col items-center gap-1 group"
                 >
-                    <div className={`p-3 rounded-full bg-black/20 backdrop-blur-md group-hover:bg-black/40 transition-all ${liked ? 'text-pink-500' : 'text-white'}`}>
+                    <motion.div
+                        whileTap={{ scale: 0.8 }}
+                        className={`p-3 rounded-full bg-black/20 backdrop-blur-md group-hover:bg-black/40 transition-all ${liked ? 'text-brand-primary' : 'text-white'}`}
+                    >
                         <Heart className={`size-7 ${liked ? 'fill-current' : ''}`} />
-                    </div>
-                    <span className="text-white text-xs font-bold">{likesCount}</span>
+                    </motion.div>
+                    <span className="text-white text-xs font-bold drop-shadow-md">{likesCount}</span>
                 </button>
 
                 <button
@@ -281,9 +284,9 @@ const ShortCard = React.memo(({ post, mediaItem, isActive, onComment }) => {
                     {!isOwner && (
                         <button
                             onClick={handleFollow}
-                            className={`px-4 py-1.5 text-xs font-bold rounded-lg transition-all ${isFollowing
-                                ? 'bg-white/20 text-white hover:bg-white/30'
-                                : 'bg-white text-black hover:bg-white/90'
+                            className={`px-4 py-1.5 text-xs font-bold rounded-full transition-all duration-500 ${isFollowing
+                                ? 'bg-white/10 text-white border border-white/20'
+                                : 'bg-brand-primary text-white shadow-lg shadow-brand-primary/20'
                                 }`}
                         >
                             {isFollowing ? 'Following' : 'Follow'}
@@ -376,43 +379,45 @@ const Shorts = () => {
 
     if (loading) {
         return (
-            <div className="h-screen flex flex-col items-center justify-center bg-slate-950">
-                <Loader2 className="size-10 text-primary animate-spin" />
-                <p className="text-slate-400 mt-4 font-medium">Fastening your seatbelt...</p>
+            <div className="h-screen flex flex-col items-center justify-center bg-bg-base">
+                <Loader2 className="size-10 text-brand-primary animate-spin" />
+                <p className="text-text-secondary mt-4 font-medium font-display">Preparing the Ceremony...</p>
             </div>
         );
     }
 
     return (
-        <div className="fixed inset-0 lg:left-20 bg-black z-[60] overflow-hidden">
-            {/* Back Button */}
-            <button
-                onClick={() => navigate(-1)}
-                className="absolute top-6 left-6 z-[70] p-2 bg-black/40 backdrop-blur-md rounded-full text-white hover:bg-black/60 transition-all active:scale-95 flex items-center justify-center border border-white/10"
-            >
-                <ChevronLeft className="size-6" />
-            </button>
-            <div
-                ref={containerRef}
-                onScroll={handleScroll}
-                className="h-full w-full overflow-y-scroll snap-y snap-mandatory hide-scrollbar scroll-smooth"
-            >
-                {feedItems.length > 0 ? (
-                    feedItems.map((item, idx) => (
-                        <div key={item._feedId} className="h-full snap-start">
-                            <ShortCard
-                                post={item.post}
-                                mediaItem={item.mediaItem}
-                                isActive={idx === activeIndex}
-                                onComment={() => setSelectedPost(item.post)}
-                            />
+        <div className="fixed inset-0 lg:left-20 bg-bg-base z-[60] overflow-hidden">
+            <div className="h-full w-full animate-in fade-in duration-700">
+                {/* Back Button */}
+                <button
+                    onClick={() => navigate(-1)}
+                    className="absolute top-6 left-6 z-[70] p-2 bg-black/40 backdrop-blur-md rounded-full text-white hover:bg-black/60 transition-all active:scale-95 flex items-center justify-center border border-white/10"
+                >
+                    <ChevronLeft className="size-6" />
+                </button>
+                <div
+                    ref={containerRef}
+                    onScroll={handleScroll}
+                    className="h-full w-full overflow-y-scroll snap-y snap-mandatory hide-scrollbar scroll-smooth"
+                >
+                    {feedItems.length > 0 ? (
+                        feedItems.map((item, idx) => (
+                            <div key={item._feedId} className="h-full snap-start">
+                                <ShortCard
+                                    post={item.post}
+                                    mediaItem={item.mediaItem}
+                                    isActive={idx === activeIndex}
+                                    onComment={() => setSelectedPost(item.post)}
+                                />
+                            </div>
+                        ))
+                    ) : (
+                        <div className="h-full flex items-center justify-center text-white/50">
+                            No video content found.
                         </div>
-                    ))
-                ) : (
-                    <div className="h-full flex items-center justify-center text-white/50">
-                        No video content found.
-                    </div>
-                )}
+                    )}
+                </div>
             </div>
 
             <AnimatePresence>

@@ -80,7 +80,7 @@ const StoryViewer = ({ storyGroups, initialGroupIndex = 0, onClose }) => {
                     initial={{ opacity: 0, scale: 0.9 }}
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 1.1 }}
-                    className="relative w-full max-w-[450px] h-full sm:h-[90vh] aspect-[9/16] bg-slate-900 sm:rounded-3xl overflow-hidden shadow-2xl flex items-center justify-center m-auto"
+                    className="relative w-full max-w-[450px] h-full sm:h-[90vh] aspect-[9/16] bg-bg-base sm:rounded-[2rem] border border-border-default/50 overflow-hidden shadow-2xl flex items-center justify-center m-auto"
                 >
                     {/* Blurred Background for Stories */}
                     <div className="absolute inset-0 z-0">

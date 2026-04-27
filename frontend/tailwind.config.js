@@ -4,23 +4,40 @@ export default {
         "./index.html",
         "./src/**/*.{js,ts,jsx,tsx}",
     ],
-    darkMode: "class",
+    darkMode: ["class", '[data-theme="dark"]'],
     theme: {
         extend: {
             colors: {
-                primary: "#6366f1",
-                secondary: "#ec4899",
-                "background-light": "#f3f4f6",
-                "background-dark": "#0f172a",
-                "surface-light": "#ffffff",
-                "surface-dark": "#1e293b",
-                "border-light": "#e2e8f0",
-                "border-dark": "#334155",
-                "text-secondary": "#94a3b8",
+                // Backgrounds
+                "bg-base": "var(--bg-base)",
+                "bg-surface": "var(--bg-surface)",
+                "bg-subtle": "var(--bg-subtle)",
+                "bg-muted": "var(--bg-muted)",
+
+                // Text
+                "text-primary": "var(--text-primary)",
+                "text-secondary": "var(--text-secondary)",
+                "text-tertiary": "var(--text-tertiary)",
+                "text-accent": "var(--text-accent)",
+
+                // Brand & Interactive
+                "brand-primary": "var(--brand-primary)",
+                "brand-mid": "var(--brand-mid)",
+                "accent-gold": "var(--accent-gold)",
+                "brand-tint": "var(--brand-tint)",
+
+                // Borders
+                "border-default": "var(--border-default)",
+                "border-strong": "var(--border-strong)",
+                "border-accent": "var(--border-accent)",
+
+                // Backward compatibility mapping
+                primary: "var(--brand-primary)",
+                secondary: "var(--text-accent)",
             },
             fontFamily: {
-                "display": ["Spline Sans", "Noto Sans", "sans-serif"],
-                "body": ["Spline Sans", "Noto Sans", "sans-serif"],
+                "display": ["var(--font-playfair)", "serif"],
+                "body": ["var(--font-lato)", "sans-serif"],
             },
             borderRadius: { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "2xl": "1rem", "full": "9999px" },
         },

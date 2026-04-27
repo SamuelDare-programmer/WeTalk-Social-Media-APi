@@ -115,7 +115,7 @@ const Login = () => {
     };
 
     return (
-        <div className="bg-gray-50 dark:bg-[#1a1a2e] font-body antialiased min-h-screen flex items-center justify-center p-4 text-gray-900 dark:text-[#e0e0e0] transition-colors duration-300">
+        <div className="bg-bg-base font-body antialiased min-h-screen flex items-center justify-center p-4 text-text-primary transition-colors duration-300">
             <SEO
                 title="Login"
                 description="Log in to your WeTalk account to connect with your friends and pick up right where you left off."
@@ -159,13 +159,13 @@ const Login = () => {
             {/* Notification Toast (Error handling) */}
             {error && !unverifiedEmail && (
                 <div className="fixed top-6 left-1/2 transform -translate-x-1/2 z-[60] animate-in fade-in slide-in-from-top-5 duration-300">
-                    <div className="backdrop-blur-xl bg-white/60 dark:bg-black/60 border border-white/40 dark:border-white/10 shadow-2xl rounded-2xl px-6 py-4 flex items-center gap-4 min-w-[320px] max-w-md">
+                    <div className="backdrop-blur-xl bg-bg-surface/60 border border-border-default shadow-2xl rounded-2xl px-6 py-4 flex items-center gap-4 min-w-[320px] max-w-md">
                         <div className="flex items-center justify-center w-10 h-10 rounded-full bg-red-100/50 dark:bg-red-900/30 shadow-inner">
                             <AlertCircle className="size-6 text-red-600 dark:text-red-400" />
                         </div>
                         <div className="flex-1">
-                            <h4 className="font-bold text-sm text-gray-900 dark:text-white font-display">Login Failed</h4>
-                            <p className="text-xs text-gray-700 dark:text-gray-300 font-medium mt-0.5">{error}</p>
+                            <h4 className="font-bold text-sm text-text-primary font-display">Login Failed</h4>
+                            <p className="text-xs text-text-secondary font-medium mt-0.5">{error}</p>
                         </div>
                     </div>
                 </div>
@@ -174,14 +174,14 @@ const Login = () => {
             {/* Email Verification Options */}
             {unverifiedEmail && (
                 <div className="fixed top-6 left-1/2 transform -translate-x-1/2 z-[60] animate-in fade-in slide-in-from-top-5 duration-300 w-full max-w-md px-4">
-                    <div className="backdrop-blur-xl bg-white/80 dark:bg-gray-900/80 border border-blue-200 dark:border-blue-900 shadow-2xl rounded-2xl p-6 flex flex-col gap-4">
+                    <div className="backdrop-blur-xl bg-bg-surface/80 border border-border-default shadow-2xl rounded-2xl p-6 flex flex-col gap-4">
                         <div className="flex items-center gap-4">
-                            <div className="flex items-center justify-center w-12 h-12 rounded-full bg-blue-100 dark:bg-blue-900/30">
-                                <Mail className="size-6 text-blue-600 dark:text-blue-400" />
+                            <div className="flex items-center justify-center w-12 h-12 rounded-full bg-brand-tint/30">
+                                <Mail className="size-6 text-brand-primary" />
                             </div>
                             <div className="flex-1">
-                                <h4 className="font-bold text-lg text-gray-900 dark:text-white font-display">Verify your email</h4>
-                                <p className="text-sm text-gray-600 dark:text-gray-400">We sent an email to <span className="font-semibold text-blue-600 dark:text-blue-400">{unverifiedEmail}</span>. Please check your inbox and click the link to verify.</p>
+                                <h4 className="font-bold text-lg text-text-primary font-display">Verify your email</h4>
+                                <p className="text-sm text-text-secondary">We sent an email to <span className="font-semibold text-brand-primary">{unverifiedEmail}</span>. Please check your inbox and click the link to verify.</p>
                             </div>
                         </div>
 
@@ -190,19 +190,19 @@ const Login = () => {
                                 <button
                                     onClick={handleResendVerification}
                                     disabled={resendLoading}
-                                    className="w-full bg-[#334BA2] hover:bg-[#253a85] text-white font-bold py-2.5 px-4 rounded-lg shadow-md transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                                    className="w-full bg-brand-primary hover:bg-brand-mid text-white font-bold py-2.5 px-4 rounded-lg shadow-md transition-all flex items-center justify-center gap-2 disabled:opacity-50"
                                 >
                                     {resendLoading ? <Loader2 className="size-4 animate-spin" /> : "Resend Verification Email"}
                                 </button>
                                 <button
                                     onClick={() => setShowUpdateEmail(true)}
-                                    className="w-full bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 font-medium py-2 px-4 rounded-lg transition-all flex items-center justify-center gap-2"
+                                    className="w-full bg-bg-subtle hover:bg-bg-muted text-text-secondary font-medium py-2 px-4 rounded-lg transition-all flex items-center justify-center gap-2"
                                 >
                                     <Edit2 className="size-4" /> Change Email Address
                                 </button>
                                 <button
                                     onClick={() => setUnverifiedEmail(null)}
-                                    className="text-gray-500 text-xs mt-2 hover:underline"
+                                    className="text-text-tertiary text-xs mt-2 hover:underline"
                                 >
                                     Dismiss
                                 </button>
@@ -210,7 +210,7 @@ const Login = () => {
                         ) : (
                             <form onSubmit={handleUpdateEmail} className="flex flex-col gap-3 mt-2">
                                 <div className="space-y-1">
-                                    <label htmlFor="newEmail" className="text-[10px] font-bold uppercase text-gray-500 dark:text-gray-400 ml-1">New Email Address</label>
+                                    <label htmlFor="newEmail" className="text-[10px] font-bold uppercase text-text-tertiary ml-1">New Email Address</label>
                                     <input
                                         id="newEmail"
                                         type="email"
@@ -218,11 +218,11 @@ const Login = () => {
                                         onChange={(e) => setNewEmail(e.target.value)}
                                         placeholder="Enter new email"
                                         required
-                                        className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm focus:ring-2 focus:ring-[#334BA2] focus:outline-none"
+                                        className="w-full px-4 py-2 rounded-lg border border-border-default bg-bg-base text-sm focus:ring-2 focus:ring-brand-primary focus:outline-none"
                                     />
                                 </div>
                                 <div className="space-y-1">
-                                    <label htmlFor="updatePassword" className="text-[10px] font-bold uppercase text-gray-500 dark:text-gray-400 ml-1">Password to Confirm</label>
+                                    <label htmlFor="updatePassword" className="text-[10px] font-bold uppercase text-text-tertiary ml-1">Password to Confirm</label>
                                     <input
                                         id="updatePassword"
                                         type="password"
@@ -230,7 +230,7 @@ const Login = () => {
                                         onChange={(e) => setUpdatePassword(e.target.value)}
                                         placeholder="Enter your password"
                                         required
-                                        className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm focus:ring-2 focus:ring-[#334BA2] focus:outline-none"
+                                        className="w-full px-4 py-2 rounded-lg border border-border-default bg-bg-base text-sm focus:ring-2 focus:ring-brand-primary focus:outline-none"
                                     />
                                 </div>
                                 <div className="flex gap-2 mt-2">
@@ -244,7 +244,7 @@ const Login = () => {
                                     <button
                                         type="button"
                                         onClick={() => setShowUpdateEmail(false)}
-                                        className="flex-1 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 font-bold py-2 rounded-lg transition-all"
+                                        className="flex-1 bg-bg-subtle text-text-secondary font-bold py-2 rounded-lg transition-all"
                                     >
                                         Cancel
                                     </button>
@@ -277,7 +277,7 @@ const Login = () => {
             <button
                 onClick={toggleTheme}
                 aria-label="Toggle Theme"
-                className="fixed top-6 right-6 z-50 p-3 rounded-full bg-white dark:bg-[#24243e] text-gray-800 dark:text-white shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-300 border border-gray-200 dark:border-gray-700 group focus:outline-none"
+                className="fixed top-6 right-6 z-50 p-3 rounded-full bg-bg-surface text-text-primary shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-300 border border-border-default group focus:outline-none"
             >
                 {isDarkMode ? (
                     <Sun className="size-6 group-hover:rotate-12 transition-transform duration-300" />
@@ -287,10 +287,10 @@ const Login = () => {
             </button>
 
             {/* Main Card */}
-            <div className="bg-white dark:bg-[#24243e] rounded-2xl shadow-2xl w-full max-w-5xl flex overflow-hidden min-h-[600px] flex-col md:flex-row relative transition-colors duration-300">
+            <div className="bg-bg-surface rounded-2xl shadow-2xl w-full max-w-5xl flex overflow-hidden min-h-[600px] flex-col md:flex-row relative transition-colors duration-300 border border-border-default">
 
                 {/* Left Side (Image) */}
-                <div className="hidden md:flex w-full md:w-1/2 relative bg-gray-900 overflow-hidden order-1 md:order-1 flex-col justify-center items-center text-white p-8">
+                <div className="hidden md:flex w-full md:w-1/2 relative bg-[#1a1a1a] overflow-hidden order-1 md:order-1 flex-col justify-center items-center text-white p-8">
                     <div className="absolute inset-0 z-0">
                         <img
                             alt="Abstract background"
@@ -300,8 +300,8 @@ const Login = () => {
                             width="600"
                             height="800"
                         />
-                        <div className="absolute inset-0 bg-[#334BA2]/90 via-purple-900/80 to-black/90 mix-blend-multiply"></div>
-                        <div className="absolute top-0 right-0 w-full h-full bg-gradient-to-bl from-[#7987C2]/20 to-transparent"></div>
+                        <div className="absolute inset-0 bg-brand-primary/90 via-[#4A0000]/80 to-black/90 mix-blend-multiply"></div>
+                        <div className="absolute top-0 right-0 w-full h-full bg-gradient-to-bl from-accent-gold/20 to-transparent"></div>
                     </div>
 
                     <div className="relative z-10 text-center max-w-md backdrop-blur-sm bg-black/20 p-8 rounded-2xl border border-white/10 shadow-2xl">
@@ -311,29 +311,29 @@ const Login = () => {
                         <h2 className="text-4xl md:text-5xl font-bold mb-4 font-display tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white to-gray-300 drop-shadow-md animate-in fade-in slide-in-from-bottom-8 duration-1000">
                             Welcome <br /> back!
                         </h2>
-                        <p className="text-blue-100 text-lg font-light leading-relaxed mb-8 animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-200">
+                        <p className="text-white/80 text-lg font-light leading-relaxed mb-8 animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-200">
                             Reconnect with your Friends and pick up right where you left off.
                         </p>
                         {/* Decorative blobs */}
-                        <div className="absolute -top-10 -left-10 w-32 h-32 bg-purple-500 rounded-full mix-blend-screen filter blur-3xl opacity-30 animate-pulse"></div>
-                        <div className="absolute -bottom-10 -right-10 w-32 h-32 bg-blue-500 rounded-full mix-blend-screen filter blur-3xl opacity-30 animate-pulse" style={{ animationDelay: '1s' }}></div>
+                        <div className="absolute -top-10 -left-10 w-32 h-32 bg-brand-mid rounded-full mix-blend-screen filter blur-3xl opacity-30 animate-pulse"></div>
+                        <div className="absolute -bottom-10 -right-10 w-32 h-32 bg-accent-gold rounded-full mix-blend-screen filter blur-3xl opacity-30 animate-pulse" style={{ animationDelay: '1s' }}></div>
                     </div>
                 </div>
 
                 {/* Right Side (Form) */}
                 <div className="w-full md:w-1/2 p-8 md:p-12 lg:p-16 flex flex-col justify-center order-2 md:order-2">
                     <div className="mb-8">
-                        <h1 className="text-3xl md:text-4xl font-bold text-gray-900 dark:text-white mb-2 font-display transition-colors duration-300">
+                        <h1 className="text-3xl md:text-4xl font-bold text-text-primary mb-2 font-display transition-colors duration-300">
                             Login
                         </h1>
-                        <p className="text-gray-500 dark:text-gray-400 text-sm transition-colors duration-300">
+                        <p className="text-text-secondary text-sm transition-colors duration-300">
                             Please enter your login details to log in.
                         </p>
                     </div>
 
                     <form onSubmit={handleSubmit} className={`space-y-6 ${shake ? 'animate-shake' : ''}`}>
                         <div className="space-y-1">
-                            <label htmlFor="username" className="block text-xs font-medium text-gray-700 dark:text-gray-300 ml-1 transition-colors duration-300">
+                            <label htmlFor="username" className="block text-xs font-medium text-text-secondary ml-1 transition-colors duration-300">
                                 Username
                             </label>
                             <div className="relative">
@@ -342,16 +342,16 @@ const Login = () => {
                                     type="text"
                                     value={username}
                                     onChange={(e) => setUsername(e.target.value)}
-                                    className="w-full px-4 py-3 rounded-lg border border-gray-300 dark:border-[#4a4a6a] bg-transparent text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#334BA2] focus:border-transparent transition-all duration-300 text-sm"
+                                    className="w-full px-4 py-3 rounded-lg border border-border-default bg-transparent text-text-primary placeholder-text-tertiary focus:outline-none focus:ring-2 focus:ring-brand-primary focus:border-transparent transition-all duration-300 text-sm"
                                     placeholder="Enter your username"
                                     required
                                 />
-                                <User className="absolute right-3 top-3 text-gray-500 size-5 pointer-events-none" />
+                                <User className="absolute right-3 top-3 text-text-tertiary size-5 pointer-events-none" />
                             </div>
                         </div>
 
                         <div className="space-y-1">
-                            <label htmlFor="password" className="block text-xs font-medium text-gray-700 dark:text-gray-300 ml-1 transition-colors duration-300">
+                            <label htmlFor="password" className="block text-xs font-medium text-text-secondary ml-1 transition-colors duration-300">
                                 Password
                             </label>
                             <div className="relative">
@@ -360,14 +360,14 @@ const Login = () => {
                                     type={showPassword ? "text" : "password"}
                                     value={password}
                                     onChange={(e) => setPassword(e.target.value)}
-                                    className="w-full px-4 py-3 rounded-lg border border-gray-300 dark:border-[#4a4a6a] bg-transparent text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#334BA2] focus:border-transparent transition-all duration-300 text-sm"
+                                    className="w-full px-4 py-3 rounded-lg border border-border-default bg-transparent text-text-primary placeholder-text-tertiary focus:outline-none focus:ring-2 focus:ring-brand-primary focus:border-transparent transition-all duration-300 text-sm"
                                     placeholder="Enter your password"
                                     required
                                 />
                                 <button
                                     type="button"
                                     onClick={() => setShowPassword(!showPassword)}
-                                    className="absolute right-3 top-3 text-gray-500 hover:text-[#334BA2] transition-colors focus:outline-none"
+                                    className="absolute right-3 top-3 text-text-tertiary hover:text-brand-primary transition-colors focus:outline-none"
                                     aria-label={showPassword ? "Hide password" : "Show password"}
                                 >
                                     {showPassword ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
@@ -382,13 +382,13 @@ const Login = () => {
                                     type="checkbox"
                                     checked={rememberMe}
                                     onChange={(e) => setRememberMe(e.target.checked)}
-                                    className="form-checkbox h-4 w-4 text-[#334BA2] rounded border-gray-300 dark:border-gray-600 focus:ring-[#334BA2] bg-gray-100 dark:bg-gray-700 transition-colors duration-300 accent-[#334BA2]"
+                                    className="form-checkbox h-4 w-4 text-brand-primary rounded border-border-default bg-bg-subtle focus:ring-brand-primary transition-colors duration-300 accent-brand-primary"
                                 />
-                                <span className="text-gray-600 dark:text-gray-400 select-none transition-colors duration-300">
+                                <span className="text-text-secondary select-none transition-colors duration-300">
                                     Keep me logged in
                                 </span>
                             </label>
-                            <Link to="/forgot-password" className="text-[#7987C2] hover:text-blue-400 font-medium transition-colors">
+                            <Link to="/forgot-password" className="text-brand-mid hover:text-brand-primary font-medium transition-colors">
                                 Forgot password?
                             </Link>
                         </div>
@@ -396,7 +396,7 @@ const Login = () => {
                         <button
                             type="submit"
                             disabled={loading}
-                            className="w-full bg-[#334BA2] hover:bg-[#253a85] text-white font-bold py-3.5 px-4 rounded-lg shadow-md hover:shadow-lg transform active:scale-[0.99] transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
+                            className="w-full bg-brand-primary hover:bg-brand-mid text-white font-bold py-3.5 px-4 rounded-lg shadow-md hover:shadow-lg transform active:scale-[0.99] transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
                         >
                             {loading ? (
                                 <Loader2 className="size-5 animate-spin" />
@@ -406,9 +406,9 @@ const Login = () => {
                         </button>
                     </form>
 
-                    <div className="mt-8 text-center text-sm text-gray-500 dark:text-gray-400 transition-colors duration-300">
+                    <div className="mt-8 text-center text-sm text-text-tertiary transition-colors duration-300">
                         Don't have an account?{' '}
-                        <Link to="/signup" className="text-[#7987C2] font-bold hover:underline">
+                        <Link to="/signup" className="text-brand-mid font-bold hover:underline">
                             Create account
                         </Link>
                     </div>

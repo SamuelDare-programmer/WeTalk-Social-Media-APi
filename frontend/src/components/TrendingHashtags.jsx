@@ -29,14 +29,14 @@ const TrendingHashtags = () => {
         return (
             <div className="space-y-4">
                 <div className="flex items-center gap-2 px-1">
-                    <div className="h-4 w-4 bg-slate-200 dark:bg-white/10 rounded animate-pulse" />
-                    <div className="h-4 w-24 bg-slate-200 dark:bg-white/10 rounded animate-pulse" />
+                    <div className="h-4 w-4 bg-bg-muted rounded animate-pulse" />
+                    <div className="h-4 w-24 bg-bg-muted rounded animate-pulse" />
                 </div>
                 <div className="space-y-3 px-2">
                     {[1, 2, 3].map((i) => (
                         <div key={i} className="space-y-1">
-                            <div className="h-3 w-20 bg-slate-200 dark:bg-white/10 rounded animate-pulse" />
-                            <div className="h-2 w-12 bg-slate-200 dark:bg-white/10 rounded animate-pulse" />
+                            <div className="h-3 w-20 bg-bg-muted rounded animate-pulse" />
+                            <div className="h-2 w-12 bg-bg-muted rounded animate-pulse" />
                         </div>
                     ))}
                 </div>
@@ -63,7 +63,7 @@ const TrendingHashtags = () => {
                             className="px-2 group cursor-pointer"
                             onClick={() => navigate(`/explore?query=%23${(trend.name || trend.hashtag).replace('#', '')}`)}
                         >
-                            <p className="text-xs font-black dark:text-white group-hover:underline">
+                            <p className="text-xs font-black text-text-primary group-hover:underline">
                                 #{(trend.name || trend.hashtag).replace('#', '')}
                             </p>
                             <p className="text-[10px] text-text-secondary mt-0.5">
