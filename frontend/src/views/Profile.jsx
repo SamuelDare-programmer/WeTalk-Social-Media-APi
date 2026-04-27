@@ -6,6 +6,7 @@ import PostCard from '../components/PostCard';
 import { useAuth } from '../context/AuthContext';
 import { Loader2, Edit, UserPlus, UserCheck, Mail, Grid, Play, Heart, Bookmark, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import PostDetailModal from '../components/PostDetailModal';
+import CreateFAB from '../components/CreateFAB';
 import { AnimatePresence, motion } from 'framer-motion';
 
 const Profile = () => {
@@ -197,9 +198,11 @@ const Profile = () => {
     }
 
     return (
-        <div className="max-w-[800px] mx-auto animate-in fade-in duration-500">
-            {/* Profile Header */}
-            <div className="flex flex-col md:flex-row gap-8 items-center md:items-start mb-12">
+        <>
+            <div className="animate-in fade-in duration-500">
+                <div className="max-w-[800px] mx-auto">
+                    {/* Profile Header */}
+                    <div className="flex flex-col md:flex-row gap-8 items-center md:items-start mb-12">
                 <div
                     onClick={() => setShowAvatarModal(true)}
                     className="size-32 md:size-40 rounded-full border-4 border-bg-surface overflow-hidden shadow-xl shrink-0 cursor-pointer hover:opacity-90 transition-opacity"
@@ -268,8 +271,8 @@ const Profile = () => {
                 </div>
             </div>
 
-            {/* Tabs */}
-            <div className="flex justify-center gap-4 md:gap-16 border-t border-brand-primary/10 mb-8">
+                    {/* Tabs */}
+                    <div className="flex justify-center gap-4 md:gap-16 border-t border-brand-primary/10 mb-8">
                 {[
                     { id: 'posts', icon: Grid, label: 'POSTS' },
                     { id: 'media', icon: Play, label: 'MEDIA' },
@@ -289,90 +292,93 @@ const Profile = () => {
                 ))}
             </div>
 
-            {/* Posts List */}
-            <div className="max-w-[650px] mx-auto">
-                {activeTab === 'posts' && (
-                    <>
-                        {posts.map((post) => (
-                            <PostCard
-                                key={post.id || post._id}
-                                post={post}
-                                onComment={() => setSelectedPost(post)}
-                                onDelete={handleDeletePost}
-                                onMediaClick={setSelectedPost}
-                            />
-                        ))}
+                    {/* Posts List */}
+                    <div className="max-w-[650px] mx-auto">
+                        {activeTab === 'posts' && (
+                            <>
+                                {posts.map((post) => (
+                                    <PostCard
+                                        key={post.id || post._id}
+                                        post={post}
+                                        onComment={() => setSelectedPost(post)}
+                                        onDelete={handleDeletePost}
+                                        onMediaClick={setSelectedPost}
+                                    />
+                                ))}
 
-                        {posts.length === 0 && (
-                            <div className="text-center py-20 text-text-secondary">
-                                No posts yet.
-                            </div>
+                                {posts.length === 0 && (
+                                    <div className="text-center py-20 text-text-secondary">
+                                        No posts yet.
+                                    </div>
+                                )}
+                            </>
                         )}
-                    </>
-                )}
 
-                {activeTab === 'media' && (
-                    <div className="grid grid-cols-3 gap-1 md:gap-4">
-                        {media.map((item, index) => (
-                            <div
-                                key={item._id || item.id}
-                                onClick={() => setSelectedMediaIndex(index)}
-                                className="aspect-square bg-bg-muted overflow-hidden rounded-lg relative group cursor-pointer"
-                            >
-                                {item?.media_type?.startsWith('video') ? (
-                                    <video src={item?.view_link} className="w-full h-full object-cover" />
-                                ) : (
-                                    <img src={item?.view_link} className="w-full h-full object-cover" alt="" />
+                        {activeTab === 'media' && (
+                            <div className="grid grid-cols-3 gap-1 md:gap-4">
+                                {media.map((item, index) => (
+                                    <div
+                                        key={item._id || item.id}
+                                        onClick={() => setSelectedMediaIndex(index)}
+                                        className="aspect-square bg-bg-muted overflow-hidden rounded-lg relative group cursor-pointer"
+                                    >
+                                        {item?.media_type?.startsWith('video') ? (
+                                            <video src={item?.view_link} className="w-full h-full object-cover" />
+                                        ) : (
+                                            <img src={item?.view_link} className="w-full h-full object-cover" alt="" />
+                                        )}
+                                    </div>
+                                ))}
+                                {media.length === 0 && (
+                                    <div className="col-span-3 text-center py-20 text-text-secondary">
+                                        No media found.
+                                    </div>
                                 )}
                             </div>
-                        ))}
-                        {media.length === 0 && (
-                            <div className="col-span-3 text-center py-20 text-text-secondary">
-                                No media found.
-                            </div>
+                        )}
+
+                        {activeTab === 'likes' && (
+                            <>
+                                {likedPosts.map((post) => (
+                                    <PostCard
+                                        key={post.id || post._id}
+                                        post={post}
+                                        onComment={() => setSelectedPost(post)}
+                                        onMediaClick={setSelectedPost}
+                                    />
+                                ))}
+
+                                {likedPosts.length === 0 && (
+                                    <div className="text-center py-20 text-text-secondary">
+                                        No liked posts yet.
+                                    </div>
+                                )}
+                            </>
+                        )}
+
+                        {activeTab === 'saved' && (
+                            <>
+                                {savedPosts.map((post) => (
+                                    <PostCard
+                                        key={post.id || post._id}
+                                        post={post}
+                                        onComment={() => setSelectedPost(post)}
+                                        onMediaClick={setSelectedPost}
+                                    />
+                                ))}
+
+                                {savedPosts.length === 0 && (
+                                    <div className="text-center py-20 text-text-secondary">
+                                        No saved posts yet.
+                                    </div>
+                                )}
+                            </>
                         )}
                     </div>
-                )}
-
-                {activeTab === 'likes' && (
-                    <>
-                        {likedPosts.map((post) => (
-                            <PostCard
-                                key={post.id || post._id}
-                                post={post}
-                                onComment={() => setSelectedPost(post)}
-                                onMediaClick={setSelectedPost}
-                            />
-                        ))}
-
-                        {likedPosts.length === 0 && (
-                            <div className="text-center py-20 text-text-secondary">
-                                No liked posts yet.
-                            </div>
-                        )}
-                    </>
-                )}
-
-                {activeTab === 'saved' && (
-                    <>
-                        {savedPosts.map((post) => (
-                            <PostCard
-                                key={post.id || post._id}
-                                post={post}
-                                onComment={() => setSelectedPost(post)}
-                                onMediaClick={setSelectedPost}
-                            />
-                        ))}
-
-                        {savedPosts.length === 0 && (
-                            <div className="text-center py-20 text-text-secondary">
-                                No saved posts yet.
-                            </div>
-                        )}
-                    </>
-                )}
+                </div>
             </div>
 
+            <CreateFAB />
             <AnimatePresence>
                 {selectedPost && (
                     <PostDetailModal
@@ -409,7 +415,6 @@ const Profile = () => {
                     </motion.div>
                 )}
             </AnimatePresence>
-
             {/* Media Lightbox */}
             <AnimatePresence>
                 {selectedMediaIndex !== null && media[selectedMediaIndex] && (
@@ -463,7 +468,7 @@ const Profile = () => {
                     </motion.div>
                 )}
             </AnimatePresence>
-        </div>
+        </>
     );
 };
 

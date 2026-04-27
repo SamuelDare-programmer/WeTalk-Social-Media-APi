@@ -387,35 +387,37 @@ const Shorts = () => {
     }
 
     return (
-        <div className="fixed inset-0 lg:left-20 bg-bg-base z-[60] overflow-hidden animate-in fade-in duration-700">
-            {/* Back Button */}
-            <button
-                onClick={() => navigate(-1)}
-                className="absolute top-6 left-6 z-[70] p-2 bg-black/40 backdrop-blur-md rounded-full text-white hover:bg-black/60 transition-all active:scale-95 flex items-center justify-center border border-white/10"
-            >
-                <ChevronLeft className="size-6" />
-            </button>
-            <div
-                ref={containerRef}
-                onScroll={handleScroll}
-                className="h-full w-full overflow-y-scroll snap-y snap-mandatory hide-scrollbar scroll-smooth"
-            >
-                {feedItems.length > 0 ? (
-                    feedItems.map((item, idx) => (
-                        <div key={item._feedId} className="h-full snap-start">
-                            <ShortCard
-                                post={item.post}
-                                mediaItem={item.mediaItem}
-                                isActive={idx === activeIndex}
-                                onComment={() => setSelectedPost(item.post)}
-                            />
+        <div className="fixed inset-0 lg:left-20 bg-bg-base z-[60] overflow-hidden">
+            <div className="h-full w-full animate-in fade-in duration-700">
+                {/* Back Button */}
+                <button
+                    onClick={() => navigate(-1)}
+                    className="absolute top-6 left-6 z-[70] p-2 bg-black/40 backdrop-blur-md rounded-full text-white hover:bg-black/60 transition-all active:scale-95 flex items-center justify-center border border-white/10"
+                >
+                    <ChevronLeft className="size-6" />
+                </button>
+                <div
+                    ref={containerRef}
+                    onScroll={handleScroll}
+                    className="h-full w-full overflow-y-scroll snap-y snap-mandatory hide-scrollbar scroll-smooth"
+                >
+                    {feedItems.length > 0 ? (
+                        feedItems.map((item, idx) => (
+                            <div key={item._feedId} className="h-full snap-start">
+                                <ShortCard
+                                    post={item.post}
+                                    mediaItem={item.mediaItem}
+                                    isActive={idx === activeIndex}
+                                    onComment={() => setSelectedPost(item.post)}
+                                />
+                            </div>
+                        ))
+                    ) : (
+                        <div className="h-full flex items-center justify-center text-white/50">
+                            No video content found.
                         </div>
-                    ))
-                ) : (
-                    <div className="h-full flex items-center justify-center text-white/50">
-                        No video content found.
-                    </div>
-                )}
+                    )}
+                </div>
             </div>
 
             <AnimatePresence>

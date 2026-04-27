@@ -6,6 +6,7 @@ import { formatDistanceToNow } from 'date-fns';
 import axios from '../api/axios';
 import { useNavigate } from '../lib/react-router-dom';
 import PostDetailModal from '../components/PostDetailModal';
+import CreateFAB from '../components/CreateFAB';
 
 const Notifications = () => {
     const [notifications, setNotifications] = useState([]);
@@ -90,8 +91,10 @@ const Notifications = () => {
     };
 
     return (
-        <div className="max-w-[600px] mx-auto animate-in fade-in slide-in-from-bottom-4 duration-700">
-            <div className="flex items-center justify-between mb-8">
+        <>
+            <div className="animate-in fade-in slide-in-from-bottom-4 duration-700">
+                <div className="max-w-[600px] mx-auto">
+                    <div className="flex items-center justify-between mb-8">
                 <div className="flex items-center gap-2">
                     <h1 className="text-2xl font-display font-black text-text-primary">Notifications</h1>
                     {unreadCount > 0 && (
@@ -152,8 +155,10 @@ const Notifications = () => {
                         ))}
                     </div>
                 )}
+                    </div>
+                </div>
             </div>
-
+            <CreateFAB />
             <AnimatePresence>
                 {selectedPost && (
                     <PostDetailModal
@@ -215,7 +220,7 @@ const Notifications = () => {
                     </motion.div>
                 )}
             </AnimatePresence>
-        </div>
+        </>
     );
 };
 

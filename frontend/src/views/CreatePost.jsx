@@ -210,9 +210,11 @@ const CreatePost = () => {
     };
 
     return (
-        <div className="max-w-[800px] mx-auto animate-in fade-in slide-in-from-bottom-4 duration-700">
-            {/* ... Header ... */}
-            <div className="flex items-center justify-between mb-8 px-4 sm:px-0">
+        <>
+            <div className="animate-in fade-in slide-in-from-bottom-4 duration-700">
+                <div className="max-w-[800px] mx-auto">
+                    {/* ... Header ... */}
+                    <div className="flex items-center justify-between mb-8 px-4 sm:px-0">
                 <h1 className="text-3xl font-display font-black text-text-primary">Create New Post</h1>
                 <button
                     onClick={handleSubmit}
@@ -234,8 +236,8 @@ const CreatePost = () => {
                 }
             `}</style>
 
-            {/* Glassmorphism Error Toast */}
-            <AnimatePresence>
+                    {/* Glassmorphism Error Toast */}
+                    <AnimatePresence>
                 {fileError && (
                     <motion.div
                         initial={{ opacity: 0, y: -20, x: '-50%' }}
@@ -259,7 +261,7 @@ const CreatePost = () => {
                 )}
             </AnimatePresence>
 
-            <div className={`bg-bg-surface border border-border-default rounded-3xl overflow-hidden shadow-sm flex flex-col md:flex-row min-h-[500px] mx-4 sm:mx-0 ${shake ? 'animate-shake' : ''}`}>
+                    <div className={`bg-bg-surface border border-border-default rounded-3xl overflow-hidden shadow-sm flex flex-col md:flex-row min-h-[500px] mx-4 sm:mx-0 ${shake ? 'animate-shake' : ''}`}>
                 {/* Media Upload Area */}
                 <div className="flex-1 bg-bg-base/50 border-b md:border-b-0 md:border-r border-border-default/30 flex flex-col relative group overflow-hidden">
                     {previews.length > 0 ? (
@@ -349,8 +351,9 @@ const CreatePost = () => {
                         Your post will be shared with your followers and can appear on the Explore page.
                     </div>
                 </div>
+                    </div>
+                </div>
             </div>
-
             {/* Location Search Modal */}
             <AnimatePresence>
                 {isLocationModalOpen && (
@@ -553,7 +556,7 @@ const CreatePost = () => {
                     </motion.div>
                 )}
             </AnimatePresence>
-        </div>
+        </>
     );
 };
 

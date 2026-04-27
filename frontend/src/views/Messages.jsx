@@ -6,6 +6,7 @@ import axios from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import { formatDistanceToNow } from 'date-fns';
 import { useNavigate, useLocation } from '../lib/react-router-dom';
+import CreateFAB from '../components/CreateFAB';
 
 const Messages = () => {
     const { user } = useAuth();
@@ -255,8 +256,10 @@ const Messages = () => {
     );
 
     return (
-        <div className="flex bg-bg-base overflow-hidden border-t border-brand-primary/10 animate-in fade-in duration-500 h-[calc(100vh-64px)] -mt-4 -mx-4 lg:fixed lg:inset-0 lg:top-16 lg:left-20 lg:m-0 lg:h-auto lg:z-30">
-            {/* Chat List */}
+        <>
+            <div className="animate-in fade-in duration-500 lg:fixed lg:inset-0 lg:top-16 lg:left-20 lg:z-30">
+                <div className="flex bg-bg-base overflow-hidden border-t border-brand-primary/10 h-[calc(100vh-64px)] -mt-4 -mx-4 lg:m-0 lg:h-auto lg:absolute lg:inset-0">
+                    {/* Chat List */}
             <div className={`w-full lg:w-[350px] flex flex-col border-r border-brand-primary/10 ${selectedChat ? 'hidden lg:flex' : 'flex'}`}>
                 <div className="p-6 flex items-center justify-between">
                     <h2 className="text-xl font-display font-bold text-text-primary">Messages</h2>
@@ -424,6 +427,11 @@ const Messages = () => {
                 )}
             </div>
 
+                </div>
+            </div>
+
+            <CreateFAB />
+
             {/* New Chat Modal */}
             <AnimatePresence>
                 {isNewChatOpen && (
@@ -528,7 +536,7 @@ const Messages = () => {
                     </motion.div>
                 )}
             </AnimatePresence>
-        </div>
+        </>
     );
 };
 

@@ -1,9 +1,14 @@
 .env
 venv/
 __pycache__/
+node_modules/
+dist/
+build/
+.next/
+out/
+.vercel
 google_credentials.json
 wetalk-uploader-bot-482516-9aa713317e9f.json
-.next/
 
 # Celery
 celerybeat-schedule*
@@ -19,6 +24,11 @@ celerybeat.pid
 .pytest_cache/
 .coverage
 htmlcov/
+verification/
+tests/screenshots/
+tests/videos/
+*.png
+*.webm
 
 # IDEs
 .vscode/

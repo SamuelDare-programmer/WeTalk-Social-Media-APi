@@ -4,6 +4,7 @@ import axios from '../api/axios';
 import { Search, Loader2 } from 'lucide-react';
 import { useNavigate, useLocation } from '../lib/react-router-dom';
 import PostDetailModal from '../components/PostDetailModal';
+import CreateFAB from '../components/CreateFAB';
 import { AnimatePresence } from 'framer-motion';
 import useInfiniteScroll from '../hooks/useInfiniteScroll';
 import useDebounce from '../hooks/useDebounce';
@@ -102,9 +103,10 @@ const Explore = () => {
     }, [debouncedSearchQuery, activeCategory, reset]);
 
     return (
-        <div className="animate-in fade-in slide-in-from-bottom-4 duration-700">
-            {/* Search Header */}
-            <div className="flex flex-col gap-6 mb-8">
+        <>
+            <div className="animate-in fade-in slide-in-from-bottom-4 duration-700">
+                {/* Search Header */}
+                <div className="flex flex-col gap-6 mb-8">
                 <div className="relative group max-w-md">
                     <Search className="absolute left-4 top-1/2 -translate-y-1/2 size-5 text-text-tertiary group-focus-within:text-brand-primary transition-colors" />
                     <input
@@ -142,110 +144,111 @@ const Explore = () => {
                 </div>
             </div>
 
-            {loading ? (
-                <div className="flex flex-col items-center justify-center py-20">
-                    <Loader2 className="size-10 text-brand-primary animate-spin" />
-                    <p className="text-text-secondary mt-4">Curating content for you...</p>
-                </div>
-            ) : error ? (
-                <div className="flex flex-col items-center justify-center py-20">
-                    <p className="text-brand-primary font-bold mb-2">Something went wrong.</p>
-                    <p className="text-text-secondary text-sm">{error.message || "Failed to load content"}</p>
-                    <button
-                        onClick={() => reset()}
-                        className="mt-4 px-4 py-2 bg-brand-primary text-white rounded-lg hover:opacity-90 transition-opacity"
-                    >
-                        Retry
-                    </button>
-                </div>
-            ) : (activeCategory === 'Places' && !isLocationFeed) ? (
-                // Location List View (Search Results)
-                <div className="flex flex-col gap-2">
-                    {posts.length === 0 && <p className="text-center text-text-secondary py-10">No places found.</p>}
-                    {posts.map((place) => (
-                        <div
-                            key={place._id}
-                            onClick={() => navigate(`/explore?query=${place._id}&type=location`)}
-                            className="flex items-center gap-4 p-4 bg-bg-surface rounded-2xl cursor-pointer hover:bg-bg-muted transition-colors border border-brand-primary/5"
+                {loading ? (
+                    <div className="flex flex-col items-center justify-center py-20">
+                        <Loader2 className="size-10 text-brand-primary animate-spin" />
+                        <p className="text-text-secondary mt-4">Curating content for you...</p>
+                    </div>
+                ) : error ? (
+                    <div className="flex flex-col items-center justify-center py-20">
+                        <p className="text-brand-primary font-bold mb-2">Something went wrong.</p>
+                        <p className="text-text-secondary text-sm">{error.message || "Failed to load content"}</p>
+                        <button
+                            onClick={() => reset()}
+                            className="mt-4 px-4 py-2 bg-brand-primary text-white rounded-lg hover:opacity-90 transition-opacity"
                         >
-                            <div className="size-12 rounded-full bg-bg-muted flex items-center justify-center shrink-0">
-                                <Search className="size-5 text-text-tertiary" />
-                            </div>
-                            <div>
-                                <h3 className="font-bold text-text-primary">{place.name}</h3>
-                                <p className="text-sm text-text-secondary">{place.address}</p>
-                            </div>
-                        </div>
-                    ))}
-                </div>
-            ) : (
-                // Standard Grid View
-                <div className="grid grid-cols-3 gap-0.5 sm:gap-4 px-0.5 sm:px-0">
-                    {posts.map((post, idx) => {
-                        const postId = post.id || post._id;
-                        const isLarge = idx % 10 === 0 || idx % 10 === 6;
-                        const isLast = posts.length === idx + 1;
-                        const media = post.media?.[0];
-                        const isVideo = media?.media_type?.startsWith('video');
-                        // Use thumbnail for grid, optimized fallback for raw display
-                        const url = media?.thumbnail_url || media?.view_link || media?.url;
-
-                        return (
+                            Retry
+                        </button>
+                    </div>
+                ) : (activeCategory === 'Places' && !isLocationFeed) ? (
+                    // Location List View (Search Results)
+                    <div className="flex flex-col gap-2">
+                        {posts.length === 0 && <p className="text-center text-text-secondary py-10">No places found.</p>}
+                        {posts.map((place) => (
                             <div
-                                key={postId}
-                                ref={isLast ? lastElementRef : null}
-                                className={`relative group overflow-hidden cursor-pointer sm:rounded-xl transition-all hover:z-10 ${isLarge ? 'md:row-span-2 md:col-span-1' : ''
-                                    } ${!url ? 'aspect-square bg-gradient-to-br from-brand-primary via-brand-mid to-brand-light' : 'bg-bg-muted shadow-sm'}`}
-                                onClick={() => setSelectedPost(post)}
+                                key={place._id}
+                                onClick={() => navigate(`/explore?query=${place._id}&type=location`)}
+                                className="flex items-center gap-4 p-4 bg-bg-surface rounded-2xl cursor-pointer hover:bg-bg-muted transition-colors border border-brand-primary/5"
                             >
-                                {url ? (
-                                    <>
-                                        {isVideo ? (
-                                            <div className="w-full h-full relative">
-                                                <img
-                                                    src={url}
-                                                    className="w-full h-full object-cover"
-                                                    alt=""
-                                                />
-                                                <div className="absolute top-2 right-2 p-1.5 bg-black/40 backdrop-blur-md rounded-lg text-white">
-                                                    <svg className="size-4 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
-                                                </div>
-                                            </div>
-                                        ) : (
-                                            <img
-                                                src={url}
-                                                alt=""
-                                                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                                                onError={(e) => { e.target.src = `https://ui-avatars.com/api/?name=${post.author?.username || 'P'}&background=random`; }}
-                                            />
-                                        )}
-                                    </>
-                                ) : (
-                                    /* Glassmorphic Text Post */
-                                    <div className="w-full h-full p-6 flex items-center justify-center text-center relative">
-                                        <div className="absolute inset-0 bg-white/10 backdrop-blur-xl border border-white/20 m-4 rounded-xl shadow-2xl" />
-                                        <p className="relative z-10 text-white font-black text-sm lg:text-base line-clamp-4 drop-shadow-lg">
-                                            {post.caption || post.content}
-                                        </p>
-                                    </div>
-                                )}
-
-                                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-6 text-white z-20">
-                                    <div className="flex items-center gap-1.5 font-bold">
-                                        <svg className="size-5 fill-current" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" /></svg>
-                                        {post.likes_count || 0}
-                                    </div>
-                                    <div className="flex items-center gap-1.5 font-bold">
-                                        <svg className="size-5 fill-current" viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" /></svg>
-                                        {post.comments_count || 0}
-                                    </div>
+                                <div className="size-12 rounded-full bg-bg-muted flex items-center justify-center shrink-0">
+                                    <Search className="size-5 text-text-tertiary" />
+                                </div>
+                                <div>
+                                    <h3 className="font-bold text-text-primary">{place.name}</h3>
+                                    <p className="text-sm text-text-secondary">{place.address}</p>
                                 </div>
                             </div>
-                        );
-                    })}
-                </div>
-            )}
+                        ))}
+                    </div>
+                ) : (
+                    // Standard Grid View
+                    <div className="grid grid-cols-3 gap-0.5 sm:gap-4 px-0.5 sm:px-0">
+                        {posts.map((post, idx) => {
+                            const postId = post.id || post._id;
+                            const isLarge = idx % 10 === 0 || idx % 10 === 6;
+                            const isLast = posts.length === idx + 1;
+                            const media = post.media?.[0];
+                            const isVideo = media?.media_type?.startsWith('video');
+                            // Use thumbnail for grid, optimized fallback for raw display
+                            const url = media?.thumbnail_url || media?.view_link || media?.url;
 
+                            return (
+                                <div
+                                    key={postId}
+                                    ref={isLast ? lastElementRef : null}
+                                    className={`relative group overflow-hidden cursor-pointer sm:rounded-xl transition-all hover:z-10 ${isLarge ? 'md:row-span-2 md:col-span-1' : ''
+                                        } ${!url ? 'aspect-square bg-gradient-to-br from-brand-primary via-brand-mid to-brand-light' : 'bg-bg-muted shadow-sm'}`}
+                                    onClick={() => setSelectedPost(post)}
+                                >
+                                    {url ? (
+                                        <>
+                                            {isVideo ? (
+                                                <div className="w-full h-full relative">
+                                                    <img
+                                                        src={url}
+                                                        className="w-full h-full object-cover"
+                                                        alt=""
+                                                    />
+                                                    <div className="absolute top-2 right-2 p-1.5 bg-black/40 backdrop-blur-md rounded-lg text-white">
+                                                        <svg className="size-4 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
+                                                    </div>
+                                                </div>
+                                            ) : (
+                                                <img
+                                                    src={url}
+                                                    alt=""
+                                                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                                                    onError={(e) => { e.target.src = `https://ui-avatars.com/api/?name=${post.author?.username || 'P'}&background=random`; }}
+                                                />
+                                            )}
+                                        </>
+                                    ) : (
+                                        /* Glassmorphic Text Post */
+                                        <div className="w-full h-full p-6 flex items-center justify-center text-center relative">
+                                            <div className="absolute inset-0 bg-white/10 backdrop-blur-xl border border-white/20 m-4 rounded-xl shadow-2xl" />
+                                            <p className="relative z-10 text-white font-black text-sm lg:text-base line-clamp-4 drop-shadow-lg">
+                                                {post.caption || post.content}
+                                            </p>
+                                        </div>
+                                    )}
+
+                                    <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-6 text-white z-20">
+                                        <div className="flex items-center gap-1.5 font-bold">
+                                            <svg className="size-5 fill-current" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" /></svg>
+                                            {post.likes_count || 0}
+                                        </div>
+                                        <div className="flex items-center gap-1.5 font-bold">
+                                            <svg className="size-5 fill-current" viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" /></svg>
+                                            {post.comments_count || 0}
+                                        </div>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                )}
+            </div>
+            <CreateFAB />
             <AnimatePresence>
                 {selectedPost && (
                     <PostDetailModal
@@ -254,7 +257,7 @@ const Explore = () => {
                     />
                 )}
             </AnimatePresence>
-        </div>
+        </>
     );
 };
 

@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { Loader2, UserPlus, UserCheck, UserX, Shield, Search } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, useLocation } from '../lib/react-router-dom';
+import CreateFAB from '../components/CreateFAB';
 
 const RELATIONSHIP_TABS = [
     { id: 'followers', label: 'Followers', icon: UserCheck },
@@ -219,6 +220,7 @@ const Relationships = () => {
                     </AnimatePresence>
                 </div>
             )}
+            <CreateFAB />
         </div>
     );
 };
