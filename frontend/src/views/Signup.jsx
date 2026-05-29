@@ -90,17 +90,16 @@ const Signup = () => {
                 {/* Left Side (Image) */}
                 <div className="relative w-full md:w-5/12 hidden md:flex flex-col justify-center items-center text-white p-12 overflow-hidden bg-[#1a1a1a]">
                     <div className="absolute inset-0 z-0">
-                        <img
-                            alt="Abstract background"
-                            className="w-full h-full object-cover opacity-80 animate-subtle-zoom"
-                            src="https://lh3.googleusercontent.com/aida-public/AB6AXuDNxkSEEYxpwcnyPkscsW9A45IbDetTSqKmu_P2R0Xj_Wx_5W5pXYanEqzdD-IKWRrmyEDEQAVgALN2zLo2QdrPaCJ8mzSkwa2GoP2cxNVBwnbni1Q89WK441bXQtoXedMMO-UFvZ3VJqG_-BzpqXvtRvwWmxfY6Az_fwpuz9XjSMqoZFqYZnhq2cNRkij2qb1bJyJLrx0K__lJKS1zBXYEj7TgqEvKzu-X3wN5AMlc4km0PZvXwo_d8uPDPRpZfbystLmO35Bly2Ll"
-                            fetchpriority="high"
-                            width="500"
-                            height="650"
-                        />
-                        <div className="absolute inset-0 bg-brand-primary/60 backdrop-blur-[2px]"></div>
-                        <div className="absolute top-10 left-10 w-24 h-24 bg-white/10 rounded-full blur-xl"></div>
-                        <div className="absolute bottom-20 right-10 w-32 h-32 bg-accent-gold/20 rounded-full blur-2xl"></div>
+                        <video
+                            autoPlay
+                            loop
+                            muted
+                            playsInline
+                            className="w-full h-full object-cover"
+                            src="https://res.cloudinary.com/dmexarkwj/video/upload/q_auto,f_auto,c_fill,w_500,h_650/v1780085510/Signup_ldwxiw.mp4"
+                        >
+                            <track kind="captions" />
+                        </video>
                     </div>
                     <div className="relative z-10 w-full h-full flex flex-col justify-between">
                         <div className="text-left">

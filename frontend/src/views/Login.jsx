@@ -292,16 +292,16 @@ const Login = () => {
                 {/* Left Side (Image) */}
                 <div className="hidden md:flex w-full md:w-1/2 relative bg-[#1a1a1a] overflow-hidden order-1 md:order-1 flex-col justify-center items-center text-white p-8">
                     <div className="absolute inset-0 z-0">
-                        <img
-                            alt="Abstract background"
-                            className="w-full h-full object-cover opacity-80 mix-blend-overlay animate-subtle-zoom"
-                            src="https://lh3.googleusercontent.com/aida-public/AB6AXuBV_Ht34b0kebMA-ZpRg1jhfIGLLKd_ltwLJSDM2Am-xyLbkR9Uo3jsy-teR_bq5NvcpQYHwnUblAhonOI_UV2evIMe4KDgTardZjXQ8QzL7xG2G5A26gTIfiwIBjvFwc2sXY7h97Aw67FnfvJM-P9Ly2r44Kmvcxr_3q2xmEz8vioPWXSEtjNXyq9NiaNVdtalwGdcq8m5ukj50I7VmsI9OkIK9vE6k95e5EU4xsbD4SFbwijvhV-YDYnF0q8OfkDJXpNW0p1rUtxd"
-                            fetchpriority="high"
-                            width="600"
-                            height="800"
-                        />
-                        <div className="absolute inset-0 bg-brand-primary/90 via-[#4A0000]/80 to-black/90 mix-blend-multiply"></div>
-                        <div className="absolute top-0 right-0 w-full h-full bg-gradient-to-bl from-accent-gold/20 to-transparent"></div>
+                        <video
+                            autoPlay
+                            loop
+                            muted
+                            playsInline
+                            className="w-full h-full object-cover"
+                            src="https://res.cloudinary.com/dmexarkwj/video/upload/q_auto,f_auto,c_fill,w_600,h_800/v1780085472/Login_v9evmt.mp4"
+                        >
+                            <track kind="captions" />
+                        </video>
                     </div>
 
                     <div className="relative z-10 text-center max-w-md backdrop-blur-sm bg-black/20 p-8 rounded-2xl border border-white/10 shadow-2xl">
