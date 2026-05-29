@@ -304,20 +304,6 @@ const Login = () => {
                         </video>
                     </div>
 
-                    <div className="relative z-10 text-center max-w-md backdrop-blur-sm bg-black/20 p-8 rounded-2xl border border-white/10 shadow-2xl">
-                        <div className="w-16 h-16 bg-white/10 rounded-full flex items-center justify-center mx-auto mb-6 backdrop-blur-md border border-white/20">
-                            <LayoutGrid className="size-8 text-white" />
-                        </div>
-                        <h2 className="text-4xl md:text-5xl font-bold mb-4 font-display tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white to-gray-300 drop-shadow-md animate-in fade-in slide-in-from-bottom-8 duration-1000">
-                            Welcome <br /> back!
-                        </h2>
-                        <p className="text-white/80 text-lg font-light leading-relaxed mb-8 animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-200">
-                            Reconnect with your Friends and pick up right where you left off.
-                        </p>
-                        {/* Decorative blobs */}
-                        <div className="absolute -top-10 -left-10 w-32 h-32 bg-brand-mid rounded-full mix-blend-screen filter blur-3xl opacity-30 animate-pulse"></div>
-                        <div className="absolute -bottom-10 -right-10 w-32 h-32 bg-accent-gold rounded-full mix-blend-screen filter blur-3xl opacity-30 animate-pulse" style={{ animationDelay: '1s' }}></div>
-                    </div>
                 </div>
 
                 {/* Right Side (Form) */}

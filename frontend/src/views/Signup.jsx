@@ -101,20 +101,6 @@ const Signup = () => {
                             <track kind="captions" />
                         </video>
                     </div>
-                    <div className="relative z-10 w-full h-full flex flex-col justify-between">
-                        <div className="text-left">
-                            <div className="bg-white/10 w-10 h-10 rounded-lg flex items-center justify-center backdrop-blur-sm border border-white/20 mb-8">
-                                <LayoutGrid className="text-white size-6" />
-                            </div>
-                        </div>
-                        <div className="flex flex-col justify-center items-center h-full text-center space-y-4 backdrop-blur-sm bg-black/30 rounded-2xl p-8 border border-white/10 shadow-lg">
-                            <h1 className="text-4xl lg:text-5xl font-bold tracking-tight text-white font-display animate-in fade-in slide-in-from-bottom-8 duration-1000">Let's Get <br />Started!</h1>
-                            <p className="text-white/80 text-sm max-w-xs mx-auto mt-2 animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-200">Join our community and explore new horizons with just a few clicks.</p>
-                        </div>
-                        <div className="w-full flex justify-center pt-8">
-                            <div className="h-1 w-16 bg-white/30 rounded-full"></div>
-                        </div>
-                    </div>
                 </div>
 
                 {/* Right Side (Form) */}
