@@ -5,6 +5,7 @@ import { useNavigate, useLocation } from '../lib/react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import axios from '../api/axios';
 import { useTheme } from '../context/ThemeContext';
+import { useAuth } from '../context/AuthContext';
 
 const Navbar = (props) => {
     const [user, setUser] = useState(null);
@@ -14,6 +15,7 @@ const Navbar = (props) => {
     const navigate = useNavigate();
     const location = useLocation();
     const { isDarkMode, toggleTheme } = useTheme();
+    const { logout } = useAuth();
 
     useEffect(() => {
         const fetchUser = async () => {
