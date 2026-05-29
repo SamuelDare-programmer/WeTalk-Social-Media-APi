@@ -67,7 +67,7 @@ const ResetPasswordConfirm = () => {
         <div className="min-h-screen flex items-center justify-center bg-bg-base p-4 font-body">
             <SEO
                 title="Reset Password"
-                description="Securely reset your WeTalk password and get back to connecting with your friends."
+                description="Securely reset your Aura password and get back to connecting with your friends."
             />
             <div className="max-w-md w-full bg-bg-surface border border-border-default/50 rounded-3xl shadow-xl p-8">
                 <h2 className="text-3xl font-display font-bold text-text-primary mb-2 text-center">New Password</h2>

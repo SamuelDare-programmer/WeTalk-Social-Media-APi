@@ -118,7 +118,7 @@ const Login = () => {
         <div className="bg-bg-base font-body antialiased min-h-screen flex items-center justify-center p-4 text-text-primary transition-colors duration-300">
             <SEO
                 title="Login"
-                description="Log in to your WeTalk account to connect with your friends and pick up right where you left off."
+                description="Log in to your Aura account to connect with your friends and pick up right where you left off."
             />
             <style>{`
                 @keyframes subtle-zoom {
@@ -149,7 +149,7 @@ const Login = () => {
                             <h4 className="font-bold text-sm text-white font-display">Account Verified</h4>
                             <p className="text-xs text-green-50 text-medium mt-0.5">Your email has been successfully verified. You can now log in.</p>
                         </div>
-                        <button onClick={() => setVerificationSuccess(false)} className="text-white/60 hover:text-white transition-colors">
+                        <button aria-label="Close verification success message" onClick={() => setVerificationSuccess(false)} className="text-white/60 hover:text-white transition-colors">
                             <span className="text-xl">×</span>
                         </button>
                     </div>
@@ -266,7 +266,7 @@ const Login = () => {
                             <h4 className="font-bold text-sm text-white font-display">Success</h4>
                             <p className="text-xs text-green-50 text-medium mt-0.5">{resendSuccess}</p>
                         </div>
-                        <button onClick={() => setResendSuccess('')} className="text-white/60 hover:text-white transition-colors">
+                        <button aria-label="Close resend success message" onClick={() => setResendSuccess('')} className="text-white/60 hover:text-white transition-colors">
                             <span className="text-xl">×</span>
                         </button>
                     </div>

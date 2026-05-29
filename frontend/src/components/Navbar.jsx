@@ -48,7 +48,7 @@ const Navbar = (props) => {
     ];
 
     const handleLogout = () => {
-        localStorage.removeItem('access_token');
+        logout();
         navigate('/login');
     };
 
@@ -74,7 +74,7 @@ const Navbar = (props) => {
                             exit={{ opacity: 0, x: -10 }}
                             className="text-2xl font-display font-black bg-gradient-to-r from-brand-primary to-brand-mid bg-clip-text text-transparent px-2"
                         >
-                            WETALK
+                            AURA
                         </motion.h1>
                     ) : (
                         <motion.div
@@ -84,7 +84,7 @@ const Navbar = (props) => {
                             exit={{ opacity: 0, rotate: 90 }}
                             className="size-12 bg-brand-primary rounded-2xl flex items-center justify-center shrink-0 shadow-lg"
                         >
-                            <span className="text-bg-base dark:text-text-primary font-display font-black text-2xl">W</span>
+                            <span className="text-bg-base dark:text-text-primary font-display font-black text-2xl">A</span>
                         </motion.div>
                     )}
                 </AnimatePresence>

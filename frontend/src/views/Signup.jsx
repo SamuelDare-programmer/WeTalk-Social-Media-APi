@@ -73,7 +73,7 @@ const Signup = () => {
         <div className="bg-bg-base font-body min-h-screen flex items-center justify-center p-4 antialiased transition-colors duration-300 text-text-primary">
             <SEO
                 title="Create Account"
-                description="Join WeTalk today! Create an account to connect with friends and explore new horizons."
+                description="Join Aura today! Create an account to connect with friends and explore new horizons."
             />
             <style>{`
                 @keyframes subtle-zoom {

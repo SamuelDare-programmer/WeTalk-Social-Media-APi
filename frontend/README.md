@@ -1,4 +1,4 @@
-# WeTalk Frontend
+# Aura Frontend
 
 This frontend now runs on Next.js and is managed with pnpm.
 

@@ -4,9 +4,9 @@ import { useEffect } from 'react';
 const SEO = ({ title, description }) => {
   useEffect(() => {
     if (title) {
-      document.title = `${title} | WeTalk`;
+      document.title = `${title} | Aura`;
     } else {
-      document.title = 'WeTalk';
+      document.title = 'Aura';
     }
 
     if (description) {

@@ -2,6 +2,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import axios from '../api/axios';
+import LoadingScreen from '../components/LoadingScreen';
 
 const AuthContext = createContext(null);
 
@@ -60,6 +61,10 @@ export const AuthProvider = ({ children }) => {
         sessionStorage.removeItem('refresh_token');
         setUser(null);
     };
+
+    if (loading) {
+        return <LoadingScreen />;
+    }
 
     return (
         <AuthContext.Provider value={{ user, loading, login, logout, refreshUser: fetchUser }}>
