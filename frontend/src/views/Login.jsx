@@ -118,7 +118,7 @@ const Login = () => {
         <div className="bg-bg-base font-body antialiased min-h-screen flex items-center justify-center p-4 text-text-primary transition-colors duration-300">
             <SEO
                 title="Login"
-                description="Log in to your WeTalk account to connect with your friends and pick up right where you left off."
+                description="Log in to your Aura account to connect with your friends and pick up right where you left off."
             />
             <style>{`
                 @keyframes subtle-zoom {
@@ -149,7 +149,7 @@ const Login = () => {
                             <h4 className="font-bold text-sm text-white font-display">Account Verified</h4>
                             <p className="text-xs text-green-50 text-medium mt-0.5">Your email has been successfully verified. You can now log in.</p>
                         </div>
-                        <button onClick={() => setVerificationSuccess(false)} className="text-white/60 hover:text-white transition-colors">
+                        <button aria-label="Close verification success message" onClick={() => setVerificationSuccess(false)} className="text-white/60 hover:text-white transition-colors">
                             <span className="text-xl">×</span>
                         </button>
                     </div>
@@ -266,7 +266,7 @@ const Login = () => {
                             <h4 className="font-bold text-sm text-white font-display">Success</h4>
                             <p className="text-xs text-green-50 text-medium mt-0.5">{resendSuccess}</p>
                         </div>
-                        <button onClick={() => setResendSuccess('')} className="text-white/60 hover:text-white transition-colors">
+                        <button aria-label="Close resend success message" onClick={() => setResendSuccess('')} className="text-white/60 hover:text-white transition-colors">
                             <span className="text-xl">×</span>
                         </button>
                     </div>
@@ -292,32 +292,18 @@ const Login = () => {
                 {/* Left Side (Image) */}
                 <div className="hidden md:flex w-full md:w-1/2 relative bg-[#1a1a1a] overflow-hidden order-1 md:order-1 flex-col justify-center items-center text-white p-8">
                     <div className="absolute inset-0 z-0">
-                        <img
-                            alt="Abstract background"
-                            className="w-full h-full object-cover opacity-80 mix-blend-overlay animate-subtle-zoom"
-                            src="https://lh3.googleusercontent.com/aida-public/AB6AXuBV_Ht34b0kebMA-ZpRg1jhfIGLLKd_ltwLJSDM2Am-xyLbkR9Uo3jsy-teR_bq5NvcpQYHwnUblAhonOI_UV2evIMe4KDgTardZjXQ8QzL7xG2G5A26gTIfiwIBjvFwc2sXY7h97Aw67FnfvJM-P9Ly2r44Kmvcxr_3q2xmEz8vioPWXSEtjNXyq9NiaNVdtalwGdcq8m5ukj50I7VmsI9OkIK9vE6k95e5EU4xsbD4SFbwijvhV-YDYnF0q8OfkDJXpNW0p1rUtxd"
-                            fetchpriority="high"
-                            width="600"
-                            height="800"
-                        />
-                        <div className="absolute inset-0 bg-brand-primary/90 via-[#4A0000]/80 to-black/90 mix-blend-multiply"></div>
-                        <div className="absolute top-0 right-0 w-full h-full bg-gradient-to-bl from-accent-gold/20 to-transparent"></div>
+                        <video
+                            autoPlay
+                            loop
+                            muted
+                            playsInline
+                            className="w-full h-full object-cover"
+                            src="https://res.cloudinary.com/dmexarkwj/video/upload/q_auto,f_auto,c_fill,w_600,h_800/v1780085472/Login_v9evmt.mp4"
+                        >
+                            <track kind="captions" />
+                        </video>
                     </div>
 
-                    <div className="relative z-10 text-center max-w-md backdrop-blur-sm bg-black/20 p-8 rounded-2xl border border-white/10 shadow-2xl">
-                        <div className="w-16 h-16 bg-white/10 rounded-full flex items-center justify-center mx-auto mb-6 backdrop-blur-md border border-white/20">
-                            <LayoutGrid className="size-8 text-white" />
-                        </div>
-                        <h2 className="text-4xl md:text-5xl font-bold mb-4 font-display tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white to-gray-300 drop-shadow-md animate-in fade-in slide-in-from-bottom-8 duration-1000">
-                            Welcome <br /> back!
-                        </h2>
-                        <p className="text-white/80 text-lg font-light leading-relaxed mb-8 animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-200">
-                            Reconnect with your Friends and pick up right where you left off.
-                        </p>
-                        {/* Decorative blobs */}
-                        <div className="absolute -top-10 -left-10 w-32 h-32 bg-brand-mid rounded-full mix-blend-screen filter blur-3xl opacity-30 animate-pulse"></div>
-                        <div className="absolute -bottom-10 -right-10 w-32 h-32 bg-accent-gold rounded-full mix-blend-screen filter blur-3xl opacity-30 animate-pulse" style={{ animationDelay: '1s' }}></div>
-                    </div>
                 </div>
 
                 {/* Right Side (Form) */}

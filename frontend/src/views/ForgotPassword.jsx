@@ -51,7 +51,7 @@ const ForgotPassword = () => {
         <div className="min-h-screen flex items-center justify-center bg-bg-base p-4 font-body">
             <SEO
                 title="Forgot Password"
-                description="Forgot your WeTalk password? No worries. Enter your email address and we'll send you a link to reset it."
+                description="Forgot your Aura password? No worries. Enter your email address and we'll send you a link to reset it."
             />
             <div className="max-w-md w-full bg-bg-surface border border-border-default/50 rounded-3xl shadow-xl p-8">
                 <Link to="/login" className="inline-flex items-center gap-2 text-text-muted hover:text-brand-primary mb-6 transition-colors font-medium">

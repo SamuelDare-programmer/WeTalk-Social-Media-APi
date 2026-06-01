@@ -35,7 +35,7 @@ const Layout = ({ children }) => {
             {/* Mobile Header */}
             <header className={`lg:hidden fixed top-0 left-0 right-0 h-16 bg-bg-surface/80 backdrop-blur-md border-b border-border-default/10 flex items-center justify-between px-4 z-40 transition-transform duration-300 ${showMobileHeader ? 'translate-y-0' : '-translate-y-full'}`}>
                 <h1 className="text-xl font-display font-black bg-gradient-to-r from-brand-primary to-brand-mid bg-clip-text text-transparent">
-                    WETALK
+                    AURA
                 </h1>
                 <button
                     onClick={() => setIsMobileMenuOpen(true)}

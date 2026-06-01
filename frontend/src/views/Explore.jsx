@@ -207,7 +207,7 @@ const Explore = () => {
                                                     <img
                                                         src={url}
                                                         className="w-full h-full object-cover"
-                                                        alt=""
+                                                        alt="Post media content"
                                                     />
                                                     <div className="absolute top-2 right-2 p-1.5 bg-black/40 backdrop-blur-md rounded-lg text-white">
                                                         <svg className="size-4 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
@@ -216,7 +216,7 @@ const Explore = () => {
                                             ) : (
                                                 <img
                                                     src={url}
-                                                    alt=""
+                                                    alt="Post media content"
                                                     className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                                                     onError={(e) => { e.target.src = `https://ui-avatars.com/api/?name=${post.author?.username || 'P'}&background=random`; }}
                                                 />

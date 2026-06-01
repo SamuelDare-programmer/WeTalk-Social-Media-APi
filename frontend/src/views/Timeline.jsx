@@ -200,7 +200,7 @@ const Timeline = () => {
                                     <a key={link} href="#" className="hover:underline">{link}</a>
                                 ))}
                             </div>
-                            <p className="text-[11px] text-text-secondary/60 mt-6 uppercase font-black">© 2025 WETALK FROM PIXSELLS</p>
+                            <p className="text-[11px] text-text-secondary/60 mt-6 uppercase font-black">© 2025 AURA FROM PIXSELLS</p>
                         </div>
                     </aside>
                 </div>

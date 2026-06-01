@@ -132,7 +132,7 @@ const Home = () => {
                     <div className="flex-1 max-w-[650px] space-y-12">
                         {/* Feed Toggle */}
                         <div className="flex bg-bg-muted p-1.5 rounded-2xl mb-8 border border-border-default">
-                            <button
+                            <button aria-label="For You Feed"
                                 className="flex-1 py-2 text-sm font-bold bg-bg-surface shadow-xl rounded-xl transition-all text-brand-primary font-display tracking-tight"
                             >
                                 For You
@@ -172,7 +172,7 @@ const Home = () => {
 
                         {hasMore && (
                             <div className="py-10 flex justify-center">
-                                <button
+                                <button aria-label="For You Feed"
                                     onClick={() => fetchPosts()}
                                     className="px-6 py-2 bg-white dark:bg-surface-dark border border-border-default dark:border-border-dark rounded-xl font-bold hover:bg-bg-muted dark:hover:bg-white/5 transition-all"
                                 >
@@ -195,7 +195,7 @@ const Home = () => {
                             <img
                                 src={user?.avatar_url || user?.profile_image || `https://ui-avatars.com/api/?name=${user?.username}`}
                                 className="size-12 rounded-full border-2 border-primary/20 p-0.5 object-cover"
-                                alt=""
+                                alt={`${user?.username || "User"} profile picture`}
                             />
                             <div className="flex-1 min-w-0">
                                 <p className="font-black text-sm dark:text-white truncate">{user?.first_name} {user?.last_name}</p>
@@ -213,7 +213,7 @@ const Home = () => {
                                     <a key={link} href="#" className="hover:underline">{link}</a>
                                 ))}
                             </div>
-                            <p className="text-[11px] text-text-secondary/60 mt-6 uppercase font-black">© 2025 WETALK FROM DARE</p>
+                            <p className="text-[11px] text-text-secondary/60 mt-6 uppercase font-black">© 2025 AURA FROM DARE</p>
                         </div>
                     </aside>
                 </div>

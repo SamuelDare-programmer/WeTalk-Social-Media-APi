@@ -15,7 +15,7 @@ const lato = Lato({
 });
 
 export const metadata = {
-  title: "WeTalk",
+  title: "Aura",
   description: "A modern social media platform",
 };
 

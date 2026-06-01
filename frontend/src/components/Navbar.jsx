@@ -5,6 +5,7 @@ import { useNavigate, useLocation } from '../lib/react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import axios from '../api/axios';
 import { useTheme } from '../context/ThemeContext';
+import { useAuth } from '../context/AuthContext';
 
 const Navbar = (props) => {
     const [user, setUser] = useState(null);
@@ -14,6 +15,7 @@ const Navbar = (props) => {
     const navigate = useNavigate();
     const location = useLocation();
     const { isDarkMode, toggleTheme } = useTheme();
+    const { logout } = useAuth();
 
     useEffect(() => {
         const fetchUser = async () => {
@@ -48,7 +50,7 @@ const Navbar = (props) => {
     ];
 
     const handleLogout = () => {
-        localStorage.removeItem('access_token');
+        logout();
         navigate('/login');
     };
 
@@ -74,7 +76,7 @@ const Navbar = (props) => {
                             exit={{ opacity: 0, x: -10 }}
                             className="text-2xl font-display font-black bg-gradient-to-r from-brand-primary to-brand-mid bg-clip-text text-transparent px-2"
                         >
-                            WETALK
+                            AURA
                         </motion.h1>
                     ) : (
                         <motion.div
@@ -84,7 +86,7 @@ const Navbar = (props) => {
                             exit={{ opacity: 0, rotate: 90 }}
                             className="size-12 bg-brand-primary rounded-2xl flex items-center justify-center shrink-0 shadow-lg"
                         >
-                            <span className="text-bg-base dark:text-text-primary font-display font-black text-2xl">W</span>
+                            <span className="text-bg-base dark:text-text-primary font-display font-black text-2xl">A</span>
                         </motion.div>
                     )}
                 </AnimatePresence>
