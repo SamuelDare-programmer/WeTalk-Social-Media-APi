@@ -125,7 +125,7 @@ const Login = () => {
     setResendSuccess("");
     try {
       await axios.post("/auth/users/update-unverified-email", {
-        username: username,
+        username: unverifiedEmail,
         new_email: newEmail,
         password: password,
       });
@@ -320,28 +320,27 @@ const Login = () => {
         </div>
       )}
 
-      {/* Success Toast */}
+      {/* Success Toast Modal */}
       {resendSuccess && (
-        <div className="fixed top-6 left-1/2 transform -translate-x-1/2 z-[70] animate-in fade-in slide-in-from-top-5 duration-300">
-          <div className="backdrop-blur-xl bg-green-500/90 border border-green-400 shadow-2xl rounded-2xl px-6 py-4 flex items-center gap-4 min-w-[320px]">
-            <div className="flex items-center justify-center w-10 h-10 rounded-full bg-white/20">
-              <CheckCircle className="size-6 text-white" />
+        <div className="fixed inset-0 z-[70] bg-black/80 flex items-center justify-center animate-in fade-in duration-300 p-4">
+          <div className="w-full max-w-sm relative">
+            <div className="bg-bg-surface border border-green-500 shadow-2xl rounded-2xl p-6 flex flex-col items-center gap-4 relative z-10 text-center">
+              <div className="flex items-center justify-center w-16 h-16 rounded-full bg-green-100 dark:bg-green-900/30">
+                <CheckCircle className="size-8 text-green-600 dark:text-green-400" />
+              </div>
+              <div>
+                <h4 className="font-bold text-xl text-text-primary font-display mb-2">
+                  Success
+                </h4>
+                <p className="text-sm text-text-secondary">{resendSuccess}</p>
+              </div>
+              <button
+                onClick={() => setResendSuccess("")}
+                className="w-full mt-4 bg-brand-primary hover:bg-brand-mid text-white font-bold py-2.5 px-4 rounded-lg shadow-md transition-all"
+              >
+                Continue
+              </button>
             </div>
-            <div className="flex-1">
-              <h4 className="font-bold text-sm text-white font-display">
-                Success
-              </h4>
-              <p className="text-xs text-green-50 text-medium mt-0.5">
-                {resendSuccess}
-              </p>
-            </div>
-            <button
-              aria-label="Close resend success message"
-              onClick={() => setResendSuccess("")}
-              className="text-white/60 hover:text-white transition-colors"
-            >
-              <span className="text-xl">×</span>
-            </button>
           </div>
         </div>
       )}
