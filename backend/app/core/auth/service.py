@@ -209,7 +209,7 @@ class UserService:
         return {"message": "Verification email resent successfully."}
 
     async def update_unverified_email(self, payload: UpdateUnverifiedEmailModel):
-        user = await self.get_user(payload.current_email)
+        user = await self.get_user(payload.username)
         if not user:
             raise UserNotFoundException()
 

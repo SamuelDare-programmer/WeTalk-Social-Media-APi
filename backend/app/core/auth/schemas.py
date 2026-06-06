@@ -53,6 +53,6 @@ class ResendVerificationModel(BaseModel):
     email: EmailStr
 
 class UpdateUnverifiedEmailModel(BaseModel):
-    current_email: EmailStr
+    username: str
     new_email: EmailStr
     password: str
