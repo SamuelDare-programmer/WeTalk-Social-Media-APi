@@ -1,22 +1,29 @@
 "use client";
 
-import React, { use, useState, useEffect } from 'react';
-import { Player } from "@remotion/player";
-import { AuraRecapComposition } from "@/remotion/AuraRecap/Composition";
+import React, { useState, useEffect } from 'react';
+import dynamic from 'next/dynamic';
 import { ChevronLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { AuraRecapComposition } from "@/remotion/AuraRecap/Composition";
+
+// Dynamically import Remotion Player to avoid SSR issues
+const RemotionPlayer = dynamic(
+  () => import("@remotion/player").then((mod) => mod.Player),
+  { ssr: false }
+);
 
 export default function RecapPage({ params }) {
   const router = useRouter();
-  // Unwrap params using React.use() as per Next.js App Router guidelines for dynamic routes in Client Components
-  const unwrappedParams = use(params);
+
+  // Next.js 15: unwrapping dynamic params via React.use()
+  const unwrappedParams = React.use(params);
   const username = unwrappedParams.username;
 
   const [mockData, setMockData] = useState(null);
 
   useEffect(() => {
     setMockData({
-      username: username,
+      username: username || "Guest",
       followerCount: Math.floor(Math.random() * 5000) + 100 + "k",
       storiesShared: Math.floor(Math.random() * 200) + 10,
       profilePic: ""
@@ -44,7 +51,7 @@ export default function RecapPage({ params }) {
 
         <div className="w-full max-w-[400px] aspect-[9/16] rounded-[2rem] overflow-hidden shadow-2xl bg-black relative">
           {mockData ? (
-            <Player
+            <RemotionPlayer
               component={AuraRecapComposition}
               inputProps={mockData}
               durationInFrames={300}
