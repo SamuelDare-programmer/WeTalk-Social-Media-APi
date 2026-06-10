@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { ChevronLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { AuraRecapComposition } from "@/remotion/AuraRecap/Composition";
+import { AuraRecapComposition } from "../../../../../src/remotion/AuraRecap/Composition";
 
 // Dynamically import Remotion Player to avoid SSR issues
 const RemotionPlayer = dynamic(
