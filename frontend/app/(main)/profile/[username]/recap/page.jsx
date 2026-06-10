@@ -1,16 +1,9 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
-import dynamic from 'next/dynamic';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Player } from "@remotion/player";
 import { ChevronLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { AuraRecapComposition } from "../../../../../src/remotion/AuraRecap/Composition";
-
-// Dynamically import Remotion Player to avoid SSR issues
-const RemotionPlayer = dynamic(
-  () => import("@remotion/player").then((mod) => mod.Player),
-  { ssr: false }
-);
 
 export default function RecapPage({ params }) {
   const router = useRouter();
@@ -29,6 +22,12 @@ export default function RecapPage({ params }) {
       profilePic: ""
     });
   }, [username]);
+
+  // Use Remotion Player's native lazyComponent prop to avoid SSR issues
+  const lazyComponent = useCallback(
+    () => import("../../../../../src/remotion/AuraRecap/Composition").then((mod) => mod.AuraRecapComposition),
+    []
+  );
 
   return (
     <div className="flex flex-col min-h-[calc(100vh-80px)] md:min-h-screen bg-bg-base relative">
@@ -51,8 +50,8 @@ export default function RecapPage({ params }) {
 
         <div className="w-full max-w-[400px] aspect-[9/16] rounded-[2rem] overflow-hidden shadow-2xl bg-black relative">
           {mockData ? (
-            <RemotionPlayer
-              component={AuraRecapComposition}
+            <Player
+              lazyComponent={lazyComponent}
               inputProps={mockData}
               durationInFrames={300}
               compositionWidth={1080}
