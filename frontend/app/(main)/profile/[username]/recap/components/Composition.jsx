@@ -1,4 +1,4 @@
-import { AbsoluteFill, Sequence, useCurrentFrame, interpolate, spring, useVideoConfig } from "remotion";
+import { AbsoluteFill, Sequence } from "remotion";
 import React from 'react';
 import IntroScene from './IntroScene';
 import StatsScene from './StatsScene';
@@ -11,7 +11,7 @@ const brandTokens = {
   charcoal: "#1A1A1A",
 };
 
-export const AuraRecapComposition = ({ username = "Aura User", followerCount = "1.2k", storiesShared = "42", profilePic = "" }) => {
+export default function AuraRecapComposition({ username = "Aura User", followerCount = "1.2k", storiesShared = "42", profilePic = "" }) {
   return (
     <AbsoluteFill style={{ backgroundColor: brandTokens.cream, fontFamily: "var(--font-lato), sans-serif", overflow: "hidden" }}>
       <Sequence from={0} durationInFrames={100}>
@@ -27,4 +27,4 @@ export const AuraRecapComposition = ({ username = "Aura User", followerCount = "
       </Sequence>
     </AbsoluteFill>
   );
-};
+}

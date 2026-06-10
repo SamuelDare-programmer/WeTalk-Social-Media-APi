@@ -24,9 +24,9 @@ export default function RecapPage({ params }) {
   }, [username]);
 
   // Use Remotion Player's native lazyComponent prop to avoid SSR issues
-  // Using a local relative import now to ensure Webpack/Turbopack resolves it properly
+  // React.lazy requires the imported module to have a default export.
   const lazyComponent = useCallback(
-    () => import("./components/Composition").then((mod) => mod.AuraRecapComposition),
+    () => import("./components/Composition"),
     []
   );
 
