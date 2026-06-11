@@ -1,9 +1,23 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from 'react';
-import { Player } from "@remotion/player";
+import React, { useState, useEffect } from 'react';
 import { ChevronLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
+import dynamic from 'next/dynamic';
+
+// Dynamically import our custom wrapper that contains all Remotion logic.
+// Setting ssr: false ensures Next.js never attempts to parse Remotion's React tree on the server.
+const RemotionWrapper = dynamic(
+  () => import('./components/RemotionWrapper'),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="w-full h-full flex items-center justify-center bg-bg-base">
+        <p className="text-text-secondary">Loading Video Player...</p>
+      </div>
+    )
+  }
+);
 
 export default function RecapPage({ params }) {
   const router = useRouter();
@@ -22,13 +36,6 @@ export default function RecapPage({ params }) {
       profilePic: ""
     });
   }, [username]);
-
-  // Use Remotion Player's native lazyComponent prop to avoid SSR issues
-  // React.lazy requires the imported module to have a default export.
-  const lazyComponent = useCallback(
-    () => import("./components/Composition"),
-    []
-  );
 
   return (
     <div className="flex flex-col min-h-[calc(100vh-80px)] md:min-h-screen bg-bg-base relative">
@@ -51,24 +58,10 @@ export default function RecapPage({ params }) {
 
         <div className="w-full max-w-[400px] aspect-[9/16] rounded-[2rem] overflow-hidden shadow-2xl bg-black relative">
           {mockData ? (
-            <Player
-              lazyComponent={lazyComponent}
-              inputProps={mockData}
-              durationInFrames={300}
-              compositionWidth={1080}
-              compositionHeight={1920}
-              fps={30}
-              style={{
-                width: "100%",
-                height: "100%",
-              }}
-              controls
-              autoPlay
-              loop
-            />
+            <RemotionWrapper mockData={mockData} />
           ) : (
             <div className="w-full h-full flex items-center justify-center bg-bg-base">
-              <p className="text-text-secondary">Loading...</p>
+              <p className="text-text-secondary">Loading Data...</p>
             </div>
           )}
         </div>
