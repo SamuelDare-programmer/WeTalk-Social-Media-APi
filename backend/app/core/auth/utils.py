@@ -1,80 +1,120 @@
-from pwdlib import PasswordHash
-import jwt
-from app.core.config import settings
-import uuid
-from datetime import datetime, timedelta
+import hashlib
 import logging
-from itsdangerous import URLSafeTimedSerializer
+import uuid
+from datetime import datetime, timedelta, timezone
 
-# Initialize Password Hasher
+import jwt
+from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
+from pwdlib import PasswordHash
+
+from app.core.config import settings
+
+logger = logging.getLogger(__name__)
+
+# Initialize Password Hasher (Argon2id recommended default)
 pwd_context = PasswordHash.recommended()
+
+# Used during login when an account does not exist to equalize verification timing
+DUMMY_PASSWORD_HASH: str = pwd_context.hash("aura-constant-time-dummy-password-value")
+
 
 def hash_password(password: str) -> str:
     return pwd_context.hash(password)
 
+
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    return pwd_context.verify(plain_password, hashed_password)
+    try:
+        return pwd_context.verify(plain_password, hashed_password)
+    except Exception:
+        return False
 
-def create_access_token(data: dict, expiry: timedelta | None = None, refresh: bool = False) -> str:
-    # 1. Start with a copy of the input data (e.g., {"sub": "user_id"})
-    payload = data.copy() 
 
-    # 2. Add Expiration
-    if expiry:
-        expire = datetime.utcnow() + expiry
+def create_access_token(
+    data: dict, expiry: timedelta | None = None, refresh: bool = False
+) -> str:
+    payload = data.copy()
+    now = datetime.now(timezone.utc)
+    if expiry is not None:
+        expire = now + expiry
     else:
-        minutes = settings.REFRESH_TOKEN_EXPIRE_MINUTES if refresh else settings.ACCESS_TOKEN_EXPIRE_MINUTES
-        expire = datetime.utcnow() + timedelta(minutes=minutes)
-    
-    payload.update({"exp": expire})
+        minutes = (
+            settings.REFRESH_TOKEN_EXPIRE_MINUTES
+            if refresh
+            else settings.ACCESS_TOKEN_EXPIRE_MINUTES
+        )
+        expire = now + timedelta(minutes=minutes)
 
-    # 3. Add JTI (Unique Identifier for the token)
-    payload.update({"jti": str(uuid.uuid4())})
-    
-    # 4. Add Refresh Flag
-    payload.update({"refresh": refresh})
-
-    # 5. Encode
-    # Ensure 'sub' is a string if it exists in data (Safety check)
+    payload.update(
+        {
+            "exp": expire,
+            "iat": now,
+            "jti": str(uuid.uuid4()),
+            "refresh": refresh,
+        }
+    )
     if "sub" in payload:
         payload["sub"] = str(payload["sub"])
 
-    token = jwt.encode(payload=payload, key=settings.SECRET_KEY, algorithm=settings.ALGORITHM)
+    return jwt.encode(
+        payload=payload,
+        key=settings.SECRET_KEY,
+        algorithm=settings.ALGORITHM,
+    )
 
-    return token
 
 def decode_access_token(token: str) -> dict | None:
     try:
         token_data = jwt.decode(
-            jwt=token, 
-            key=settings.SECRET_KEY, 
-            algorithms=[settings.ALGORITHM]
+            jwt=token,
+            key=settings.SECRET_KEY,
+            algorithms=[settings.ALGORITHM],
+            options={"require": ["exp", "sub", "refresh", "jti"]},
         )
         return token_data
-    except jwt.PyJWTError as e:
-        logging.exception(e)
+    except jwt.PyJWTError as exc:
+        logger.warning("JWT decode failed: %s", type(exc).__name__)
         return None
-    
-def google_sub_to_uuid(google_sub: str) -> uuid.UUID:
-    """Convert Google sub to deterministic UUID using namespace"""
-    # Use a namespace UUID from settings
-    GOOGLE_NAMESPACE = uuid.UUID(settings.google_namespace_uuid)
-    
-    # Generate UUID5 from Google sub
-    return uuid.uuid5(GOOGLE_NAMESPACE, google_sub)
 
-serializer = URLSafeTimedSerializer(secret_key=settings.SECRET_KEY, salt=settings.URL_SAFE_SERIALIZER_SALT)
 
-def create_url_safe_token(data:dict):
-    token = serializer.dumps(data)
+def _get_serializer(purpose: str) -> URLSafeTimedSerializer:
+    return URLSafeTimedSerializer(
+        secret_key=settings.SECRET_KEY,
+        salt=f"{settings.URL_SAFE_SERIALIZER_SALT}:{purpose}",
+    )
 
-    return token
 
-def decode_url_safe_token(token:str):
+def create_url_safe_token(data: dict, purpose: str) -> str:
+    payload = {**data, "purpose": purpose}
+    return _get_serializer(purpose).dumps(payload)
+
+
+def decode_url_safe_token(
+    token: str, expected_purpose: str, max_age: int = 1800
+) -> dict | None:
     try:
-        token_details = serializer.loads(token, max_age=1800)
+        token_details = _get_serializer(expected_purpose).loads(token, max_age=max_age)
+        if not isinstance(token_details, dict):
+            return None
+        if token_details.get("purpose") != expected_purpose:
+            logger.warning("URL-safe token purpose mismatch for expected=%s", expected_purpose)
+            return None
         return token_details
-    except Exception as e:
-        logging.error(f"Token decoding failed: {str(e)}")
+    except (BadSignature, SignatureExpired) as exc:
+        logger.warning(
+            "URL-safe token validation failed (purpose=%s): %s",
+            expected_purpose,
+            type(exc).__name__,
+        )
+        return None
+    except Exception as exc:
+        logger.warning(
+            "Unexpected token decode error (purpose=%s): %s",
+            expected_purpose,
+            type(exc).__name__,
+        )
         return None
 
+
+def hash_token(token: str) -> str:
+    """Return SHA-256 hex digest suitable for UsedToken storage."""
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()

@@ -2,27 +2,25 @@
 import { useEffect } from 'react';
 
 const SEO = ({ title, description }) => {
-  useEffect(() => {
-    if (title) {
-      document.title = `${title} | Aura`;
-    } else {
-      document.title = 'Aura';
-    }
+    useEffect(() => {
+        if (typeof document === 'undefined') return;
 
-    if (description) {
-      let metaDescription = document.querySelector('meta[name="description"]');
-      if (metaDescription) {
-        metaDescription.setAttribute('content', description);
-      } else {
-        metaDescription = document.createElement('meta');
-        metaDescription.name = 'description';
-        metaDescription.content = description;
-        document.head.appendChild(metaDescription);
-      }
-    }
-  }, [title, description]);
+        document.title = title ? `${title} | Aura` : 'Aura';
 
-  return null;
+        if (description) {
+            let metaDescription = document.querySelector('meta[name="description"]');
+            if (metaDescription) {
+                metaDescription.setAttribute('content', description);
+            } else {
+                metaDescription = document.createElement('meta');
+                metaDescription.setAttribute('name', 'description');
+                metaDescription.setAttribute('content', description);
+                document.head.appendChild(metaDescription);
+            }
+        }
+    }, [title, description]);
+
+    return null;
 };
 
 export default SEO;

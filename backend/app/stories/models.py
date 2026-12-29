@@ -1,10 +1,11 @@
-from typing import List, Optional
 from datetime import datetime, timezone
-from beanie import Document, Link
-from pydantic import Field
-from pymongo import IndexModel, ASCENDING
+from typing import Optional
 
 from app.posts.models import Media
+from beanie import Document, Link
+from pydantic import Field
+from pymongo import ASCENDING, IndexModel
+
 
 class Story(Document):
     owner_id: str
@@ -19,10 +20,11 @@ class Story(Document):
     class Settings:
         name = "stories"
         indexes = [
-            # Important: TTL Index to auto-delete expired stories
-            IndexModel([("expires_at", ASCENDING)], expireAfterSeconds=0),
-            IndexModel([("owner_id", ASCENDING), ("created_at", -1)])
+            # Buffer 24h after expires_at so Celery beat deletes Cloudinary assets first; queries filter expires_at > now
+            IndexModel([("expires_at", ASCENDING)], expireAfterSeconds=86400),
+            IndexModel([("owner_id", ASCENDING), ("created_at", -1)]),
         ]
+
 
 class StoryView(Document):
     """
@@ -36,8 +38,8 @@ class StoryView(Document):
     class Settings:
         name = "story_views"
         indexes = [
-            # Compound index to ensure 1 view per user per story
-            IndexModel([("story_id", ASCENDING), ("viewer_id", ASCENDING)]), 
+            # Unique compound index to ensure 1 view per user per story
+            IndexModel([("story_id", ASCENDING), ("viewer_id", ASCENDING)], unique=True),
             # TTL: Auto-clean after 48 hours
-            IndexModel([("viewed_at", ASCENDING)], expireAfterSeconds=172800)
+            IndexModel([("viewed_at", ASCENDING)], expireAfterSeconds=172800),
         ]

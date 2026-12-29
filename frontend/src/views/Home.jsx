@@ -1,77 +1,196 @@
 "use client";
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import { Loader2, RefreshCw } from 'lucide-react';
+import { motion } from 'framer-motion';
 import axios from '../api/axios';
 import PostCard from '../components/PostCard';
+import PostDetailModal from '../components/PostDetailModal';
 import StoryTray from '../components/StoryTray';
 import StoryViewer from '../components/StoryViewer';
 import SuggestedUsers from '../components/SuggestedUsers';
 import TrendingHashtags from '../components/TrendingHashtags';
 import CreateFAB from '../components/CreateFAB';
 import Skeleton from '../components/Skeleton';
+import UserAvatar from '../components/UserAvatar';
 import { useAuth } from '../context/AuthContext';
-import { Link } from '../lib/react-router-dom';
-import { Loader2 } from 'lucide-react';
-import PostDetailModal from '../components/PostDetailModal';
-import { AnimatePresence, motion } from 'framer-motion';
+import Link from 'next/link';
+import { getId } from '../utils/ids';
+import { extractApiError } from '../utils/errors';
+
+const PAGE_LIMIT = 10;
+
+const getGroupId = (group) => String(group?.user_id || getId(group?.user) || '');
+
+const isStoryPlayable = (story) => {
+    if (!story) return false;
+    if (story.status && String(story.status).toLowerCase() === 'processing') return false;
+    const url = story.media_url || story.thumbnail_url || story.media?.view_link || story.media?.url;
+    return Boolean(url && typeof url === 'string' && url.trim().length > 0);
+};
+
+const isPostReady = (post) => {
+    if (!post?.media || post.media.length === 0) return true;
+    return post.media.every((m) => m?.url || m?.view_link);
+};
+
+const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+        opacity: 1,
+        transition: {
+            staggerChildren: 0.03,
+            ease: [0.16, 1, 0.3, 1],
+        },
+    },
+};
+
+const itemVariants = {
+    hidden: { opacity: 0, y: 12 },
+    visible: {
+        opacity: 1,
+        y: 0,
+        transition: {
+            duration: 0.28,
+            ease: [0.16, 1, 0.3, 1],
+        },
+    },
+};
 
 const Home = () => {
-    const [posts, setPosts] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [offset, setOffset] = useState(0);
-    const [hasMore, setHasMore] = useState(true);
     const [activeStoryGroups, setActiveStoryGroups] = useState(null);
     const [initialStoryIndex, setInitialStoryIndex] = useState(0);
+    const [viewedStoryIds, setViewedStoryIds] = useState(() => new Set());
+    const [deletedStoryIds, setDeletedStoryIds] = useState(() => new Set());
+    const [storyRefreshKey, setStoryRefreshKey] = useState(0);
     const [selectedPost, setSelectedPost] = useState(null);
+
     const { user } = useAuth();
+    const queryClient = useQueryClient();
 
-    const fetchPosts = useCallback(async (isInitial = false) => {
-        try {
-            const currentOffset = isInitial ? 0 : offset;
-            const res = await axios.get(`/posts/?limit=10&offset=${currentOffset}`);
-            const fetchedPosts = res.data;
+    const {
+        data,
+        isLoading,
+        isError,
+        error,
+        refetch,
+        fetchNextPage,
+        hasNextPage,
+        isFetchingNextPage,
+        isFetchNextPageError,
+    } = useInfiniteQuery({
+        queryKey: ['feed', 'home'],
+        initialPageParam: 0,
+        queryFn: async ({ pageParam }) => {
+            const res = await axios.get(`/posts/?limit=${PAGE_LIMIT}&offset=${pageParam}`);
+            return Array.isArray(res.data) ? res.data : [];
+        },
+        getNextPageParam: (lastPage, allPages) => {
+            if (!Array.isArray(lastPage) || lastPage.length < PAGE_LIMIT) {
+                return undefined;
+            }
+            return allPages.reduce((sum, page) => sum + (Array.isArray(page) ? page.length : 0), 0);
+        },
+    });
 
-            // Filter out posts that have media but no view_link/url (still processing)
-            const validPosts = fetchedPosts.filter(post => {
-                if (!post.media || post.media.length === 0) return true;
-                return post.media.every(m => m.url || m.view_link);
+    const posts = useMemo(() => {
+        const seen = new Set();
+        const result = [];
+        for (const page of data?.pages || []) {
+            for (const post of page) {
+                const pid = getId(post);
+                if (!pid || seen.has(pid) || !isPostReady(post)) continue;
+                seen.add(pid);
+                result.push(post);
+            }
+        }
+        return result;
+    }, [data]);
+
+    const updatePostInCache = useCallback(
+        (postId, updater) => {
+            queryClient.setQueryData(['feed', 'home'], (old) => {
+                if (!old?.pages) return old;
+                return {
+                    ...old,
+                    pages: old.pages.map((page) =>
+                        page.map((p) => (getId(p) === postId ? updater(p) : p))
+                    ),
+                };
             });
+            setSelectedPost((prev) => (prev && getId(prev) === postId ? updater(prev) : prev));
+        },
+        [queryClient]
+    );
 
-            if (isInitial) {
-                setPosts(validPosts);
-            } else {
-                setPosts(prev => {
-                    const existingIds = new Set(prev.map(p => p.id));
-                    const uniqueNewPosts = validPosts.filter(p => !existingIds.has(p.id));
-                    return [...prev, ...uniqueNewPosts];
+    const handleLikeSync = useCallback(
+        (postId, nextLiked) => {
+            updatePostInCache(postId, (p) => {
+                const delta = Boolean(p.is_liked) === nextLiked ? 0 : nextLiked ? 1 : -1;
+                return {
+                    ...p,
+                    is_liked: nextLiked,
+                    likes_count: Math.max(0, (p.likes_count || 0) + delta),
+                };
+            });
+        },
+        [updatePostInCache]
+    );
+
+    const handleBookmarkSync = useCallback(
+        (postId, nextBookmarked) => {
+            updatePostInCache(postId, (p) => ({
+                ...p,
+                is_bookmarked: nextBookmarked,
+            }));
+        },
+        [updatePostInCache]
+    );
+
+    const handleShareSync = useCallback(
+        (postId, newPost) => {
+            updatePostInCache(postId, (p) => ({
+                ...p,
+                share_count: (p.share_count || 0) + 1,
+            }));
+            if (newPost && getId(newPost)) {
+                queryClient.setQueryData(['feed', 'home'], (old) => {
+                    if (!old?.pages?.length) return old;
+                    return {
+                        ...old,
+                        pages: [[newPost, ...old.pages[0]], ...old.pages.slice(1)],
+                    };
                 });
             }
+        },
+        [queryClient, updatePostInCache]
+    );
 
-            setHasMore(fetchedPosts.length === 10);
-            setOffset(currentOffset + fetchedPosts.length);
-        } catch (err) {
-            console.error('Failed to fetch posts', err);
-        } finally {
-            setLoading(false);
-        }
-    }, [offset]);
+    const handleDeleteSync = useCallback(
+        (postId) => {
+            queryClient.setQueryData(['feed', 'home'], (old) => {
+                if (!old?.pages) return old;
+                return {
+                    ...old,
+                    pages: old.pages.map((page) => page.filter((p) => getId(p) !== postId)),
+                };
+            });
+            setSelectedPost((prev) => (prev && getId(prev) === postId ? null : prev));
+        },
+        [queryClient]
+    );
 
-    useEffect(() => {
-        fetchPosts(true);
-    }, [fetchPosts]);
+    const handleStoryClick = (groups, index) => {
+        const sanitizedGroups = (groups || [])
+            .map((group) => ({
+                ...group,
+                stories: (group.stories || []).filter(isStoryPlayable),
+            }))
+            .filter((group) => group.stories.length > 0);
 
-    const handleStoryClick = async (groups, index) => {
-        // Filter out stories that don't have a valid media URL yet (e.g., processing videos)
-        const sanitizedGroups = groups.map(group => ({
-            ...group,
-            stories: group.stories.filter(story =>
-                (story.media && (story.media.view_link || story.media.url)) || story.media_url
-            )
-        })).filter(group => group.stories.length > 0);
-
-        const clickedGroup = groups[index];
-        const newIndex = sanitizedGroups.findIndex(g =>
-            (g.user?.id || g.user?._id) === (clickedGroup?.user?.id || clickedGroup?.user?._id)
-        );
+        const clickedGroup = groups?.[index];
+        const clickedId = getGroupId(clickedGroup);
+        const newIndex = sanitizedGroups.findIndex((g) => getGroupId(g) === clickedId);
 
         if (newIndex !== -1) {
             setActiveStoryGroups(sanitizedGroups);
@@ -79,144 +198,228 @@ const Home = () => {
         }
     };
 
-    if (loading && posts.length === 0) {
-        return (
-            <div className="max-w-[1100px] mx-auto px-4 py-8 flex gap-8">
-                <div className="flex-1 max-w-[650px] space-y-12">
-                    <div className="h-10 w-48 bg-rose-200/20 rounded-full mb-8" />
-                    {[1, 2, 3].map(i => (
-                        <div key={i} className="space-y-4">
-                            <div className="flex items-center gap-4">
-                                <Skeleton variant="circle" className="size-12" />
-                                <div className="space-y-2">
-                                    <Skeleton variant="text" className="w-32" />
-                                    <Skeleton variant="text" className="w-24" />
-                                </div>
-                            </div>
-                            <Skeleton variant="rect" className="h-[400px] w-full" />
-                        </div>
-                    ))}
-                </div>
-            </div>
-        );
-    }
+    const handleStoryViewed = useCallback((storyId) => {
+        setViewedStoryIds((prev) => {
+            if (prev.has(storyId)) return prev;
+            const next = new Set(prev);
+            next.add(storyId);
+            return next;
+        });
+    }, []);
 
-    const containerVariants = {
-        hidden: { opacity: 0 },
-        visible: {
-            opacity: 1,
-            transition: {
-                staggerChildren: 0.15,
-                delayChildren: 0.2,
-                ease: [0.16, 1, 0.3, 1]
-            }
-        }
-    };
+    const handleStoryDeleted = useCallback((storyId) => {
+        setDeletedStoryIds((prev) => {
+            const next = new Set(prev);
+            next.add(storyId);
+            return next;
+        });
+        setStoryRefreshKey((k) => k + 1);
+    }, []);
 
-    const itemVariants = {
-        hidden: { opacity: 0, y: 30 },
-        visible: {
-            opacity: 1,
-            y: 0,
-            transition: {
-                duration: 0.8,
-                ease: [0.16, 1, 0.3, 1]
-            }
-        }
-    };
+    const userDisplayName =
+        `${user?.first_name || ''} ${user?.last_name || ''}`.trim() || user?.username || 'You';
 
     return (
         <>
-            <div className="animate-in fade-in slide-in-from-bottom-4 duration-700">
-                <div className="max-w-[1100px] mx-auto px-4 py-8 flex gap-8">
-                    <div className="flex-1 max-w-[650px] space-y-12">
-                        {/* Feed Toggle */}
-                        <div className="flex bg-bg-muted p-1.5 rounded-2xl mb-8 border border-border-default">
-                            <button aria-label="For You Feed"
-                                className="flex-1 py-2 text-sm font-bold bg-bg-surface shadow-xl rounded-xl transition-all text-brand-primary font-display tracking-tight"
+            <div className="max-w-[1100px] mx-auto px-4 py-6 sm:py-8 flex gap-8">
+                <div className="flex-1 min-w-0 max-w-[650px] mx-auto lg:mx-0 space-y-6 sm:space-y-8">
+                    {/* Feed Toggle */}
+                    <nav
+                        aria-label="Feed view"
+                        className="flex bg-bg-muted p-1.5 rounded-2xl border border-border-default"
+                    >
+                        <span
+                            aria-current="page"
+                            className="flex-1 min-h-[44px] inline-flex items-center justify-center py-2 text-sm font-bold bg-bg-surface shadow-sm rounded-xl text-brand-primary font-display tracking-tight"
+                        >
+                            Latest
+                        </span>
+                        <Link
+                            href="/timeline"
+                            className="flex-1 min-h-[44px] inline-flex items-center justify-center py-2 text-sm font-bold text-text-secondary hover:text-brand-primary rounded-xl transition-colors font-display tracking-tight"
+                        >
+                            Following
+                        </Link>
+                    </nav>
+
+                    <StoryTray
+                        onStoryClick={handleStoryClick}
+                        refreshKey={storyRefreshKey}
+                        viewedStoryIds={viewedStoryIds}
+                        deletedStoryIds={deletedStoryIds}
+                    />
+
+                    {isLoading ? (
+                        <div className="space-y-6" aria-label="Loading posts">
+                            {[1, 2, 3].map((i) => (
+                                <div
+                                    key={i}
+                                    className="rounded-3xl border border-border-default bg-bg-surface p-5 space-y-4 max-w-xl mx-auto"
+                                >
+                                    <div className="flex items-center gap-3">
+                                        <Skeleton variant="circle" className="size-11 shrink-0" />
+                                        <div className="space-y-2 flex-1">
+                                            <Skeleton variant="text" className="h-4 w-32" />
+                                            <Skeleton variant="text" className="h-3 w-24" />
+                                        </div>
+                                    </div>
+                                    <Skeleton variant="text" className="h-4 w-3/4" />
+                                    <Skeleton variant="rect" className="h-[340px] w-full rounded-2xl" />
+                                </div>
+                            ))}
+                        </div>
+                    ) : isError && posts.length === 0 ? (
+                        <div
+                            role="alert"
+                            className="rounded-3xl border border-border-default bg-bg-surface p-8 text-center space-y-4 max-w-xl mx-auto"
+                        >
+                            <h2 className="font-display text-xl font-bold text-text-primary">
+                                Could not load your feed
+                            </h2>
+                            <p className="text-sm text-text-secondary">
+                                {extractApiError(error, 'Please check your connection and try again.')}
+                            </p>
+                            <button
+                                type="button"
+                                onClick={() => refetch()}
+                                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-brand-primary px-5 text-sm font-bold text-on-brand hover:bg-primary-hover transition-colors"
                             >
-                                For You
+                                <RefreshCw className="size-4" aria-hidden="true" />
+                                Retry
                             </button>
-                            <Link
-                                to="/timeline"
-                                className="flex-1 py-2 text-sm font-bold text-text-tertiary hover:text-brand-mid transition-all text-center font-display tracking-tight"
+                        </div>
+                    ) : posts.length === 0 ? (
+                        <div className="rounded-3xl border border-border-default bg-bg-surface p-12 text-center space-y-4 max-w-xl mx-auto">
+                            <h2 className="font-display text-xl font-bold text-text-primary">
+                                No posts yet
+                            </h2>
+                            <p className="text-sm text-text-secondary">
+                                Explore trending creators or share your first post with the community.
+                            </p>
+                            <div className="flex flex-wrap justify-center gap-3 pt-2">
+                                <Link
+                                    href="/explore"
+                                    className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-border-default px-5 text-sm font-bold text-text-primary hover:bg-bg-muted transition-colors"
+                                >
+                                    Explore
+                                </Link>
+                                <Link
+                                    href="/create/post"
+                                    className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-brand-primary px-5 text-sm font-bold text-on-brand hover:bg-primary-hover transition-colors"
+                                >
+                                    Create Post
+                                </Link>
+                            </div>
+                        </div>
+                    ) : (
+                        <>
+                            <motion.div
+                                variants={containerVariants}
+                                initial="hidden"
+                                animate="visible"
+                                className="flex flex-col"
                             >
-                                Following
+                                {posts.map((post) => (
+                                    <motion.div key={getId(post)} variants={itemVariants}>
+                                        <PostCard
+                                            post={post}
+                                            onLike={handleLikeSync}
+                                            onBookmark={handleBookmarkSync}
+                                            onShare={handleShareSync}
+                                            onDelete={handleDeleteSync}
+                                            onComment={() => setSelectedPost(post)}
+                                            onMediaClick={setSelectedPost}
+                                        />
+                                    </motion.div>
+                                ))}
+                            </motion.div>
+
+                            {isFetchNextPageError && (
+                                <div role="alert" className="text-center space-y-2 py-2">
+                                    <p className="text-xs text-text-secondary">
+                                        {extractApiError(error, 'Failed to load more posts.')}
+                                    </p>
+                                </div>
+                            )}
+
+                            {hasNextPage && (
+                                <div className="py-4 flex justify-center">
+                                    <button
+                                        type="button"
+                                        aria-label="Load more posts"
+                                        onClick={() => fetchNextPage()}
+                                        disabled={isFetchingNextPage}
+                                        className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-border-default bg-bg-surface px-6 py-2.5 text-sm font-bold text-text-primary hover:bg-bg-muted transition-colors disabled:opacity-60"
+                                    >
+                                        {isFetchingNextPage ? (
+                                            <>
+                                                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                                                Loading…
+                                            </>
+                                        ) : isFetchNextPageError ? (
+                                            'Retry loading more'
+                                        ) : (
+                                            'Load More'
+                                        )}
+                                    </button>
+                                </div>
+                            )}
+                        </>
+                    )}
+                </div>
+
+                {/* Desktop Sidebar */}
+                <aside className="hidden lg:block w-[320px] shrink-0 space-y-8 sticky top-20 h-fit">
+                    {isLoading ? (
+                        <div className="space-y-8">
+                            <div className="flex items-center gap-3 px-2">
+                                <Skeleton variant="circle" className="size-12 shrink-0" />
+                                <div className="flex-1 space-y-2">
+                                    <Skeleton variant="text" className="h-4 w-28" />
+                                    <Skeleton variant="text" className="h-3 w-20" />
+                                </div>
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="flex items-center gap-3 px-2">
+                            <Link href="/profile" className="shrink-0">
+                                <UserAvatar
+                                    src={user?.avatar_url || user?.profile_image}
+                                    name={userDisplayName}
+                                    alt={`${userDisplayName} profile picture`}
+                                    size={48}
+                                />
+                            </Link>
+                            <div className="flex-1 min-w-0">
+                                <p className="font-bold text-sm text-text-primary truncate">{userDisplayName}</p>
+                                {user?.username && (
+                                    <p className="text-xs text-text-secondary truncate">@{user.username}</p>
+                                )}
+                            </div>
+                            <Link
+                                href="/profile"
+                                className="inline-flex min-h-[44px] items-center px-2 text-xs font-bold text-brand-primary hover:underline"
+                            >
+                                Profile
                             </Link>
                         </div>
+                    )}
 
-                        <motion.div
-                            initial={{ opacity: 0, scale: 0.95 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-                        >
-                            <StoryTray onStoryClick={handleStoryClick} />
-                        </motion.div>
+                    <SuggestedUsers />
+                    <TrendingHashtags />
 
-                        <motion.div
-                            variants={containerVariants}
-                            initial="hidden"
-                            animate="visible"
-                            className="flex flex-col gap-12"
-                        >
-                            {posts.map((post, index) => (
-                                <motion.div key={post.id || post._id || `post-${index}`} variants={itemVariants}>
-                                    <PostCard
-                                        post={post}
-                                        onComment={() => setSelectedPost(post)}
-                                        onMediaClick={setSelectedPost}
-                                    />
-                                </motion.div>
-                            ))}
-                        </motion.div>
-
-                        {hasMore && (
-                            <div className="py-10 flex justify-center">
-                                <button aria-label="For You Feed"
-                                    onClick={() => fetchPosts()}
-                                    className="px-6 py-2 bg-white dark:bg-surface-dark border border-border-default dark:border-border-dark rounded-xl font-bold hover:bg-bg-muted dark:hover:bg-white/5 transition-all"
-                                >
-                                    Load More
-                                </button>
-                            </div>
-                        )}
-
-                        {posts.length === 0 && !loading && (
-                            <div className="text-center py-20 text-text-secondary">
-                                No posts yet. Follow people to see their posts!
-                            </div>
-                        )}
-                    </div>
-
-                    {/* Sidebar */}
-                    <aside className="hidden lg:block w-[320px] space-y-10 sticky top-24 h-fit">
-                        {/* User Info */}
-                        <div className="flex items-center gap-3 px-2">
-                            <img
-                                src={user?.avatar_url || user?.profile_image || `https://ui-avatars.com/api/?name=${user?.username}`}
-                                className="size-12 rounded-full border-2 border-primary/20 p-0.5 object-cover"
-                                alt={`${user?.username || "User"} profile picture`}
-                            />
-                            <div className="flex-1 min-w-0">
-                                <p className="font-black text-sm dark:text-white truncate">{user?.first_name} {user?.last_name}</p>
-                                <p className="text-xs text-text-secondary truncate">@{user?.username}</p>
-                            </div>
-                            <Link to="/profile" className="text-xs font-bold text-primary hover:text-indigo-400">Profile</Link>
-                        </div>
-
-                        <SuggestedUsers />
-                        <TrendingHashtags />
-
-                        <div className="px-2 pt-4 border-t border-slate-100 dark:border-white/5">
-                            <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-text-secondary/60">
-                                {['About', 'Help', 'Press', 'API', 'Privacy', 'Terms'].map(link => (
-                                    <a key={link} href="#" className="hover:underline">{link}</a>
-                                ))}
-                            </div>
-                            <p className="text-[11px] text-text-secondary/60 mt-6 uppercase font-black">© 2025 AURA FROM DARE</p>
-                        </div>
-                    </aside>
-                </div>
+                    <footer className="px-2 pt-4 border-t border-border-default space-y-3">
+                        <nav aria-label="Legal" className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-text-secondary">
+                            <Link href="/privacy" className="inline-flex min-h-[44px] items-center hover:underline">
+                                Privacy
+                            </Link>
+                            <Link href="/terms" className="inline-flex min-h-[44px] items-center hover:underline">
+                                Terms
+                            </Link>
+                        </nav>
+                        <p className="text-xs text-text-tertiary font-semibold">© 2026 Aura</p>
+                    </footer>
+                </aside>
             </div>
 
             <CreateFAB />
@@ -226,17 +429,21 @@ const Home = () => {
                     storyGroups={activeStoryGroups}
                     initialGroupIndex={initialStoryIndex}
                     onClose={() => setActiveStoryGroups(null)}
+                    onStoryViewed={handleStoryViewed}
+                    onStoryDeleted={handleStoryDeleted}
                 />
             )}
 
-            <AnimatePresence>
-                {selectedPost && (
-                    <PostDetailModal
-                        post={selectedPost}
-                        onClose={() => setSelectedPost(null)}
-                    />
-                )}
-            </AnimatePresence>
+            {selectedPost && (
+                <PostDetailModal
+                    post={selectedPost}
+                    onClose={() => setSelectedPost(null)}
+                    onLike={handleLikeSync}
+                    onBookmark={handleBookmarkSync}
+                    onShare={handleShareSync}
+                    onDelete={handleDeleteSync}
+                />
+            )}
         </>
     );
 };

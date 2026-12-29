@@ -1,11 +1,28 @@
 "use client";
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import axios from '../api/axios';
 import { useAuth } from '../context/AuthContext';
-import { Loader2, UserPlus, UserCheck, UserX, Shield, Search } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { useNavigate, useLocation } from '../lib/react-router-dom';
+import {
+    AlertCircle,
+    Loader2,
+    Search,
+    Shield,
+    ShieldOff,
+    UserCheck,
+    UserMinus,
+    UserPlus,
+    UserX,
+} from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import CreateFAB from '../components/CreateFAB';
+import UserAvatar from '../components/UserAvatar';
+import Dialog from '../components/ui/Dialog';
+import SEO from '../components/SEO';
+import { useToast } from '../components/ui/ToastProvider';
+import { getId } from '../utils/ids';
+import { extractApiError } from '../utils/errors';
 
 const RELATIONSHIP_TABS = [
     { id: 'followers', label: 'Followers', icon: UserCheck },
@@ -14,203 +31,427 @@ const RELATIONSHIP_TABS = [
     { id: 'blocked', label: 'Blocked', icon: Shield },
 ];
 
+const VALID_TAB_IDS = new Set(RELATIONSHIP_TABS.map((t) => t.id));
+
+function normalizeRow(item) {
+    const u = item?.follower || item?.target || item || {};
+    const id = getId(u) || (item?.user_id ? String(item.user_id) : '');
+    const username = u.username || '';
+    const fullName =
+        u.full_name || [u.first_name, u.last_name].filter(Boolean).join(' ') || '';
+    const avatarUrl = u.avatar_url || null;
+    const isFollowingViewer = Boolean(
+        item?.is_following_viewer ?? u?.is_following_viewer
+    );
+    return { id, username, fullName, avatarUrl, isFollowingViewer };
+}
+
 const Relationships = () => {
     const { user } = useAuth();
-    const navigate = useNavigate();
+    const router = useRouter();
+    const searchParams = useSearchParams();
+    const toast = useToast();
+
+    const currentUserId = getId(user);
+
+    const getTabFromParams = useCallback((params) => {
+        const raw = params?.get('tab') || 'followers';
+        return VALID_TAB_IDS.has(raw) ? raw : 'followers';
+    }, []);
+
+    const [activeTab, setActiveTab] = useState(() => getTabFromParams(searchParams));
     const [data, setData] = useState([]);
+    const [nextCursor, setNextCursor] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [loadingMore, setLoadingMore] = useState(false);
+    const [error, setError] = useState('');
     const [searchQuery, setSearchQuery] = useState('');
-    const location = useLocation();
+    const [busyIds, setBusyIds] = useState(() => new Set());
+    const [followerDialogTarget, setFollowerDialogTarget] = useState(null);
+    const [dialogBusyAction, setDialogBusyAction] = useState('');
 
-    // Initialize activeTab from query string or default to 'followers'
-    const [activeTab, setActiveTab] = useState(() => {
-        const params = new URLSearchParams(location.search);
-        return params.get('tab') || 'followers';
-    });
-
+    // Keep activeTab synced when URL query string changes externally
     useEffect(() => {
-        const fetchData = async () => {
-            setLoading(true);
-            try {
-                let endpoint = '';
-                switch (activeTab) {
-                    case 'followers':
-                        endpoint = `/users/${user.id || user._id}/followers`;
-                        break;
-                    case 'following':
-                        endpoint = `/users/${user.id || user._id}/following`;
-                        break;
-                    case 'requests':
-                        endpoint = `/users/requests/pending`;
-                        break;
-                    case 'blocked':
-                        // Need to verify if this endpoint exists, for now simulating or placeholder
-                        // Assuming a standard endpoint or we might need to create it
-                        endpoint = null; // To be implemented or confirmed
-                        break;
-                    default:
-                        return;
-                }
+        const urlTab = getTabFromParams(searchParams);
+        setActiveTab((prev) => (prev !== urlTab ? urlTab : prev));
+    }, [searchParams, getTabFromParams]);
 
-                if (endpoint) {
-                    const res = await axios.get(endpoint);
-                    // Handle Pydantic response format { items: [], next_cursor: ... }
-                    const items = Array.isArray(res.data) ? res.data : (res.data.items || []);
-                    setData(items);
+    const handleTabChange = (tabId) => {
+        setActiveTab(tabId);
+        router.replace(`/relationships?tab=${tabId}`);
+    };
+
+    const getEndpoint = useCallback(
+        (tab) => {
+            switch (tab) {
+                case 'followers':
+                    return currentUserId ? `/users/${currentUserId}/followers` : null;
+                case 'following':
+                    return currentUserId ? `/users/${currentUserId}/following` : null;
+                case 'requests':
+                    return '/users/requests/pending';
+                case 'blocked':
+                    return '/users/blocked';
+                default:
+                    return null;
+            }
+        },
+        [currentUserId]
+    );
+
+    const fetchList = useCallback(
+        async (cursor = null) => {
+            const endpoint = getEndpoint(activeTab);
+            if (!endpoint) {
+                setLoading(false);
+                return;
+            }
+            if (cursor) {
+                setLoadingMore(true);
+            } else {
+                setLoading(true);
+                setError('');
+            }
+
+            try {
+                const res = await axios.get(endpoint, {
+                    params: cursor ? { cursor, limit: 20 } : { limit: 20 },
+                });
+                const items = Array.isArray(res.data)
+                    ? res.data
+                    : res.data?.items || [];
+                const cursorVal = Array.isArray(res.data)
+                    ? null
+                    : res.data?.next_cursor || null;
+
+                if (cursor) {
+                    setData((prev) => [...prev, ...items]);
                 } else {
-                    setData([]);
+                    setData(items);
                 }
+                setNextCursor(cursorVal);
             } catch (err) {
-                console.error(`Failed to fetch ${activeTab}`, err);
-                setData([]);
+                const msg = extractApiError(err, `Failed to load ${activeTab}.`);
+                setError(msg);
+                if (!cursor) setData([]);
             } finally {
                 setLoading(false);
+                setLoadingMore(false);
             }
-        };
+        },
+        [activeTab, getEndpoint]
+    );
 
-        fetchData();
-    }, [activeTab, user]);
+    useEffect(() => {
+        fetchList(null);
+    }, [fetchList]);
 
-    const handleAction = async (targetId, action) => {
+    const setRowBusy = (targetId, busy) => {
+        setBusyIds((prev) => {
+            const next = new Set(prev);
+            if (busy) next.add(targetId);
+            else next.delete(targetId);
+            return next;
+        });
+    };
+
+    const removeRowLocally = (targetId) => {
+        setData((prev) => prev.filter((item) => normalizeRow(item).id !== targetId));
+    };
+
+    const handleRequestAction = async (row, action) => {
+        setRowBusy(row.id, true);
         try {
-            if (activeTab === 'requests') {
-                await axios.post(`/users/requests/${targetId}/action`, { action }); // accept / decline
-            } else if (activeTab === 'following') {
-                await axios.delete(`/users/${targetId}/follow`); // Verify unmount logic
-            } else if (activeTab === 'followers') {
-                // Remove follower - typically block/unblock or specific endpoint
-                // For now, let's assume blocking removing from followers list is desired or just strictly blocking
-                await axios.post(`/users/${targetId}/block`);
-            }
-
-            // Optimistic update
-            setData(prev => prev.filter(item => (item.id || item._id) !== targetId && (item.user_id !== targetId)));
+            await axios.post(`/users/requests/${row.id}/action`, { action });
+            removeRowLocally(row.id);
+            toast.success(
+                action === 'accept'
+                    ? `Accepted @${row.username}'s follow request.`
+                    : `Declined @${row.username}'s follow request.`
+            );
         } catch (err) {
-            console.error('Action failed', err);
-            alert('Action failed. Please try again.');
+            toast.error(extractApiError(err, 'Failed to respond to request.'));
+        } finally {
+            setRowBusy(row.id, false);
         }
     };
 
-    const filteredData = React.useMemo(() => {
+    const handleUnfollow = async (row) => {
+        setRowBusy(row.id, true);
+        try {
+            await axios.delete(`/users/${row.id}/follow`);
+            removeRowLocally(row.id);
+            toast.info(`Unfollowed @${row.username}.`);
+        } catch (err) {
+            toast.error(extractApiError(err, 'Failed to unfollow user.'));
+        } finally {
+            setRowBusy(row.id, false);
+        }
+    };
+
+    const handleUnblock = async (row) => {
+        setRowBusy(row.id, true);
+        try {
+            await axios.delete(`/users/${row.id}/block`);
+            removeRowLocally(row.id);
+            toast.success(`Unblocked @${row.username}.`);
+        } catch (err) {
+            toast.error(extractApiError(err, 'Failed to unblock user.'));
+        } finally {
+            setRowBusy(row.id, false);
+        }
+    };
+
+    const handleRemoveFollower = async () => {
+        if (!followerDialogTarget) return;
+        const target = followerDialogTarget;
+        setDialogBusyAction('remove');
+        setRowBusy(target.id, true);
+        try {
+            await axios.delete(`/users/followers/${target.id}`);
+            removeRowLocally(target.id);
+            setFollowerDialogTarget(null);
+            toast.info(`Removed @${target.username} from your followers.`);
+        } catch (err) {
+            toast.error(extractApiError(err, 'Failed to remove follower.'));
+        } finally {
+            setDialogBusyAction('');
+            setRowBusy(target.id, false);
+        }
+    };
+
+    const handleBlockFollower = async () => {
+        if (!followerDialogTarget) return;
+        const target = followerDialogTarget;
+        setDialogBusyAction('block');
+        setRowBusy(target.id, true);
+        try {
+            await axios.post(`/users/${target.id}/block`);
+            removeRowLocally(target.id);
+            setFollowerDialogTarget(null);
+            toast.success(`Blocked @${target.username}.`);
+        } catch (err) {
+            toast.error(extractApiError(err, 'Failed to block user.'));
+        } finally {
+            setDialogBusyAction('');
+            setRowBusy(target.id, false);
+        }
+    };
+
+    const filteredRows = useMemo(() => {
         const seen = new Set();
-        return (Array.isArray(data) ? data : []).filter(item => {
-            const u = item.follower || item.target || item;
-            const id = u.id || u._id;
-
-            // Deduplicate based on user ID
-            if (!id || seen.has(id)) return false;
-            seen.add(id);
-
-            const username = u.username || '';
-            return username.toLowerCase().includes(searchQuery.toLowerCase());
-        });
+        const query = searchQuery.trim().toLowerCase();
+        const rows = [];
+        for (const item of Array.isArray(data) ? data : []) {
+            const row = normalizeRow(item);
+            if (!row.id || seen.has(row.id)) continue;
+            seen.add(row.id);
+            if (
+                query &&
+                !row.username.toLowerCase().includes(query) &&
+                !row.fullName.toLowerCase().includes(query)
+            ) {
+                continue;
+            }
+            rows.push(row);
+        }
+        return rows;
     }, [data, searchQuery]);
 
     return (
-        <div className="max-w-4xl mx-auto px-4 py-8">
-            <h1 className="text-2xl font-display font-bold mb-6 text-text-primary">Connections</h1>
+        <div className="max-w-4xl mx-auto">
+            <SEO title="Connections" description="Manage your followers, following, follow requests, and blocked users." />
+
+            <h1 className="text-2xl sm:text-3xl font-display font-bold mb-6 text-text-primary">
+                Connections
+            </h1>
 
             {/* Tabs */}
-            <div className="flex gap-2 overflow-x-auto pb-4 mb-6 scrollbar-hide">
-                {RELATIONSHIP_TABS.map(tab => (
-                    <button
-                        key={tab.id}
-                        onClick={() => setActiveTab(tab.id)}
-                        className={`flex items-center gap-2 px-6 py-3 rounded-xl font-bold transition-all whitespace-nowrap ${activeTab === tab.id
-                            ? 'bg-brand-primary text-white shadow-lg shadow-brand-primary/25'
-                            : 'bg-bg-surface border border-brand-primary/10 text-text-secondary hover:bg-bg-muted'
+            <div
+                role="tablist"
+                aria-label="Connection categories"
+                className="flex gap-2 overflow-x-auto pb-3 mb-5 hide-scrollbar"
+            >
+                {RELATIONSHIP_TABS.map((tab) => {
+                    const active = activeTab === tab.id;
+                    return (
+                        <button
+                            key={tab.id}
+                            type="button"
+                            role="tab"
+                            aria-selected={active}
+                            onClick={() => handleTabChange(tab.id)}
+                            className={`inline-flex min-h-[44px] items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm transition-colors whitespace-nowrap ${
+                                active
+                                    ? 'bg-brand-primary text-on-brand shadow-md'
+                                    : 'bg-bg-surface border border-border-default text-text-secondary hover:bg-bg-muted hover:text-text-primary'
                             }`}
-                    >
-                        <tab.icon className="size-4" />
-                        {tab.label}
-                    </button>
-                ))}
+                        >
+                            <tab.icon className="size-4" aria-hidden="true" />
+                            <span>{tab.label}</span>
+                        </button>
+                    );
+                })}
             </div>
 
             {/* Search */}
-            <div className="relative mb-8">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 size-5 text-text-tertiary" />
+            <div className="relative mb-6">
+                <Search
+                    className="absolute left-4 top-1/2 -translate-y-1/2 size-5 text-text-tertiary pointer-events-none"
+                    aria-hidden="true"
+                />
                 <input
-                    type="text"
+                    type="search"
+                    aria-label={`Search ${activeTab}`}
                     placeholder={`Search ${activeTab}...`}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full pl-12 pr-4 py-4 rounded-2xl bg-bg-surface border border-brand-primary/10 focus:outline-none focus:border-brand-primary transition-colors text-text-primary font-medium placeholder:text-text-tertiary"
+                    className="w-full min-h-[48px] pl-12 pr-4 py-3 rounded-2xl bg-bg-surface border border-border-ui focus:outline-none focus:ring-2 focus:ring-brand-primary focus:border-brand-primary transition-colors text-text-primary placeholder:text-text-tertiary text-sm"
                 />
             </div>
+
+            {/* Error State */}
+            {error && !loading && (
+                <div
+                    role="alert"
+                    className="mb-6 p-5 rounded-2xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 flex flex-wrap items-center justify-between gap-3 text-red-900 dark:text-red-200 text-sm"
+                >
+                    <span className="flex items-center gap-2.5">
+                        <AlertCircle className="size-5 shrink-0" aria-hidden="true" />
+                        {error}
+                    </span>
+                    <button
+                        type="button"
+                        onClick={() => fetchList(null)}
+                        className="min-h-[40px] px-4 py-1.5 rounded-xl bg-red-800 hover:bg-red-900 text-white font-semibold text-xs"
+                    >
+                        Retry
+                    </button>
+                </div>
+            )}
 
             {/* Content */}
             {loading ? (
                 <div className="flex justify-center py-20">
-                    <Loader2 className="size-8 text-brand-primary animate-spin" />
+                    <Loader2 className="size-8 text-brand-primary animate-spin" aria-label={`Loading ${activeTab}`} />
                 </div>
-            ) : filteredData.length === 0 ? (
-                <div className="text-center py-20 text-text-secondary bg-bg-muted rounded-3xl border border-brand-primary/10 border-dashed">
-                    <div className="flex justify-center mb-4">
-                        <UserX className="size-12 opacity-50" />
+            ) : filteredRows.length === 0 && !error ? (
+                <div className="text-center py-20 text-text-secondary bg-bg-surface rounded-3xl border border-border-default border-dashed space-y-2">
+                    <div className="flex justify-center">
+                        <UserX className="size-12 opacity-50" aria-hidden="true" />
                     </div>
-                    <p>No {activeTab} found</p>
+                    <p className="text-sm font-medium">No {activeTab} found</p>
                 </div>
             ) : (
-                <div className="grid gap-4">
-                    <AnimatePresence mode='popLayout'>
-                        {filteredData.map((item) => {
-                            // Normalize User Object
-                            const userObj = activeTab === 'requests' ? item.follower : (activeTab === 'following' ? item : item);
-                            const itemId = userObj.id || userObj._id; // Ensure ID availability
-
+                <div className="grid gap-3">
+                    <AnimatePresence mode="popLayout">
+                        {filteredRows.map((row) => {
+                            const isBusy = busyIds.has(row.id);
                             return (
                                 <motion.div
-                                    key={itemId}
+                                    key={row.id}
                                     layout
-                                    initial={{ opacity: 0, scale: 0.9 }}
+                                    initial={{ opacity: 0, scale: 0.98 }}
                                     animate={{ opacity: 1, scale: 1 }}
-                                    exit={{ opacity: 0, scale: 0.9 }}
-                                    className="flex items-center justify-between p-4 bg-bg-surface border border-brand-primary/10 rounded-2xl"
+                                    exit={{ opacity: 0, scale: 0.96 }}
+                                    className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 p-4 bg-bg-surface border border-border-default rounded-2xl"
                                 >
-                                    <div className="flex items-center gap-4 cursor-pointer" onClick={() => userObj.username && navigate(`/profile/${userObj.username}`)}>
-                                        <img
-                                            src={userObj.avatar_url || `https://ui-avatars.com/api/?name=${userObj.username}`}
-                                            className="size-12 rounded-full object-cover border border-brand-primary/10"
-                                            alt=""
+                                    <Link
+                                        href={row.username ? `/profile/${row.username}` : '#'}
+                                        className="flex items-center gap-3.5 min-w-0 flex-1"
+                                    >
+                                        <UserAvatar
+                                            src={row.avatarUrl}
+                                            name={row.fullName || row.username}
+                                            alt={row.username || 'User'}
+                                            size={48}
+                                            className="border border-border-default"
                                         />
-                                        <div>
-                                            <h4 className="font-bold text-text-primary">{userObj.username}</h4>
-                                            <p className="text-xs text-text-secondary">{userObj.first_name} {userObj.last_name}</p>
+                                        <div className="min-w-0">
+                                            <div className="flex items-center gap-2 flex-wrap">
+                                                <span className="font-bold text-text-primary text-sm truncate">
+                                                    @{row.username || 'unknown'}
+                                                </span>
+                                                {row.isFollowingViewer && activeTab !== 'followers' && activeTab !== 'blocked' && (
+                                                    <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-bg-muted text-text-secondary border border-border-default">
+                                                        Follows you
+                                                    </span>
+                                                )}
+                                            </div>
+                                            {row.fullName && (
+                                                <p className="text-xs text-text-secondary truncate">
+                                                    {row.fullName}
+                                                </p>
+                                            )}
                                         </div>
-                                    </div>
+                                    </Link>
 
-                                    <div className="flex gap-2">
+                                    <div className="flex items-center gap-2 shrink-0">
                                         {activeTab === 'requests' && (
                                             <>
                                                 <button
-                                                    onClick={() => handleAction(item.user_id, 'accept')}
-                                                    className="px-4 py-2 bg-brand-primary text-white text-sm font-bold rounded-lg hover:opacity-90 transition-opacity"
+                                                    type="button"
+                                                    disabled={isBusy}
+                                                    onClick={() => handleRequestAction(row, 'accept')}
+                                                    className="min-h-[44px] px-4 py-2 bg-brand-primary hover:bg-primary-hover text-on-brand text-sm font-bold rounded-xl transition-colors flex items-center gap-1.5 disabled:opacity-60"
                                                 >
+                                                    {isBusy && (
+                                                        <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                                                    )}
                                                     Accept
                                                 </button>
                                                 <button
-                                                    onClick={() => handleAction(item.user_id, 'decline')}
-                                                    className="px-4 py-2 bg-bg-muted text-text-primary text-sm font-bold rounded-lg hover:opacity-80 transition-opacity"
+                                                    type="button"
+                                                    disabled={isBusy}
+                                                    onClick={() => handleRequestAction(row, 'decline')}
+                                                    className="min-h-[44px] px-4 py-2 bg-bg-muted hover:bg-bg-subtle text-text-primary border border-border-default text-sm font-bold rounded-xl transition-colors disabled:opacity-60"
                                                 >
                                                     Decline
                                                 </button>
                                             </>
                                         )}
+
                                         {activeTab === 'following' && (
                                             <button
-                                                onClick={() => handleAction(itemId, 'unfollow')}
-                                                className="px-4 py-2 bg-bg-muted text-text-primary text-sm font-bold rounded-lg hover:bg-red-50 hover:text-red-500 transition-colors"
+                                                type="button"
+                                                disabled={isBusy}
+                                                onClick={() => handleUnfollow(row)}
+                                                className="min-h-[44px] px-4 py-2 bg-bg-muted hover:bg-red-50 hover:text-red-800 dark:hover:bg-red-950/40 dark:hover:text-red-300 text-text-primary border border-border-default text-sm font-bold rounded-xl transition-colors flex items-center gap-1.5 disabled:opacity-60"
                                             >
+                                                {isBusy && (
+                                                    <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                                                )}
                                                 Unfollow
                                             </button>
                                         )}
+
                                         {activeTab === 'followers' && (
                                             <button
-                                                onClick={() => handleAction(itemId, 'block')}
-                                                className="px-4 py-2 text-text-tertiary hover:text-red-500 text-xs font-bold transition-colors"
+                                                type="button"
+                                                disabled={isBusy}
+                                                onClick={() => setFollowerDialogTarget(row)}
+                                                className="min-h-[44px] px-4 py-2 bg-bg-subtle hover:bg-bg-muted text-text-primary border border-border-default text-xs font-bold rounded-xl transition-colors flex items-center gap-1.5 disabled:opacity-60"
                                             >
+                                                {isBusy && (
+                                                    <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                                                )}
                                                 Remove
+                                            </button>
+                                        )}
+
+                                        {activeTab === 'blocked' && (
+                                            <button
+                                                type="button"
+                                                disabled={isBusy}
+                                                onClick={() => handleUnblock(row)}
+                                                className="min-h-[44px] px-4 py-2 bg-bg-subtle hover:bg-bg-muted text-text-primary border border-border-default text-sm font-bold rounded-xl transition-colors flex items-center gap-1.5 disabled:opacity-60"
+                                            >
+                                                {isBusy ? (
+                                                    <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                                                ) : (
+                                                    <ShieldOff className="size-4" aria-hidden="true" />
+                                                )}
+                                                Unblock
                                             </button>
                                         )}
                                     </div>
@@ -218,8 +459,89 @@ const Relationships = () => {
                             );
                         })}
                     </AnimatePresence>
+
+                    {nextCursor && (
+                        <div className="pt-4 flex justify-center">
+                            <button
+                                type="button"
+                                disabled={loadingMore}
+                                onClick={() => fetchList(nextCursor)}
+                                className="min-h-[44px] px-6 py-2.5 rounded-xl bg-bg-surface hover:bg-bg-muted border border-border-default text-text-primary text-sm font-semibold transition-colors flex items-center gap-2 disabled:opacity-60"
+                            >
+                                {loadingMore && (
+                                    <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                                )}
+                                Load more
+                            </button>
+                        </div>
+                    )}
                 </div>
             )}
+
+            {/* Remove Follower vs Block User Dialog */}
+            <Dialog
+                open={Boolean(followerDialogTarget)}
+                onClose={() => {
+                    if (!dialogBusyAction) setFollowerDialogTarget(null);
+                }}
+                title={`Manage @${followerDialogTarget?.username || ''}`}
+                description="Choose whether to simply remove them as a follower or block them from interacting with you."
+                className="max-w-md"
+            >
+                <div className="space-y-3">
+                    <button
+                        type="button"
+                        disabled={Boolean(dialogBusyAction)}
+                        onClick={handleRemoveFollower}
+                        className="w-full min-h-[52px] flex items-center gap-3 px-4 py-3 rounded-xl bg-bg-subtle hover:bg-bg-muted border border-border-default text-left transition-colors disabled:opacity-60"
+                    >
+                        {dialogBusyAction === 'remove' ? (
+                            <Loader2 className="size-5 animate-spin text-text-primary shrink-0" aria-hidden="true" />
+                        ) : (
+                            <UserMinus className="size-5 text-text-primary shrink-0" aria-hidden="true" />
+                        )}
+                        <span className="block">
+                            <span className="block text-sm font-bold text-text-primary">
+                                Remove follower
+                            </span>
+                            <span className="block text-xs text-text-secondary">
+                                They won&apos;t be notified, and can request to follow you again.
+                            </span>
+                        </span>
+                    </button>
+
+                    <button
+                        type="button"
+                        disabled={Boolean(dialogBusyAction)}
+                        onClick={handleBlockFollower}
+                        className="w-full min-h-[52px] flex items-center gap-3 px-4 py-3 rounded-xl bg-red-800 hover:bg-red-900 text-white text-left transition-colors disabled:opacity-60"
+                    >
+                        {dialogBusyAction === 'block' ? (
+                            <Loader2 className="size-5 animate-spin shrink-0" aria-hidden="true" />
+                        ) : (
+                            <Shield className="size-5 shrink-0" aria-hidden="true" />
+                        )}
+                        <span className="block">
+                            <span className="block text-sm font-bold">
+                                Block user
+                            </span>
+                            <span className="block text-xs text-red-100">
+                                Removes follow connections in both directions and prevents future interactions.
+                            </span>
+                        </span>
+                    </button>
+
+                    <button
+                        type="button"
+                        disabled={Boolean(dialogBusyAction)}
+                        onClick={() => setFollowerDialogTarget(null)}
+                        className="w-full min-h-[44px] py-2 rounded-xl text-sm font-semibold text-text-secondary hover:bg-bg-muted transition-colors"
+                    >
+                        Cancel
+                    </button>
+                </div>
+            </Dialog>
+
             <CreateFAB />
         </div>
     );

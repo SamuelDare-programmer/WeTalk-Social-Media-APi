@@ -1,128 +1,248 @@
 "use client";
-import React, { useState, useEffect } from 'react';
-import { Image as ImageIcon, X, MapPin, Tag, Smile, Loader2, Search, Plus, AlertCircle } from 'lucide-react';
-import { useNavigate } from '../lib/react-router-dom';
+import React, { useState, useEffect, useRef } from 'react';
+import {
+    Image as ImageIcon,
+    X,
+    MapPin,
+    Loader2,
+    Search,
+    Plus,
+    ChevronLeft,
+    ChevronRight,
+} from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import axios from '../api/axios';
-import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
+import UserAvatar from '../components/UserAvatar';
+import Dialog from '../components/ui/Dialog';
+import { useToast } from '../components/ui/ToastProvider';
+import { getId } from '../utils/ids';
+import { extractApiError } from '../utils/errors';
+
+const MAX_FILE_SIZE = 30 * 1024 * 1024; // 30MB
+const MAX_MEDIA_COUNT = 10;
+const MAX_CAPTION_LENGTH = 2200;
+const ALLOWED_MIME_TYPES = new Set([
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+    'image/gif',
+    'video/mp4',
+    'video/quicktime',
+    'video/webm',
+]);
+const ALLOWED_ACCEPT =
+    'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm';
 
 const CreatePost = () => {
     const [caption, setCaption] = useState('');
     const [selectedFiles, setSelectedFiles] = useState([]);
     const [previews, setPreviews] = useState([]);
     const [loading, setLoading] = useState(false);
+    const [uploadProgress, setUploadProgress] = useState(0);
     const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
     const [locationQuery, setLocationQuery] = useState('');
     const [locationResults, setLocationResults] = useState([]);
     const [isSearchingLocation, setIsSearchingLocation] = useState(false);
+    const [isCreatingLocation, setIsCreatingLocation] = useState(false);
     const [selectedLocation, setSelectedLocation] = useState(null);
     const [recentLocations, setRecentLocations] = useState([]);
     const [userCoords, setUserCoords] = useState(null);
     const [isCustomLocationMode, setIsCustomLocationMode] = useState(false);
-    const [customLocation, setCustomLocation] = useState({ name: '', city: '', state: '', country: '' });
+    const [customLocation, setCustomLocation] = useState({
+        name: '',
+        city: '',
+        state: '',
+        country: '',
+    });
     const [shake, setShake] = useState(false);
-    const [fileError, setFileError] = useState(null);
+
     const { user } = useAuth();
-    const navigate = useNavigate();
+    const router = useRouter();
+    const toast = useToast();
+
+    const [isSubmitted, setIsSubmitted] = useState(false);
+    const previewUrlsRef = useRef([]);
+
+    const isDirty =
+        !isSubmitted &&
+        (caption.trim().length > 0 || selectedFiles.length > 0 || Boolean(selectedLocation));
 
     // Load recent locations on mount
     useEffect(() => {
-        const savedRecents = localStorage.getItem('recent_locations');
-        if (savedRecents) {
-            try {
-                setRecentLocations(JSON.parse(savedRecents));
-            } catch (e) {
-                console.error("Failed to parse recent locations", e);
-                setRecentLocations([]);
+        try {
+            const savedRecents = localStorage.getItem('recent_locations');
+            if (savedRecents) {
+                const parsed = JSON.parse(savedRecents);
+                if (Array.isArray(parsed)) setRecentLocations(parsed);
             }
+        } catch {
+            setRecentLocations([]);
         }
     }, []);
 
-    // Debounced Search
+    // Keep ref synced for unmount object URL revocation
+    useEffect(() => {
+        previewUrlsRef.current = previews.map((p) => p.url);
+    }, [previews]);
+
+    useEffect(() => {
+        return () => {
+            previewUrlsRef.current.forEach((url) => {
+                try {
+                    URL.revokeObjectURL(url);
+                } catch {
+                    // ignore
+                }
+            });
+        };
+    }, []);
+
+    // Warn user before leaving page with unsaved draft
+    useEffect(() => {
+        if (!isDirty) return undefined;
+        const handleBeforeUnload = (e) => {
+            e.preventDefault();
+            e.returnValue = '';
+        };
+        window.addEventListener('beforeunload', handleBeforeUnload);
+        return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+    }, [isDirty]);
+
+    // Debounced location search
     useEffect(() => {
         const timer = setTimeout(async () => {
-            if (locationQuery.length < 2) {
-                if (!locationQuery) setLocationResults([]);
+            if (locationQuery.trim().length < 2) {
+                if (!locationQuery.trim()) setLocationResults([]);
                 return;
             }
-
             setIsSearchingLocation(true);
             try {
-                let url = `/discovery/search?q=${encodeURIComponent(locationQuery)}&type=place`;
+                let url = `/discovery/search?q=${encodeURIComponent(locationQuery.trim())}&type=place`;
                 if (userCoords) {
-                    url += `&lat=${userCoords.latitude}&lng=${userCoords.longitude}`;
+                    url += `&lat=${encodeURIComponent(userCoords.latitude)}&lng=${encodeURIComponent(userCoords.longitude)}`;
                 }
                 const res = await axios.get(url);
-                setLocationResults(res.data);
+                setLocationResults(Array.isArray(res.data) ? res.data : []);
             } catch (err) {
-                console.error("Location search failed", err);
                 setLocationResults([]);
+                toast.error(extractApiError(err, 'Failed to search locations.'));
             } finally {
                 setIsSearchingLocation(false);
             }
-        }, 500); // 500ms debounce
+        }, 450);
 
         return () => clearTimeout(timer);
-    }, [locationQuery, userCoords]);
+    }, [locationQuery, userCoords, toast]);
+
+    const triggerShake = () => {
+        setShake(true);
+        setTimeout(() => setShake(false), 500);
+    };
 
     const handleFileChange = (e) => {
-        if (e.target.files) {
-            const MAX_FILE_SIZE = 30 * 1024 * 1024; // 30MB
-            const filesArray = Array.from(e.target.files);
+        const incoming = Array.from(e.target.files || []);
+        e.target.value = '';
+        if (incoming.length === 0) return;
 
-            const validFiles = [];
-            const invalidFiles = [];
+        const remainingSlots = MAX_MEDIA_COUNT - selectedFiles.length;
+        if (remainingSlots <= 0) {
+            triggerShake();
+            toast.error(`You can attach up to ${MAX_MEDIA_COUNT} media items per post.`);
+            return;
+        }
 
-            filesArray.forEach(file => {
-                if (file.size > MAX_FILE_SIZE) {
-                    invalidFiles.push(file.name);
-                } else {
-                    validFiles.push(file);
-                }
-            });
+        const rejectedType = [];
+        const rejectedSize = [];
+        const validFiles = [];
 
-            if (invalidFiles.length > 0) {
-                setShake(true);
-                setFileError(`Files too large (max 30MB):\n${invalidFiles.join(', ')}`);
-                setTimeout(() => setShake(false), 500);
-                setTimeout(() => setFileError(null), 5000); // Auto-hide after 5s
+        incoming.forEach((file) => {
+            if (!ALLOWED_MIME_TYPES.has(file.type)) {
+                rejectedType.push(file.name);
+            } else if (file.size > MAX_FILE_SIZE) {
+                rejectedSize.push(file.name);
+            } else {
+                validFiles.push(file);
             }
+        });
 
-            if (validFiles.length > 0) {
-                const newPreviews = validFiles.map(file => ({
-                    url: URL.createObjectURL(file),
-                    type: file.type
-                }));
-                setSelectedFiles(prev => [...prev, ...validFiles]);
-                setPreviews(prev => [...prev, ...newPreviews]);
-            }
+        let truncated = false;
+        const accepted = validFiles.slice(0, remainingSlots);
+        if (validFiles.length > remainingSlots) {
+            truncated = true;
+        }
+
+        if (rejectedType.length > 0) {
+            triggerShake();
+            toast.error(
+                `Unsupported format (${rejectedType.join(', ')}). Use JPEG, PNG, WEBP, GIF, MP4, MOV, or WEBM.`
+            );
+        }
+        if (rejectedSize.length > 0) {
+            triggerShake();
+            toast.error(`File exceeds 30MB limit: ${rejectedSize.join(', ')}`);
+        }
+        if (truncated) {
+            toast.info(`Only the first ${MAX_MEDIA_COUNT} items were added.`);
+        }
+
+        if (accepted.length > 0) {
+            const newPreviews = accepted.map((file) => ({
+                id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+                url: URL.createObjectURL(file),
+                type: file.type,
+                name: file.name,
+            }));
+            setSelectedFiles((prev) => [...prev, ...accepted]);
+            setPreviews((prev) => [...prev, ...newPreviews]);
         }
     };
 
     const removeFile = (index) => {
-        setSelectedFiles(prev => prev.filter((_, i) => i !== index));
-        setPreviews(prev => {
-            const newPreviews = [...prev];
-            URL.revokeObjectURL(newPreviews[index].url);
-            return newPreviews.filter((_, i) => i !== index);
+        setSelectedFiles((prev) => prev.filter((_, i) => i !== index));
+        setPreviews((prev) => {
+            const target = prev[index];
+            if (target?.url) URL.revokeObjectURL(target.url);
+            return prev.filter((_, i) => i !== index);
+        });
+    };
+
+    const moveFile = (fromIndex, toIndex) => {
+        if (toIndex < 0 || toIndex >= selectedFiles.length) return;
+        setSelectedFiles((prev) => {
+            const next = [...prev];
+            const [item] = next.splice(fromIndex, 1);
+            next.splice(toIndex, 0, item);
+            return next;
+        });
+        setPreviews((prev) => {
+            const next = [...prev];
+            const [item] = next.splice(fromIndex, 1);
+            next.splice(toIndex, 0, item);
+            return next;
         });
     };
 
     const handleSelectLocation = (place) => {
         setSelectedLocation(place);
         setIsLocationModalOpen(false);
+        setIsCustomLocationMode(false);
         setLocationQuery('');
         setLocationResults([]);
 
-        // Save to Recents
-        const newRecents = [place, ...recentLocations.filter(p => p._id !== place._id)].slice(0, 5);
+        const placeId = getId(place);
+        const newRecents = [place, ...recentLocations.filter((p) => getId(p) !== placeId)].slice(0, 5);
         setRecentLocations(newRecents);
-        localStorage.setItem('recent_locations', JSON.stringify(newRecents));
+        try {
+            localStorage.setItem('recent_locations', JSON.stringify(newRecents));
+        } catch {
+            // ignore storage quota errors
+        }
     };
 
     const handleGetCurrentLocation = () => {
         if (!navigator.geolocation) {
-            alert('Geolocation is not supported by your browser');
+            toast.error('Geolocation is not supported by your browser.');
             return;
         }
         setIsSearchingLocation(true);
@@ -130,432 +250,548 @@ const CreatePost = () => {
             async (position) => {
                 const { latitude, longitude } = position.coords;
                 setUserCoords({ latitude, longitude });
-
-                // Call Reverse Geocode
                 try {
-                    const res = await axios.get(`/discovery/geocode/reverse?lat=${latitude}&lng=${longitude}`);
-                    if (res.data) {
-                        // Auto-fill the search with the discovered location name
+                    const res = await axios.get(
+                        `/discovery/geocode/reverse?lat=${encodeURIComponent(latitude)}&lng=${encodeURIComponent(longitude)}`
+                    );
+                    if (res.data?.name) {
                         setLocationQuery(res.data.name);
                     }
-                } catch (e) {
-                    console.error("Reverse geocode failed", e);
+                } catch (err) {
+                    toast.error(extractApiError(err, 'Could not determine your place name.'));
                 } finally {
                     setIsSearchingLocation(false);
                 }
             },
-            (error) => {
-                console.error(error);
+            () => {
                 setIsSearchingLocation(false);
-                alert('Unable to retrieve your location');
+                toast.error('Unable to retrieve your current location.');
             }
         );
     };
 
     const handleCustomLocationSubmit = async (e) => {
         e.preventDefault();
-        if (!customLocation.name || !customLocation.country) {
-            alert("Name and Country are required.");
+        if (!customLocation.name.trim() || !customLocation.country.trim()) {
+            toast.error('Place name and country are required.');
             return;
         }
-        setLoading(true);
+        setIsCreatingLocation(true);
         try {
-            const res = await axios.post('/discovery/places/custom', customLocation);
+            const res = await axios.post('/discovery/places/custom', {
+                name: customLocation.name.trim(),
+                city: customLocation.city.trim() || undefined,
+                state: customLocation.state.trim() || undefined,
+                country: customLocation.country.trim(),
+            });
             handleSelectLocation(res.data);
+            setCustomLocation({ name: '', city: '', state: '', country: '' });
+            toast.success('Custom location added.');
         } catch (err) {
-            console.error(err);
-            alert("Failed to create custom location.");
+            toast.error(extractApiError(err, 'Failed to create custom location.'));
         } finally {
-            setLoading(false);
-            setIsCustomLocationMode(false);
+            setIsCreatingLocation(false);
         }
     };
 
-    // ... handleSubmit ...
     const handleSubmit = async (e) => {
-        e.preventDefault();
-        if (selectedFiles.length === 0 && !caption.trim()) return;
+        e?.preventDefault();
+        if ((selectedFiles.length === 0 && !caption.trim()) || loading) return;
 
         setLoading(true);
+        setUploadProgress(0);
+        const hasVideo = selectedFiles.some((f) => f.type.startsWith('video/'));
+
         try {
-            // 1. Upload Media
-            const uploadPromises = selectedFiles.map(async (file) => {
+            const loadedByFile = new Array(selectedFiles.length).fill(0);
+            const totalBytes = selectedFiles.reduce((sum, f) => sum + (f.size || 1), 0);
+
+            const mediaIds = [];
+            for (let i = 0; i < selectedFiles.length; i += 1) {
+                const file = selectedFiles[i];
                 const formData = new FormData();
                 formData.append('file', file);
-
-                // Fix: Check for video type correctly
                 const isVideo = file.type.startsWith('video/');
                 const uploadEndpoint = isVideo ? '/posts/upload/video' : '/posts/upload/image';
 
                 const res = await axios.post(uploadEndpoint, formData, {
-                    headers: { 'Content-Type': 'multipart/form-data' }
+                    headers: { 'Content-Type': 'multipart/form-data' },
+                    onUploadProgress: (progressEvent) => {
+                        loadedByFile[i] = progressEvent.loaded || 0;
+                        const loadedSum = loadedByFile.reduce((acc, v) => acc + v, 0);
+                        const pct = Math.min(99, Math.round((loadedSum / Math.max(1, totalBytes)) * 100));
+                        setUploadProgress(pct);
+                    },
                 });
-                return res.data.media_id;
-            });
+                loadedByFile[i] = file.size || 1;
+                if (res.data?.media_id) {
+                    mediaIds.push(res.data.media_id);
+                }
+            }
 
-            const mediaIds = await Promise.all(uploadPromises);
-
-            // 2. Create Post
+            // Always send media_ids array ([] for text-only posts)
             await axios.post('/posts/', {
-                caption: caption,
-                media_ids: mediaIds.length > 0 ? mediaIds : undefined,
-                location_id: selectedLocation?._id
+                caption: caption.trim(),
+                media_ids: mediaIds,
+                location_id: getId(selectedLocation) || undefined,
             });
-            navigate('/');
+
+            setUploadProgress(100);
+            setIsSubmitted(true);
+
+            if (hasVideo) {
+                toast.info('Your video is processing and will appear shortly.');
+            } else {
+                toast.success('Post published!');
+            }
+            router.push('/');
         } catch (err) {
-            console.error('Failed to create post', err);
+            toast.error(extractApiError(err, 'Failed to publish post. Please try again.'));
         } finally {
             setLoading(false);
         }
     };
 
+    const userDisplayName =
+        `${user?.first_name || ''} ${user?.last_name || ''}`.trim() || user?.username || 'You';
+    const canSubmit = (selectedFiles.length > 0 || caption.trim().length > 0) && !loading;
+
     return (
         <>
-            <div className="animate-in fade-in slide-in-from-bottom-4 duration-700">
-                <div className="max-w-[800px] mx-auto">
-                    {/* ... Header ... */}
-                    <div className="flex items-center justify-between mb-8 px-4 sm:px-0">
-                <h1 className="text-3xl font-display font-black text-text-primary">Create New Post</h1>
-                <button
-                    onClick={handleSubmit}
-                    disabled={(selectedFiles.length === 0 && !caption.trim()) || loading}
-                    className="px-8 py-2.5 bg-brand-primary text-white rounded-full font-bold shadow-lg shadow-brand-primary/20 disabled:opacity-50 disabled:cursor-not-allowed hover:scale-105 active:scale-95 transition-all font-display tracking-wide"
-                >
-                    {loading ? <Loader2 className="size-5 animate-spin" /> : 'Chronicle'}
-                </button>
-            </div>
-
-            <style>{`
-                @keyframes shake {
-                    0%, 100% { transform: translateX(0); }
-                    10%, 30%, 50%, 70%, 90% { transform: translateX(-4px); }
-                    20%, 40%, 60%, 80% { transform: translateX(4px); }
-                }
-                .animate-shake {
-                    animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
-                }
-            `}</style>
-
-                    {/* Glassmorphism Error Toast */}
-                    <AnimatePresence>
-                {fileError && (
-                    <motion.div
-                        initial={{ opacity: 0, y: -20, x: '-50%' }}
-                        animate={{ opacity: 1, y: 0, x: '-50%' }}
-                        exit={{ opacity: 0, y: -20, x: '-50%' }}
-                        className="fixed top-6 left-1/2 z-[60]"
+            <div className="max-w-[820px] mx-auto px-4 py-6 sm:py-8">
+                {/* Header */}
+                <div className="flex items-center justify-between gap-4 mb-6">
+                    <h1 className="text-2xl sm:text-3xl font-display font-bold text-text-primary">
+                        Create Post
+                    </h1>
+                    <button
+                        type="button"
+                        onClick={handleSubmit}
+                        disabled={!canSubmit}
+                        className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-brand-primary px-7 text-sm font-bold text-on-brand shadow-md hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-display"
                     >
-                        <div className="backdrop-blur-xl bg-bg-surface/60 border border-border-default shadow-2xl rounded-2xl px-6 py-4 flex items-center gap-4 min-w-[320px] max-w-md">
-                            <div className="flex items-center justify-center w-10 h-10 rounded-full bg-brand-primary/10 shadow-inner">
-                                <AlertCircle className="size-6 text-brand-primary" />
-                            </div>
-                            <div className="flex-1">
-                                <h4 className="font-bold text-sm text-text-primary font-display">Upload Blocked</h4>
-                                <p className="text-xs text-text-secondary font-medium mt-0.5 whitespace-pre-wrap">{fileError}</p>
-                            </div>
-                            <button onClick={() => setFileError(null)} className="p-1 hover:bg-black/5 rounded-full">
-                                <X className="size-4 text-text-tertiary" />
-                            </button>
-                        </div>
-                    </motion.div>
-                )}
-            </AnimatePresence>
-
-                    <div className={`bg-bg-surface border border-border-default rounded-3xl overflow-hidden shadow-sm flex flex-col md:flex-row min-h-[500px] mx-4 sm:mx-0 ${shake ? 'animate-shake' : ''}`}>
-                {/* Media Upload Area */}
-                <div className="flex-1 bg-bg-base/50 border-b md:border-b-0 md:border-r border-border-default/30 flex flex-col relative group overflow-hidden">
-                    {previews.length > 0 ? (
-                        <div className="w-full h-full p-4 overflow-y-auto grid grid-cols-2 gap-4 content-start">
-                            {previews.map((preview, idx) => (
-                                <div key={idx} className="relative aspect-square rounded-xl overflow-hidden bg-bg-base border border-border-default/50 group/item">
-                                    {preview.type.startsWith('video') ? (
-                                        <video src={preview.url} className="w-full h-full object-cover" controls />
-                                    ) : (
-                                        <img src={preview.url} className="w-full h-full object-cover" alt="" />
-                                    )}
-                                    <button
-                                        onClick={() => removeFile(idx)}
-                                        className="absolute top-2 right-2 p-1.5 bg-black/50 text-white rounded-full hover:bg-red-500 transition-all opacity-0 group-hover/item:opacity-100"
-                                    >
-                                        <X className="size-4" />
-                                    </button>
-                                </div>
-                            ))}
-                            <label className="aspect-square rounded-xl border-2 border-dashed border-border-default flex flex-col items-center justify-center cursor-pointer hover:border-brand-primary hover:bg-brand-primary/5 transition-all text-text-tertiary hover:text-brand-primary">
-                                <Plus className="size-8 mb-2" />
-                                <span className="text-xs font-bold">Add Media</span>
-                                <input type="file" className="hidden" multiple accept="image/*,video/*" onChange={handleFileChange} />
-                            </label>
-                        </div>
-                    ) : (
-                        <label className="flex-1 flex flex-col items-center justify-center gap-4 cursor-pointer hover:scale-105 transition-all group w-full h-full">
-                            <div className="size-16 bg-bg-surface rounded-2xl flex items-center justify-center shadow-sm border border-border-default group-hover:border-brand-primary transition-colors">
-                                <ImageIcon className="size-8 text-text-tertiary group-hover:text-brand-primary transition-colors" />
-                            </div>
-                            <span className="text-sm font-bold text-text-secondary">Click to upload photos or videos</span>
-                            <input type="file" className="hidden" multiple accept="image/*,video/*" onChange={handleFileChange} />
-                        </label>
-                    )}
+                        {loading ? (
+                            <>
+                                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                                Posting…
+                            </>
+                        ) : (
+                            'Post'
+                        )}
+                    </button>
                 </div>
 
-                {/* Caption & Info Area */}
-                <div className="w-full md:w-[350px] flex flex-col">
-                    <div className="p-6 border-b border-border-default/10">
-                        <div className="flex items-center gap-3 mb-4">
-                            <img
-                                src={user?.avatar_url || `https://ui-avatars.com/api/?name=${user?.username}`}
-                                className="size-10 rounded-full border border-border-default"
-                                alt=""
+                {/* Upload Progress Bar */}
+                {loading && selectedFiles.length > 0 && (
+                    <div className="mb-4 space-y-1.5" role="status" aria-live="polite">
+                        <div className="flex justify-between text-xs font-semibold text-text-secondary">
+                            <span>Uploading media…</span>
+                            <span className="tabular-nums">{uploadProgress}%</span>
+                        </div>
+                        <div className="h-2 w-full overflow-hidden rounded-full bg-bg-muted">
+                            <div
+                                className="h-full bg-brand-primary transition-[width] duration-150"
+                                style={{ width: `${uploadProgress}%` }}
                             />
-                            <p className="font-display font-bold text-text-primary">{user?.username}</p>
-                        </div>
-                        <textarea
-                            placeholder="What's the story?"
-                            value={caption}
-                            onChange={(e) => setCaption(e.target.value)}
-                            className="w-full h-60 md:h-40 bg-transparent border-none outline-none resize-none text-lg font-body text-text-primary placeholder:text-text-tertiary font-medium"
-                        />
-                        <div className="flex justify-between items-center mt-2 text-text-tertiary">
-                            <Smile className="size-5 hover:text-brand-primary cursor-pointer transition-colors" />
-                            <span className="text-xs">{caption.length}/2200</span>
                         </div>
                     </div>
+                )}
 
-                    <div className="p-2 space-y-1">
-                        <button
-                            onClick={() => setIsLocationModalOpen(true)}
-                            className={`w-full flex items-center justify-between p-4 hover:bg-bg-base/50 rounded-xl transition-all text-sm font-medium ${selectedLocation ? 'text-brand-primary bg-brand-primary/5' : 'text-text-secondary'}`}
-                        >
-                            <div className="flex items-center gap-3">
-                                <MapPin className={`size-5 ${selectedLocation ? 'text-brand-primary' : 'text-text-tertiary'}`} />
-                                <span className="truncate max-w-[200px]">{selectedLocation ? selectedLocation.name : 'Add Location'}</span>
-                            </div>
-                            {selectedLocation ? (
-                                <div onClick={(e) => { e.stopPropagation(); setSelectedLocation(null); }} className="p-1 hover:bg-bg-base rounded-full">
-                                    <X className="size-4 text-text-tertiary" />
-                                </div>
-                            ) : (
-                                <span className="text-text-tertiary">›</span>
-                            )}
-                        </button>
-                        <button className="w-full flex items-center justify-between p-4 hover:bg-bg-base/50 rounded-xl transition-all text-sm font-medium text-text-secondary">
-                            <div className="flex items-center gap-3">
-                                <Tag className="size-5 text-text-tertiary" />
-                                <span>Tag People</span>
-                            </div>
-                            <span className="text-text-tertiary">›</span>
-                        </button>
-                    </div>
-
-                    <div className="mt-auto p-6 text-[10px] text-text-tertiary border-t border-border-default/30 italic">
-                        Your post will be shared with your followers and can appear on the Explore page.
-                    </div>
-                </div>
-                    </div>
-                </div>
-            </div>
-            {/* Location Search Modal */}
-            <AnimatePresence>
-                {isLocationModalOpen && (
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
-                        onClick={() => setIsLocationModalOpen(false)}
-                    >
-                        <motion.div
-                            initial={{ scale: 0.95, opacity: 0 }}
-                            animate={{ scale: 1, opacity: 1 }}
-                            exit={{ scale: 0.95, opacity: 0 }}
-                            onClick={e => e.stopPropagation()}
-                            className="bg-bg-surface w-full max-w-md rounded-2xl shadow-2xl overflow-hidden border border-border-default dark:border-border-dark flex flex-col max-h-[80vh]"
-                        >
-                            <div className="p-4 border-b border-border-default/30 flex justify-between items-center bg-bg-surface z-10">
-                                <h3 className="font-display font-bold text-lg text-text-primary">{isCustomLocationMode ? 'New Location' : 'Add Location'}</h3>
-                                <button onClick={() => { setIsLocationModalOpen(false); setIsCustomLocationMode(false); }} className="p-1 hover:bg-bg-base rounded-full">
-                                    <X className="size-5 text-text-tertiary" />
-                                </button>
-                            </div>
-
-                            <div className="p-4 flex-1 overflow-y-auto bg-bg-surface">
-                                {!isCustomLocationMode ? (
-                                    <>
-                                        <div className="relative mb-6">
-                                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-text-tertiary" />
-                                            <input
-                                                autoFocus
-                                                type="text"
-                                                placeholder="Search places..."
-                                                value={locationQuery}
-                                                onChange={(e) => setLocationQuery(e.target.value)}
-                                                className="w-full pl-10 pr-4 py-3 bg-bg-base rounded-xl border-none outline-none text-sm focus:ring-2 focus:ring-brand-primary/50 text-text-primary transition-all"
-                                            />
-                                            {isSearchingLocation && (
-                                                <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                                                    <Loader2 className="size-4 animate-spin text-brand-primary" />
-                                                </div>
-                                            )}
-                                        </div>
-
-                                        <div className="space-y-4">
-                                            {/* Current Location Button */}
-                                            {!locationQuery && (
-                                                <button
-                                                    onClick={handleGetCurrentLocation}
-                                                    className="w-full flex items-center gap-3 p-3 hover:bg-bg-base rounded-xl transition-colors text-left group"
-                                                >
-                                                    <div className="p-2 bg-brand-primary/10 rounded-full text-brand-primary group-hover:bg-brand-primary/20 transition-colors">
-                                                        <MapPin className="size-5" />
-                                                    </div>
-                                                    <div>
-                                                        <p className="font-bold text-sm text-brand-primary">Use my current location</p>
-                                                        {userCoords && <p className="text-xs text-green-500 font-medium">Active</p>}
-                                                    </div>
-                                                </button>
-                                            )}
-
-                                            {/* Recent Locations */}
-                                            {!locationQuery && recentLocations.length > 0 && (
-                                                <div>
-                                                    <h4 className="text-xs font-bold text-text-tertiary uppercase tracking-wider mb-2 px-2">Recent</h4>
-                                                    {recentLocations.map(place => (
-                                                        <button
-                                                            key={place._id}
-                                                            onClick={() => handleSelectLocation(place)}
-                                                            className="w-full flex items-center gap-3 p-3 hover:bg-bg-base rounded-xl transition-colors text-left"
-                                                        >
-                                                            <div className="p-2 bg-bg-base rounded-full border border-border-default/50">
-                                                                <MapPin className="size-4 text-text-tertiary" />
-                                                            </div>
-                                                            <div>
-                                                                <p className="font-bold text-sm text-text-primary">{place.name}</p>
-                                                                <p className="text-xs text-text-tertiary truncate">{place.address}</p>
-                                                            </div>
-                                                        </button>
-                                                    ))}
-                                                </div>
-                                            )}
-
-                                            {/* Search Results */}
-                                            {locationQuery && (
-                                                <div className="space-y-1">
-                                                    {isSearchingLocation && locationResults.length === 0 ? (
-                                                        // Skeletons
-                                                        [1, 2, 3].map(i => (
-                                                            <div key={i} className="flex items-center gap-3 p-3">
-                                                                <div className="size-9 bg-bg-muted dark:bg-white/10 rounded-full animate-pulse" />
-                                                                <div className="space-y-2 flex-1">
-                                                                    <div className="h-4 w-1/3 bg-bg-muted dark:bg-white/10 rounded animate-pulse" />
-                                                                    <div className="h-3 w-2/3 bg-bg-muted dark:bg-white/10 rounded animate-pulse" />
-                                                                </div>
-                                                            </div>
-                                                        ))
-                                                    ) : locationResults.length > 0 ? (
-                                                        locationResults.map(place => (
-                                                            <button
-                                                                key={place._id}
-                                                                onClick={() => handleSelectLocation(place)}
-                                                                className="w-full flex items-center gap-3 p-3 hover:bg-bg-muted dark:hover:bg-white/5 rounded-xl transition-colors text-left"
-                                                            >
-                                                                <div className="p-2 bg-bg-subtle dark:bg-white/10 rounded-full">
-                                                                    <MapPin className="size-5 text-text-muted dark:text-slate-400" />
-                                                                </div>
-                                                                <div>
-                                                                    <p className="font-bold text-sm dark:text-white">{place.name}</p>
-                                                                    <p className="text-xs text-text-muted truncate">{place.address}</p>
-                                                                </div>
-                                                            </button>
-                                                        ))
-                                                    ) : (
-                                                        !isSearchingLocation && (
-                                                            <div className="text-center py-8 text-text-muted">
-                                                                <p>No places found.</p>
-                                                            </div>
-                                                        )
-                                                    )}
-                                                </div>
-                                            )}
-                                        </div>
-
-                                        <div className="mt-8 pt-4 border-t border-border-default/30">
-                                            <button
-                                                onClick={() => setIsCustomLocationMode(true)}
-                                                className="w-full p-4 border border-dashed border-border-default rounded-xl text-text-tertiary hover:text-brand-primary hover:border-brand-primary hover:bg-brand-primary/5 transition-all text-sm font-bold font-display"
-                                            >
-                                                Can't find it? Add Custom Location
-                                            </button>
-                                        </div>
-                                    </>
-                                ) : (
-                                    // Custom Location Form
-                                    <form onSubmit={handleCustomLocationSubmit} className="space-y-4">
-                                        <div>
-                                            <label className="text-xs font-bold text-text-tertiary uppercase tracking-wider mb-2 block">Place Name</label>
-                                            <input
-                                                autoFocus
-                                                type="text"
-                                                placeholder="e.g. My Secret Base"
-                                                value={customLocation.name}
-                                                onChange={e => setCustomLocation(p => ({ ...p, name: e.target.value }))}
-                                                className="w-full p-3 bg-bg-base rounded-xl border-none outline-none text-sm text-text-primary"
-                                                required
-                                            />
-                                        </div>
-                                        <div>
-                                            <label className="text-xs font-bold text-text-muted uppercase tracking-wider mb-2 block">City (Optional)</label>
-                                            <input
-                                                type="text"
-                                                value={customLocation.city}
-                                                onChange={e => setCustomLocation(p => ({ ...p, city: e.target.value }))}
-                                                className="w-full p-3 bg-bg-subtle dark:bg-white/5 rounded-xl border-none outline-none text-sm dark:text-white"
-                                            />
-                                        </div>
-                                        <div className="grid grid-cols-2 gap-4">
-                                            <div>
-                                                <label className="text-xs font-bold text-text-muted uppercase tracking-wider mb-2 block">State (Optional)</label>
-                                                <input
-                                                    type="text"
-                                                    value={customLocation.state}
-                                                    onChange={e => setCustomLocation(p => ({ ...p, state: e.target.value }))}
-                                                    className="w-full p-3 bg-bg-subtle dark:bg-white/5 rounded-xl border-none outline-none text-sm dark:text-white"
+                <div
+                    className={`bg-bg-surface border border-border-default rounded-3xl overflow-hidden shadow-sm flex flex-col md:flex-row min-h-[480px] ${
+                        shake ? 'animate-shake' : ''
+                    }`}
+                >
+                    {/* Media Upload Area */}
+                    <div className="flex-1 bg-bg-base/40 border-b md:border-b-0 md:border-r border-border-default flex flex-col p-4">
+                        {previews.length > 0 ? (
+                            <div className="flex flex-col gap-4 h-full">
+                                <div className="grid grid-cols-2 gap-3 overflow-y-auto content-start">
+                                    {previews.map((preview, idx) => (
+                                        <div
+                                            key={preview.id}
+                                            className="relative aspect-square rounded-2xl overflow-hidden bg-black border border-border-default"
+                                        >
+                                            {preview.type.startsWith('video/') ? (
+                                                <video
+                                                    src={preview.url}
+                                                    className="w-full h-full object-cover"
+                                                    controls
+                                                    playsInline
                                                 />
-                                            </div>
-                                            <div>
-                                                <label className="text-xs font-bold text-text-muted uppercase tracking-wider mb-2 block">Country</label>
-                                                <input
-                                                    type="text"
-                                                    value={customLocation.country}
-                                                    onChange={e => setCustomLocation(p => ({ ...p, country: e.target.value }))}
-                                                    className="w-full p-3 bg-bg-subtle dark:bg-white/5 rounded-xl border-none outline-none text-sm dark:text-white"
-                                                    required
+                                            ) : (
+                                                <img
+                                                    src={preview.url}
+                                                    className="w-full h-full object-cover"
+                                                    alt={`Preview slide ${idx + 1}`}
                                                 />
-                                            </div>
-                                        </div>
+                                            )}
 
-                                        <div className="pt-4 flex gap-3">
+                                            {/* Slide Badge */}
+                                            <span className="absolute top-2 left-2 inline-flex min-h-[28px] min-w-[28px] items-center justify-center rounded-full bg-black/70 px-2 text-xs font-bold text-white backdrop-blur-sm">
+                                                {idx + 1}
+                                            </span>
+
+                                            {/* Touch-visible Remove Button */}
                                             <button
                                                 type="button"
-                                                onClick={() => setIsCustomLocationMode(false)}
-                                                className="flex-1 py-3 bg-bg-base text-text-secondary rounded-xl font-bold font-display"
+                                                onClick={() => removeFile(idx)}
+                                                aria-label={`Remove media item ${idx + 1}`}
+                                                className="absolute top-1.5 right-1.5 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-black/65 text-white hover:bg-red-700 transition-colors"
                                             >
-                                                Back
+                                                <X className="size-4" aria-hidden="true" />
                                             </button>
-                                            <button
-                                                type="submit"
-                                                disabled={loading}
-                                                className="flex-1 py-3 bg-brand-primary text-white rounded-xl font-bold hover:scale-105 transition-all font-display"
-                                            >
-                                                {loading ? <Loader2 className="animate-spin mx-auto" /> : 'Create Place'}
-                                            </button>
+
+                                            {/* Reorder Controls */}
+                                            {previews.length > 1 && (
+                                                <div className="absolute bottom-1.5 inset-x-1.5 flex justify-between gap-1">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => moveFile(idx, idx - 1)}
+                                                        disabled={idx === 0}
+                                                        aria-label={`Move item ${idx + 1} earlier`}
+                                                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-black/65 text-white hover:bg-black/85 disabled:opacity-30 transition-colors"
+                                                    >
+                                                        <ChevronLeft className="size-4" aria-hidden="true" />
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => moveFile(idx, idx + 1)}
+                                                        disabled={idx === previews.length - 1}
+                                                        aria-label={`Move item ${idx + 1} later`}
+                                                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-black/65 text-white hover:bg-black/85 disabled:opacity-30 transition-colors"
+                                                    >
+                                                        <ChevronRight className="size-4" aria-hidden="true" />
+                                                    </button>
+                                                </div>
+                                            )}
                                         </div>
-                                    </form>
+                                    ))}
+
+                                    {previews.length < MAX_MEDIA_COUNT && (
+                                        <label className="aspect-square rounded-2xl border-2 border-dashed border-border-ui flex flex-col items-center justify-center gap-2 cursor-pointer hover:border-brand-primary hover:bg-brand-primary/5 transition-colors text-text-secondary hover:text-brand-primary p-3 text-center">
+                                            <Plus className="size-7" aria-hidden="true" />
+                                            <span className="text-xs font-bold">Add Media</span>
+                                            <span className="text-xs text-text-tertiary">
+                                                {previews.length}/{MAX_MEDIA_COUNT}
+                                            </span>
+                                            <input
+                                                type="file"
+                                                className="hidden"
+                                                multiple
+                                                accept={ALLOWED_ACCEPT}
+                                                onChange={handleFileChange}
+                                            />
+                                        </label>
+                                    )}
+                                </div>
+                                <p className="text-xs text-text-tertiary text-center">
+                                    Max 30MB · JPEG, PNG, WEBP, GIF, MP4, MOV, WEBM
+                                </p>
+                            </div>
+                        ) : (
+                            <label className="flex-1 flex flex-col items-center justify-center gap-3 cursor-pointer rounded-2xl border-2 border-dashed border-border-ui hover:border-brand-primary hover:bg-brand-primary/5 transition-colors p-8 text-center">
+                                <div className="size-16 bg-bg-surface rounded-2xl flex items-center justify-center shadow-sm border border-border-default">
+                                    <ImageIcon className="size-8 text-text-accent" aria-hidden="true" />
+                                </div>
+                                <span className="text-sm font-bold text-text-primary">
+                                    Click to upload photos or videos
+                                </span>
+                                <span className="text-xs text-text-secondary">
+                                    Max 30MB · JPEG, PNG, WEBP, GIF, MP4, MOV, WEBM
+                                </span>
+                                <span className="text-xs text-text-tertiary">
+                                    Up to {MAX_MEDIA_COUNT} items per post
+                                </span>
+                                <input
+                                    type="file"
+                                    className="hidden"
+                                    multiple
+                                    accept={ALLOWED_ACCEPT}
+                                    onChange={handleFileChange}
+                                />
+                            </label>
+                        )}
+                    </div>
+
+                    {/* Caption & Metadata Area */}
+                    <div className="w-full md:w-[340px] flex flex-col">
+                        <div className="p-5 border-b border-border-default space-y-4">
+                            <div className="flex items-center gap-3">
+                                <UserAvatar
+                                    src={user?.avatar_url || user?.profile_image}
+                                    name={userDisplayName}
+                                    alt={`${userDisplayName} avatar`}
+                                    size={40}
+                                />
+                                <p className="font-display font-bold text-text-primary truncate">
+                                    @{user?.username || 'you'}
+                                </p>
+                            </div>
+
+                            <div>
+                                <label htmlFor="post-caption" className="sr-only">
+                                    Post caption
+                                </label>
+                                <textarea
+                                    id="post-caption"
+                                    placeholder="What's on your mind?"
+                                    value={caption}
+                                    maxLength={MAX_CAPTION_LENGTH}
+                                    onChange={(e) => setCaption(e.target.value)}
+                                    className="w-full h-48 md:h-44 bg-transparent border-none outline-none resize-none text-base font-body text-text-primary placeholder:text-text-tertiary"
+                                />
+                                <div className="flex justify-end mt-2">
+                                    <span
+                                        className={`text-xs font-medium tabular-nums ${
+                                            caption.length >= MAX_CAPTION_LENGTH - 100
+                                                ? 'text-red-700 dark:text-red-400'
+                                                : 'text-text-tertiary'
+                                        }`}
+                                    >
+                                        {caption.length}/{MAX_CAPTION_LENGTH}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Location Row (no nested interactive elements) */}
+                        <div className="p-3">
+                            <div
+                                className={`flex items-center rounded-xl transition-colors ${
+                                    selectedLocation ? 'bg-brand-primary/10' : 'hover:bg-bg-muted'
+                                }`}
+                            >
+                                <button
+                                    type="button"
+                                    onClick={() => setIsLocationModalOpen(true)}
+                                    className={`flex-1 min-h-[44px] flex items-center gap-3 px-3 text-sm font-medium text-left ${
+                                        selectedLocation ? 'text-text-accent font-semibold' : 'text-text-secondary'
+                                    }`}
+                                >
+                                    <MapPin className="size-5 shrink-0" aria-hidden="true" />
+                                    <span className="truncate">
+                                        {selectedLocation ? selectedLocation.name : 'Add Location'}
+                                    </span>
+                                </button>
+                                {selectedLocation && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setSelectedLocation(null)}
+                                        aria-label="Remove selected location"
+                                        className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl text-text-secondary hover:bg-bg-base/60 hover:text-text-primary transition-colors"
+                                    >
+                                        <X className="size-4" aria-hidden="true" />
+                                    </button>
                                 )}
                             </div>
-                        </motion.div>
-                    </motion.div>
+                        </div>
+
+                        <div className="mt-auto p-5 text-xs text-text-tertiary border-t border-border-default">
+                            Your post will be shared with your followers and may appear on Explore if your account is public.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {/* Location Picker Dialog */}
+            <Dialog
+                open={isLocationModalOpen}
+                onClose={() => {
+                    setIsLocationModalOpen(false);
+                    setIsCustomLocationMode(false);
+                }}
+                title={isCustomLocationMode ? 'Add Custom Place' : 'Add Location'}
+                className="max-w-md"
+            >
+                {!isCustomLocationMode ? (
+                    <div className="space-y-4">
+                        <div className="relative">
+                            <Search
+                                className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-text-tertiary pointer-events-none"
+                                aria-hidden="true"
+                            />
+                            <label htmlFor="location-search" className="sr-only">
+                                Search places
+                            </label>
+                            <input
+                                id="location-search"
+                                type="search"
+                                placeholder="Search places…"
+                                value={locationQuery}
+                                onChange={(e) => setLocationQuery(e.target.value)}
+                                className="w-full min-h-[44px] pl-10 pr-10 py-2.5 bg-bg-base rounded-xl border border-border-default focus:border-border-accent outline-none text-sm text-text-primary"
+                            />
+                            {isSearchingLocation && (
+                                <Loader2
+                                    className="absolute right-3.5 top-1/2 -translate-y-1/2 size-4 animate-spin text-brand-primary"
+                                    aria-hidden="true"
+                                />
+                            )}
+                        </div>
+
+                        {!locationQuery && (
+                            <button
+                                type="button"
+                                onClick={handleGetCurrentLocation}
+                                disabled={isSearchingLocation}
+                                className="w-full min-h-[48px] flex items-center gap-3 p-3 hover:bg-bg-muted rounded-xl transition-colors text-left"
+                            >
+                                <span className="p-2 bg-brand-primary/10 rounded-full text-brand-primary">
+                                    <MapPin className="size-4" aria-hidden="true" />
+                                </span>
+                                <div>
+                                    <p className="font-bold text-sm text-brand-primary">Use my current location</p>
+                                    {userCoords && (
+                                        <p className="text-xs text-text-secondary">Coordinates detected</p>
+                                    )}
+                                </div>
+                            </button>
+                        )}
+
+                        {!locationQuery && recentLocations.length > 0 && (
+                            <div className="space-y-1">
+                                <h3 className="text-xs font-bold text-text-tertiary uppercase tracking-wider px-2">
+                                    Recent
+                                </h3>
+                                {recentLocations.map((place) => (
+                                    <button
+                                        key={getId(place) || place.name}
+                                        type="button"
+                                        onClick={() => handleSelectLocation(place)}
+                                        className="w-full min-h-[48px] flex items-center gap-3 p-3 hover:bg-bg-muted rounded-xl transition-colors text-left"
+                                    >
+                                        <MapPin className="size-4 text-text-tertiary shrink-0" aria-hidden="true" />
+                                        <div className="min-w-0">
+                                            <p className="font-bold text-sm text-text-primary truncate">{place.name}</p>
+                                            {place.address && (
+                                                <p className="text-xs text-text-secondary truncate">{place.address}</p>
+                                            )}
+                                        </div>
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+
+                        {locationQuery.trim().length >= 2 && (
+                            <div className="space-y-1 max-h-60 overflow-y-auto custom-scrollbar">
+                                {locationResults.length > 0 ? (
+                                    locationResults.map((place) => (
+                                        <button
+                                            key={getId(place) || place.name}
+                                            type="button"
+                                            onClick={() => handleSelectLocation(place)}
+                                            className="w-full min-h-[48px] flex items-center gap-3 p-3 hover:bg-bg-muted rounded-xl transition-colors text-left"
+                                        >
+                                            <MapPin className="size-4 text-text-tertiary shrink-0" aria-hidden="true" />
+                                            <div className="min-w-0">
+                                                <p className="font-bold text-sm text-text-primary truncate">{place.name}</p>
+                                                {place.address && (
+                                                    <p className="text-xs text-text-secondary truncate">{place.address}</p>
+                                                )}
+                                            </div>
+                                        </button>
+                                    ))
+                                ) : (
+                                    !isSearchingLocation && (
+                                        <p className="text-center py-6 text-sm text-text-secondary">
+                                            No places found.
+                                        </p>
+                                    )
+                                )}
+                            </div>
+                        )}
+
+                        <div className="pt-3 border-t border-border-default">
+                            <button
+                                type="button"
+                                onClick={() => setIsCustomLocationMode(true)}
+                                className="w-full min-h-[44px] rounded-xl border border-dashed border-border-ui text-xs font-bold text-text-secondary hover:text-brand-primary hover:border-brand-primary hover:bg-brand-primary/5 transition-colors"
+                            >
+                                Can&apos;t find it? Add Custom Location
+                            </button>
+                        </div>
+                    </div>
+                ) : (
+                    <form onSubmit={handleCustomLocationSubmit} className="space-y-4">
+                        <div>
+                            <label htmlFor="custom-place-name" className="text-xs font-bold text-text-secondary mb-1.5 block">
+                                Place Name
+                            </label>
+                            <input
+                                id="custom-place-name"
+                                type="text"
+                                placeholder="e.g. Victoria Island Cafe"
+                                value={customLocation.name}
+                                onChange={(e) => setCustomLocation((p) => ({ ...p, name: e.target.value }))}
+                                className="w-full min-h-[44px] px-3 bg-bg-base rounded-xl border border-border-default focus:border-border-accent outline-none text-sm text-text-primary"
+                                required
+                            />
+                        </div>
+                        <div>
+                            <label htmlFor="custom-place-city" className="text-xs font-bold text-text-secondary mb-1.5 block">
+                                City (optional)
+                            </label>
+                            <input
+                                id="custom-place-city"
+                                type="text"
+                                value={customLocation.city}
+                                onChange={(e) => setCustomLocation((p) => ({ ...p, city: e.target.value }))}
+                                className="w-full min-h-[44px] px-3 bg-bg-base rounded-xl border border-border-default focus:border-border-accent outline-none text-sm text-text-primary"
+                            />
+                        </div>
+                        <div className="grid grid-cols-2 gap-3">
+                            <div>
+                                <label htmlFor="custom-place-state" className="text-xs font-bold text-text-secondary mb-1.5 block">
+                                    State (optional)
+                                </label>
+                                <input
+                                    id="custom-place-state"
+                                    type="text"
+                                    value={customLocation.state}
+                                    onChange={(e) => setCustomLocation((p) => ({ ...p, state: e.target.value }))}
+                                    className="w-full min-h-[44px] px-3 bg-bg-base rounded-xl border border-border-default focus:border-border-accent outline-none text-sm text-text-primary"
+                                />
+                            </div>
+                            <div>
+                                <label htmlFor="custom-place-country" className="text-xs font-bold text-text-secondary mb-1.5 block">
+                                    Country
+                                </label>
+                                <input
+                                    id="custom-place-country"
+                                    type="text"
+                                    value={customLocation.country}
+                                    onChange={(e) => setCustomLocation((p) => ({ ...p, country: e.target.value }))}
+                                    className="w-full min-h-[44px] px-3 bg-bg-base rounded-xl border border-border-default focus:border-border-accent outline-none text-sm text-text-primary"
+                                    required
+                                />
+                            </div>
+                        </div>
+
+                        <div className="flex gap-3 pt-2">
+                            <button
+                                type="button"
+                                onClick={() => setIsCustomLocationMode(false)}
+                                disabled={isCreatingLocation}
+                                className="flex-1 min-h-[44px] rounded-xl border border-border-default text-sm font-bold text-text-primary hover:bg-bg-muted transition-colors disabled:opacity-60"
+                            >
+                                Back
+                            </button>
+                            <button
+                                type="submit"
+                                disabled={isCreatingLocation}
+                                className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-brand-primary text-sm font-bold text-on-brand hover:bg-primary-hover transition-colors disabled:opacity-60"
+                            >
+                                {isCreatingLocation ? (
+                                    <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                                ) : (
+                                    'Create Place'
+                                )}
+                            </button>
+                        </div>
+                    </form>
                 )}
-            </AnimatePresence>
+            </Dialog>
         </>
     );
 };

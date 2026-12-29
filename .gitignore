@@ -1,14 +1,27 @@
+# Environment variables
 .env
+.env.*
+!.env.example
+
+# Credentials and secrets
+*service-account*.json
+*-credentials*.json
+google_credentials.json
+
+# Python
 venv/
+.venv/
 __pycache__/
+*.py[cod]
+*$py.class
+
+# Node / Next.js / Vercel
 node_modules/
 dist/
 build/
 .next/
 out/
 .vercel
-google_credentials.json
-wetalk-uploader-bot-482516-9aa713317e9f.json
 
 # Celery
 celerybeat-schedule*
@@ -20,20 +33,22 @@ celerybeat.pid
 # Logs
 *.log
 
-# Testing and Coverage
+# Testing, linting, typechecking, and coverage
 .pytest_cache/
+.ruff_cache/
+.mypy_cache/
 .coverage
 htmlcov/
+test-results/
+playwright-report/
+blob-report/
 verification/
 tests/screenshots/
 tests/videos/
-*.png
-*.webm
+audit_*.png
+frontend/audit_*.png
 
-# IDEs
+# OS & IDEs
+.DS_Store
 .vscode/
 .idea/
-
-# Byte-compiled / optimized / DLL files
-*.py[cod]
-*$py.class

@@ -1,9 +1,8 @@
 "use client";
 import React, { useState, useRef, useEffect } from 'react';
-import { Play, Volume2, VolumeX, Maximize2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Play, Volume2, VolumeX, Maximize2, ChevronLeft, ChevronRight, ImageOff } from 'lucide-react';
 import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
-
 import { useVideo } from '../context/VideoContext';
 import VideoPlayer from './VideoPlayer';
 
@@ -11,94 +10,88 @@ function cn(...inputs) {
     return twMerge(clsx(inputs));
 }
 
-const MediaRenderer = ({ media, postId, onDoubleTap, onClick, showImmersiveIcon = true, forcePause = false, initialIndex = 0, onIndexChange }) => {
+const getMediaUrl = (mediaItem, isVideo) => {
+    const rawUrl = mediaItem?.view_link || mediaItem?.url || '';
+    if (!rawUrl) return '';
+    if (isVideo) {
+        return rawUrl.replace(/\.(jpg|jpeg|png|webp)$/i, '.mp4');
+    }
+    return rawUrl;
+};
+
+const isItemVideo = (item) => {
+    if (!item) return false;
+    return Boolean(
+        item.media_type?.startsWith('video') ||
+        item.file_type === 'video' ||
+        item.view_link?.includes('/video/upload/')
+    );
+};
+
+const MediaRenderer = ({
+    media,
+    postId,
+    onDoubleTap,
+    onClick,
+    showImmersiveIcon = true,
+    forcePause = false,
+    initialIndex = 0,
+    onIndexChange,
+}) => {
     const { isMuted, toggleMute, activeVideoId, playVideo } = useVideo();
     const [currentIndex, setCurrentIndex] = useState(initialIndex);
     const [isPlaying, setIsPlaying] = useState(false);
+    const [failedImages, setFailedImages] = useState(() => new Set());
     const videoRef = useRef(null);
-
-    const getVideoUrl = (mediaItem) => {
-        const rawUrl = mediaItem?.view_link || mediaItem?.url;
-        if (!rawUrl) return '';
-        // If it's a video, ensure we have the video file extension
-        if (mediaItem?.media_type?.startsWith('video')) {
-            return rawUrl.replace(/\.(jpg|jpeg|png|webp)$/i, '.mp4');
-        }
-        return rawUrl;
-    };
-
-    const handleNext = (e) => {
-        e.stopPropagation();
-        const next = (currentIndex + 1) % media.length;
-        setCurrentIndex(next);
-        onIndexChange?.(next);
-    };
-
-    const handlePrev = (e) => {
-        e.stopPropagation();
-        const next = (currentIndex - 1 + media.length) % media.length;
-        setCurrentIndex(next);
-        onIndexChange?.(next);
-    };
-
-    const togglePlay = (e) => {
-        e.stopPropagation();
-        if (videoRef.current) {
-            if (isPlaying) {
-                videoRef.current.pause();
-            } else {
-                videoRef.current.play();
-                playVideo(postId);
-            }
-        }
-    };
-
-    const handleToggleMute = (e) => {
-        e.stopPropagation();
-        toggleMute();
-    };
+    const touchStartRef = useRef(null);
 
     useEffect(() => {
         setCurrentIndex(initialIndex);
     }, [initialIndex]);
 
-    const currentMedia = media?.[currentIndex];
-    const isVideo = !!(currentMedia?.media_type?.startsWith('video') || currentMedia?.file_type === 'video');
-    // Prefer HLS -> Optimized -> View Link (fixed)
-    const hlsUrl = currentMedia?.hls_url;
-    const optimizedUrl = currentMedia?.optimized_url || (currentMedia ? getVideoUrl(currentMedia) : '');
-    const thumbUrl = currentMedia?.thumbnail_url || currentMedia?.view_link?.replace(/\.[^/.]+$/, ".jpg");
+    const safeMedia = Array.isArray(media) ? media : [];
+    const boundedIndex = safeMedia.length > 0 ? Math.min(currentIndex, safeMedia.length - 1) : 0;
+    const currentMedia = safeMedia[boundedIndex];
+    const isVideo = isItemVideo(currentMedia);
 
-    // For display, if it's video, we pass hlsUrl as src and optimizedUrl as fallback
-    const videoSrc = hlsUrl || optimizedUrl;
-    const displayUrl = isVideo ? videoSrc : (currentMedia ? getVideoUrl(currentMedia) : '');
+    const hlsUrl = currentMedia?.hls_url || '';
+    const optimizedUrl = currentMedia?.optimized_url || (currentMedia ? getMediaUrl(currentMedia, isVideo) : '');
+    const thumbUrl = currentMedia?.thumbnail_url ||
+        (isVideo && currentMedia?.view_link ? currentMedia.view_link.replace(/\.[^/.]+$/, '.jpg') : undefined);
 
-    useEffect(() => {
-        if (isVideo && videoRef.current) {
-            videoRef.current.muted = isMuted;
-        }
-    }, [isMuted, isVideo]);
+    const videoSrc = isVideo ? (hlsUrl || optimizedUrl) : '';
+    const displayUrl = isVideo ? videoSrc : getMediaUrl(currentMedia, false);
 
     useEffect(() => {
         if (isVideo && videoRef.current) {
-            const observer = new IntersectionObserver(
-                ([entry]) => {
-                    if (!entry.isIntersecting && isPlaying) {
-                        videoRef.current.pause();
-                        setIsPlaying(false);
-                    }
-                },
-                { threshold: 0.5 } // 50% visibility threshold
-            );
-
-            // Handle custom component ref exposing 'node'
-            const node = videoRef.current.node || videoRef.current;
-            if (node instanceof Element) {
-                observer.observe(node);
-            }
-            return () => observer.disconnect();
+            videoRef.current.muted = Boolean(isMuted);
         }
-    }, [isVideo, isPlaying, currentIndex]); // Add currentIndex to ensure re-observe on slide change
+    }, [isMuted, isVideo, boundedIndex]);
+
+    useEffect(() => {
+        if (!isVideo) {
+            setIsPlaying(false);
+            return undefined;
+        }
+        const player = videoRef.current;
+        if (!player) return undefined;
+
+        const node = player.node || player;
+        if (!(node instanceof Element)) return undefined;
+
+        const observer = new IntersectionObserver(
+            ([entry]) => {
+                if (!entry.isIntersecting && isPlaying) {
+                    player.pause();
+                    setIsPlaying(false);
+                }
+            },
+            { threshold: 0.5 }
+        );
+
+        observer.observe(node);
+        return () => observer.disconnect();
+    }, [isVideo, isPlaying, boundedIndex]);
 
     useEffect(() => {
         if (isVideo && videoRef.current) {
@@ -107,21 +100,97 @@ const MediaRenderer = ({ media, postId, onDoubleTap, onClick, showImmersiveIcon 
                 setIsPlaying(false);
             }
         }
-    }, [activeVideoId, postId, isPlaying, isVideo, forcePause, currentIndex]);
+    }, [activeVideoId, postId, isPlaying, isVideo, forcePause, boundedIndex]);
 
-    if (!media || media.length === 0 || !currentMedia) return null;
+    if (!currentMedia) return null;
 
-    const isCarousel = media.length > 1;
+    const isCarousel = safeMedia.length > 1;
+
+    const goToSlide = (nextIndex) => {
+        const clamped = (nextIndex + safeMedia.length) % safeMedia.length;
+        setCurrentIndex(clamped);
+        setIsPlaying(false);
+        onIndexChange?.(clamped);
+    };
+
+    const handleNext = (e) => {
+        e.stopPropagation();
+        goToSlide(boundedIndex + 1);
+    };
+
+    const handlePrev = (e) => {
+        e.stopPropagation();
+        goToSlide(boundedIndex - 1);
+    };
+
+    const handleTouchStart = (e) => {
+        if (!isCarousel || e.touches.length !== 1) return;
+        touchStartRef.current = {
+            x: e.touches[0].clientX,
+            y: e.touches[0].clientY,
+        };
+    };
+
+    const handleTouchEnd = (e) => {
+        if (!isCarousel || !touchStartRef.current || e.changedTouches.length !== 1) return;
+        const dx = e.changedTouches[0].clientX - touchStartRef.current.x;
+        const dy = e.changedTouches[0].clientY - touchStartRef.current.y;
+        touchStartRef.current = null;
+
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+            if (dx < 0) {
+                goToSlide(boundedIndex + 1);
+            } else {
+                goToSlide(boundedIndex - 1);
+            }
+        }
+    };
+
+    const togglePlay = (e) => {
+        e.stopPropagation();
+        if (!videoRef.current) return;
+        if (isPlaying) {
+            videoRef.current.pause();
+            setIsPlaying(false);
+        } else {
+            const p = videoRef.current.play();
+            if (p && typeof p.catch === 'function') {
+                p.catch(() => {});
+            }
+            setIsPlaying(true);
+            playVideo(postId);
+        }
+    };
+
+    const handleToggleMute = (e) => {
+        e.stopPropagation();
+        toggleMute();
+    };
+
+    const handleExpandClick = (e) => {
+        e.stopPropagation();
+        onClick?.();
+    };
+
+    const imageFailed = !isVideo && (!displayUrl || failedImages.has(displayUrl));
 
     return (
         <div
-            className="relative group rounded-xl overflow-hidden bg-black aspect-square max-h-[600px] flex items-center justify-center cursor-pointer mx-auto"
+            className="relative group rounded-xl overflow-hidden bg-black aspect-square max-h-[600px] w-full flex items-center justify-center cursor-pointer mx-auto select-none"
             onClick={onClick}
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
         >
             {isVideo ? (
-                <div className="relative w-full h-full flex items-center justify-center" onClick={togglePlay} onDoubleClick={() => onDoubleTap?.()}>
+                <div
+                    className="relative w-full h-full flex items-center justify-center"
+                    onClick={togglePlay}
+                    onDoubleClick={(e) => {
+                        e.stopPropagation();
+                        onDoubleTap?.();
+                    }}
+                >
                     <VideoPlayer
-                        key={videoSrc} // Force a fresh component instance when source changes
                         ref={videoRef}
                         src={videoSrc}
                         fallbackSrc={optimizedUrl}
@@ -129,33 +198,68 @@ const MediaRenderer = ({ media, postId, onDoubleTap, onClick, showImmersiveIcon 
                         className="w-full h-full object-contain"
                         loop
                         playsInline
-                        autoPlay={isPlaying} // Sync internal video state with parent 'playing' state
+                        muted={Boolean(isMuted)}
+                        autoPlay={isPlaying && !forcePause}
                         onPlay={() => setIsPlaying(true)}
                         onPause={() => setIsPlaying(false)}
                         crossOrigin="anonymous"
+                        aria-label={currentMedia.alt || 'Post video'}
                     />
 
-                    {/* Video Controls */}
+                    {/* Play Indicator */}
                     <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                         {!isPlaying && (
-                            <div className="bg-black/40 p-4 rounded-full backdrop-blur-sm">
-                                <Play className="text-white fill-white size-8" />
+                            <div className="bg-black/55 p-4 rounded-full backdrop-blur-sm border border-white/15">
+                                <Play className="text-white fill-white size-8" aria-hidden="true" />
                             </div>
                         )}
                     </div>
 
-                    <div className="absolute bottom-4 right-4 flex gap-2 pointer-events-auto">
+                    {/* Mute Button */}
+                    <div className="absolute bottom-3 right-3 flex gap-2 pointer-events-auto z-20">
                         <button
+                            type="button"
                             onClick={handleToggleMute}
-                            className="p-2 rounded-full bg-black/40 text-white backdrop-blur-md hover:bg-black/60 transition-all"
+                            aria-label={isMuted ? 'Unmute video' : 'Mute video'}
+                            aria-pressed={!isMuted}
+                            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-md hover:bg-black/80 transition-colors border border-white/15"
                         >
-                            {isMuted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
+                            {isMuted ? (
+                                <VolumeX className="size-5" aria-hidden="true" />
+                            ) : (
+                                <Volume2 className="size-5" aria-hidden="true" />
+                            )}
                         </button>
                     </div>
                 </div>
             ) : (
-                <div className="relative w-full h-full flex items-center justify-center" onDoubleClick={() => onDoubleTap?.()}>
-                    <img src={displayUrl} alt="Post content" className="w-full h-full object-contain" />
+                <div
+                    className="relative w-full h-full flex items-center justify-center"
+                    onDoubleClick={(e) => {
+                        e.stopPropagation();
+                        onDoubleTap?.();
+                    }}
+                >
+                    {imageFailed ? (
+                        <div className="flex flex-col items-center justify-center gap-2 text-white/75 p-6">
+                            <ImageOff className="size-8" aria-hidden="true" />
+                            <span className="text-xs font-medium">Image unavailable</span>
+                        </div>
+                    ) : (
+                        <img
+                            src={displayUrl}
+                            alt={currentMedia.alt || 'Post media'}
+                            className="w-full h-full object-contain"
+                            loading="lazy"
+                            onError={() => {
+                                setFailedImages((prev) => {
+                                    const next = new Set(prev);
+                                    next.add(displayUrl);
+                                    return next;
+                                });
+                            }}
+                        />
+                    )}
                 </div>
             )}
 
@@ -163,45 +267,69 @@ const MediaRenderer = ({ media, postId, onDoubleTap, onClick, showImmersiveIcon 
             {isCarousel && (
                 <>
                     <button
+                        type="button"
                         onClick={handlePrev}
-                        className="absolute left-2 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/40 text-white opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/60 z-20"
+                        aria-label="Previous slide"
+                        className="absolute left-2 top-1/2 -translate-y-1/2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-black/60 text-white opacity-90 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-black/80 z-20 border border-white/10"
                     >
-                        <ChevronLeft className="size-5 sm:size-6" />
+                        <ChevronLeft className="size-5 sm:size-6" aria-hidden="true" />
                     </button>
                     <button
+                        type="button"
                         onClick={handleNext}
-                        className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/40 text-white opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/60 z-20"
+                        aria-label="Next slide"
+                        className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-black/60 text-white opacity-90 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-black/80 z-20 border border-white/10"
                     >
-                        <ChevronRight className="size-5 sm:size-6" />
+                        <ChevronRight className="size-5 sm:size-6" aria-hidden="true" />
                     </button>
 
-                    {/* Dots */}
-                    <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-1.5 px-2 py-1 rounded-full bg-black/20 backdrop-blur-md z-20">
-                        {media.map((_, idx) => (
-                            <div
+                    {/* Clickable Slide Dots */}
+                    <div
+                        className="absolute bottom-2 left-1/2 -translate-x-1/2 flex items-center max-w-[calc(100%-8rem)] overflow-x-auto hide-scrollbar rounded-full bg-black/35 backdrop-blur-md z-20 px-1"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        {safeMedia.map((_, idx) => (
+                            <button
                                 key={idx}
-                                className={cn(
-                                    "size-1.5 rounded-full transition-all",
-                                    idx === currentIndex ? "bg-white scale-125" : "bg-white/50"
-                                )}
-                            />
+                                type="button"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    goToSlide(idx);
+                                }}
+                                aria-label={`Go to slide ${idx + 1} of ${safeMedia.length}`}
+                                aria-current={idx === boundedIndex ? 'true' : undefined}
+                                className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full focus-visible:outline-white"
+                            >
+                                <span
+                                    className={cn(
+                                        'size-2 rounded-full transition-all',
+                                        idx === boundedIndex ? 'bg-white scale-125' : 'bg-white/50 hover:bg-white/80'
+                                    )}
+                                />
+                            </button>
                         ))}
                     </div>
 
                     {/* Index Badge */}
-                    <div className="absolute top-4 left-4 px-2 py-1 rounded-full bg-black/50 backdrop-blur-md text-white text-[10px] font-bold z-20">
-                        {currentIndex + 1} / {media.length}
+                    <div
+                        className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/65 backdrop-blur-md text-white text-xs font-semibold z-20"
+                        aria-live="polite"
+                    >
+                        {boundedIndex + 1} / {safeMedia.length}
                     </div>
                 </>
             )}
 
-            {/* Immersive Icon (Maximize) */}
-            {showImmersiveIcon && (
-                <div className="absolute top-4 right-4 z-20 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <div className="p-2 rounded-lg bg-black/40 backdrop-blur-md text-white border border-white/10 text-xs">
-                        <Maximize2 className="size-4 sm:size-5" />
-                    </div>
-                </div>
+            {/* Expand Button */}
+            {showImmersiveIcon && onClick && (
+                <button
+                    type="button"
+                    onClick={handleExpandClick}
+                    aria-label="View full screen"
+                    className="absolute top-3 right-3 z-20 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-black/60 backdrop-blur-md text-white border border-white/15 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-black/80"
+                >
+                    <Maximize2 className="size-4 sm:size-5" aria-hidden="true" />
+                </button>
             )}
         </div>
     );

@@ -1,7 +1,8 @@
+"use client";
 import React from 'react';
 import { motion } from 'framer-motion';
 
-const Skeleton = ({ className, variant = 'rect' }) => {
+const Skeleton = ({ className = '', variant = 'rect' }) => {
     const variants = {
         circle: 'rounded-full',
         rect: 'rounded-xl',
@@ -9,7 +10,10 @@ const Skeleton = ({ className, variant = 'rect' }) => {
     };
 
     return (
-        <div className={`relative overflow-hidden bg-bg-muted ${variants[variant]} ${className}`}>
+        <div
+            aria-hidden="true"
+            className={`relative overflow-hidden bg-bg-muted ${variants[variant] || variants.rect} ${className}`}
+        >
             <motion.div
                 initial={{ x: '-100%' }}
                 animate={{ x: '100%' }}
