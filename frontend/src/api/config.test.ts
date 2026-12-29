@@ -7,17 +7,17 @@ describe('getWsUrl', () => {
     });
 
     it('converts http API_BASE_URL to ws and normalizes slashes', async () => {
-        vi.stubEnv('NEXT_PUBLIC_API_URL', 'http://api.local:8000/api/v1///');
+        vi.stubEnv('NEXT_PUBLIC_API_URL', 'http://localhost:8000/api/v1///');
         vi.stubEnv('NEXT_PUBLIC_WS_URL', '');
         vi.resetModules();
 
         const { API_BASE_URL, getWsUrl } = await import('./config');
-        expect(API_BASE_URL).toBe('http://api.local:8000/api/v1');
+        expect(API_BASE_URL).toBe('http://localhost:8000/api/v1');
         expect(getWsUrl('conversations/ws')).toBe(
-            'ws://api.local:8000/api/v1/conversations/ws'
+            'ws://localhost:8000/api/v1/conversations/ws'
         );
         expect(getWsUrl('/notifications/ws')).toBe(
-            'ws://api.local:8000/api/v1/notifications/ws'
+            'ws://localhost:8000/api/v1/notifications/ws'
         );
     });
 
