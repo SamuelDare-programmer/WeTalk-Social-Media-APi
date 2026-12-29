@@ -1,11 +1,62 @@
 "use client";
-import React, { useState, useEffect } from 'react';
-import { useNavigate, Link, useLocation } from '../lib/react-router-dom';
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import axios from '../api/axios';
 import SEO from '../components/SEO';
-import { Sun, Moon, User, Eye, EyeOff, LayoutGrid, AlertCircle, Loader2, CheckCircle, Mail, Edit2 } from 'lucide-react';
+import Dialog from '../components/ui/Dialog';
+import { useToast } from '../components/ui/ToastProvider';
+import { extractApiError } from '../utils/errors';
+import {
+    AlertCircle,
+    CheckCircle,
+    Edit2,
+    Eye,
+    EyeOff,
+    Loader2,
+    Mail,
+    Moon,
+    Sun,
+    User,
+} from 'lucide-react';
+
+function AuthBrandPanel({ headline, subtitle }) {
+    return (
+        <div className="hidden md:flex md:w-5/12 relative bg-gradient-to-br from-[#4E140E] via-[#7A1C14] to-[#2A0A08] overflow-hidden flex-col justify-between p-10 text-white">
+            <img
+                src="/media/auth-ambient.svg"
+                alt=""
+                aria-hidden="true"
+                className="absolute inset-0 w-full h-full object-cover opacity-55"
+            />
+            <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-t from-[#1A0A08]/90 via-[#4E140E]/55 to-[#7A1C14]/40"
+            />
+            <div className="relative z-10 flex items-center gap-3">
+                <div className="size-10 rounded-2xl bg-accent-gold text-on-gold flex items-center justify-center font-display font-black text-xl shadow-lg">
+                    A
+                </div>
+                <span className="font-display font-black text-2xl tracking-tight text-white">
+                    AURA
+                </span>
+            </div>
+            <div className="relative z-10 space-y-3">
+                <p className="font-display text-3xl font-bold leading-tight text-white">
+                    {headline}
+                </p>
+                <p className="text-sm text-[#FDF0CC]/90 leading-relaxed max-w-xs">
+                    {subtitle}
+                </p>
+            </div>
+            <div className="relative z-10 text-xs text-[#F0C8A8]/85">
+                Warm conversations. Real moments.
+            </div>
+        </div>
+    );
+}
 
 const Login = () => {
     const [username, setUsername] = useState('');
@@ -15,61 +66,91 @@ const Login = () => {
     const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
     const [shake, setShake] = useState(false);
+    const [notice, setNotice] = useState('');
+
+    // Email verification recovery modal state
     const [unverifiedEmail, setUnverifiedEmail] = useState(null);
     const [showUpdateEmail, setShowUpdateEmail] = useState(false);
     const [newEmail, setNewEmail] = useState('');
     const [updatePassword, setUpdatePassword] = useState('');
-    const [resendSuccess, setResendSuccess] = useState('');
-    const [resendLoading, setResendLoading] = useState(false);
-    const [verificationSuccess, setVerificationSuccess] = useState(false);
-    const navigate = useNavigate();
-    const location = useLocation();
+    const [showUpdatePassword, setShowUpdatePassword] = useState(false);
+    const [verifyError, setVerifyError] = useState('');
+    const [verifySuccess, setVerifySuccess] = useState('');
+    const [verifyLoading, setVerifyLoading] = useState(false);
+
+    const router = useRouter();
+    const searchParams = useSearchParams();
     const { login } = useAuth();
     const { isDarkMode, toggleTheme } = useTheme();
+    const toast = useToast();
 
     useEffect(() => {
-        const queryParams = new URLSearchParams(location.search);
-        if (queryParams.get('verified') === 'true') {
-            setVerificationSuccess(true);
-            // Clear the query parameter without refreshing the page
-            navigate('/login', { replace: true });
+        if (searchParams?.get('verified') === 'true') {
+            setNotice('Your email has been verified. You can now log in.');
+            toast.success('Account verified! You can now log in.');
+            router.replace('/login');
+        } else if (searchParams?.get('email_changed') === 'true') {
+            setNotice('Your email address has been updated. Please log in with your new email.');
+            toast.success('Email updated! Please log in.');
+            router.replace('/login');
         }
-    }, [location, navigate]);
+    }, [searchParams, router, toast]);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
         setError('');
-        setUnverifiedEmail(null);
-        setResendSuccess('');
+        setNotice('');
+        setVerifyError('');
+        setVerifySuccess('');
         setLoading(true);
 
         try {
             const params = new URLSearchParams();
-            params.append('username', username);
+            params.append('username', username.trim());
             params.append('password', password);
 
             const response = await axios.post('/auth/users/login', params, {
                 headers: {
-                    'Content-Type': 'application/x-www-form-urlencoded'
-                }
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
             });
 
-            if (response.data.access_token) {
+            if (response.data?.access_token) {
                 const { access_token, refresh_token } = response.data;
                 await login(access_token, refresh_token, rememberMe);
-                navigate('/');
+                router.push('/');
+            } else {
+                throw new Error('Missing access token in response.');
             }
         } catch (err) {
-            console.error('Login error', err);
             const errorData = err.response?.data;
-
-            if (errorData?.error_code === 'email_not_verified' || err.response?.status === 403) {
-                setUnverifiedEmail(errorData?.email || username);
-                setError(errorData?.message || 'Email not verified');
-            } else if (errorData?.error_code === 'invalid_credentials' || errorData?.error_code === 'user_not_found') {
-                setError('Invalid username or password');
+            if (
+                errorData?.error_code === 'email_not_verified' ||
+                err.response?.status === 403
+            ) {
+                const msg = extractApiError(
+                    err,
+                    'Please verify your email address before logging in.'
+                );
+                setUnverifiedEmail(errorData?.email || username.trim());
+                setVerifyError('');
+                setVerifySuccess('');
+                setShowUpdateEmail(false);
+                setError(msg);
+            } else if (
+                errorData?.error_code === 'invalid_credentials' ||
+                errorData?.error_code === 'user_not_found'
+            ) {
+                const msg = 'Invalid username, email, or password.';
+                setError(msg);
+                toast.error(msg);
             } else {
-                setError(errorData?.message || errorData?.detail || 'Invalid username or password');
+                const msg = extractApiError(
+                    err,
+                    'Invalid username, email, or password.'
+                );
+                setError(msg);
+                toast.error(msg);
             }
 
             setShake(true);
@@ -80,38 +161,57 @@ const Login = () => {
     };
 
     const handleResendVerification = async () => {
-        setResendLoading(true);
-        setError('');
-        setResendSuccess('');
+        if (!unverifiedEmail) return;
+        setVerifyLoading(true);
+        setVerifyError('');
+        setVerifySuccess('');
         try {
-            await axios.post('/auth/users/resend-verification', { email: unverifiedEmail });
-            setResendSuccess('Verification email sent! Please check your inbox.');
+            await axios.post('/auth/users/resend-verification', {
+                email: unverifiedEmail,
+            });
+            const msg = 'Verification email sent! Please check your inbox.';
+            setVerifySuccess(msg);
+            toast.success(msg);
         } catch (err) {
-            setError(err.response?.data?.message || 'Failed to resend verification email.');
+            const msg = extractApiError(err, 'Failed to resend verification email.');
+            setVerifyError(msg);
         } finally {
-            setResendLoading(false);
+            setVerifyLoading(false);
         }
     };
 
     const handleUpdateEmail = async (e) => {
         e.preventDefault();
-        setResendLoading(true);
-        setError('');
-        setResendSuccess('');
+        setVerifyLoading(true);
+        setVerifyError('');
+        setVerifySuccess('');
         try {
             await axios.post('/auth/users/update-unverified-email', {
                 current_email: unverifiedEmail,
-                new_email: newEmail,
-                password: updatePassword
+                new_email: newEmail.trim(),
+                password: updatePassword,
             });
-            setResendSuccess('Email updated and verification link sent to your new email.');
-            setUnverifiedEmail(newEmail);
+            const updated = newEmail.trim();
+            setUnverifiedEmail(updated);
             setShowUpdateEmail(false);
+            setNewEmail('');
+            setUpdatePassword('');
+            const msg = `Email updated and verification link sent to ${updated}.`;
+            setVerifySuccess(msg);
+            toast.success(msg);
         } catch (err) {
-            setError(err.response?.data?.message || 'Failed to update email.');
+            setVerifyError(extractApiError(err, 'Failed to update email address.'));
         } finally {
-            setResendLoading(false);
+            setVerifyLoading(false);
         }
+    };
+
+    const closeVerificationDialog = () => {
+        setUnverifiedEmail(null);
+        setShowUpdateEmail(false);
+        setVerifyError('');
+        setVerifySuccess('');
+        setUpdatePassword('');
     };
 
     return (
@@ -120,286 +220,351 @@ const Login = () => {
                 title="Login"
                 description="Log in to your Aura account to connect with your friends and pick up right where you left off."
             />
-            <style>{`
-                @keyframes subtle-zoom {
-                    0% { transform: scale(1); }
-                    50% { transform: scale(1.1); }
-                    100% { transform: scale(1); }
-                }
-                .animate-subtle-zoom {
-                    animation: subtle-zoom 20s ease-in-out infinite;
-                }
-                @keyframes shake {
-                    0%, 100% { transform: translateX(0); }
-                    10%, 30%, 50%, 70%, 90% { transform: translateX(-4px); }
-                    20%, 40%, 60%, 80% { transform: translateX(4px); }
-                }
-                .animate-shake {
-                    animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
-                }
-            `}</style>
-            {/* Verification Success Toast */}
-            {verificationSuccess && (
-                <div className="fixed top-6 left-1/2 transform -translate-x-1/2 z-[70] animate-in fade-in slide-in-from-top-5 duration-300">
-                    <div className="backdrop-blur-xl bg-green-500/90 border border-green-400 shadow-2xl rounded-2xl px-6 py-4 flex items-center gap-4 min-w-[320px]">
-                        <div className="flex items-center justify-center w-10 h-10 rounded-full bg-white/20">
-                            <CheckCircle className="size-6 text-white" />
-                        </div>
-                        <div className="flex-1">
-                            <h4 className="font-bold text-sm text-white font-display">Account Verified</h4>
-                            <p className="text-xs text-green-50 text-medium mt-0.5">Your email has been successfully verified. You can now log in.</p>
-                        </div>
-                        <button aria-label="Close verification success message" onClick={() => setVerificationSuccess(false)} className="text-white/60 hover:text-white transition-colors">
-                            <span className="text-xl">×</span>
-                        </button>
-                    </div>
-                </div>
-            )}
 
-            {/* Notification Toast (Error handling) */}
-            {error && !unverifiedEmail && (
-                <div className="fixed top-6 left-1/2 transform -translate-x-1/2 z-[60] animate-in fade-in slide-in-from-top-5 duration-300">
-                    <div className="backdrop-blur-xl bg-bg-surface/60 border border-border-default shadow-2xl rounded-2xl px-6 py-4 flex items-center gap-4 min-w-[320px] max-w-md">
-                        <div className="flex items-center justify-center w-10 h-10 rounded-full bg-red-100/50 dark:bg-red-900/30 shadow-inner">
-                            <AlertCircle className="size-6 text-red-600 dark:text-red-400" />
-                        </div>
-                        <div className="flex-1">
-                            <h4 className="font-bold text-sm text-text-primary font-display">Login Failed</h4>
-                            <p className="text-xs text-text-secondary font-medium mt-0.5">{error}</p>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {/* Email Verification Options */}
-            {unverifiedEmail && (
-                <div className="fixed top-6 left-1/2 transform -translate-x-1/2 z-[60] animate-in fade-in slide-in-from-top-5 duration-300 w-full max-w-md px-4">
-                    <div className="backdrop-blur-xl bg-bg-surface/80 border border-border-default shadow-2xl rounded-2xl p-6 flex flex-col gap-4">
-                        <div className="flex items-center gap-4">
-                            <div className="flex items-center justify-center w-12 h-12 rounded-full bg-brand-tint/30">
-                                <Mail className="size-6 text-brand-primary" />
-                            </div>
-                            <div className="flex-1">
-                                <h4 className="font-bold text-lg text-text-primary font-display">Verify your email</h4>
-                                <p className="text-sm text-text-secondary">We sent an email to <span className="font-semibold text-brand-primary">{unverifiedEmail}</span>. Please check your inbox and click the link to verify.</p>
-                            </div>
-                        </div>
-
-                        {!showUpdateEmail ? (
-                            <div className="flex flex-col gap-2 mt-2">
-                                <button
-                                    onClick={handleResendVerification}
-                                    disabled={resendLoading}
-                                    className="w-full bg-brand-primary hover:bg-brand-mid text-white font-bold py-2.5 px-4 rounded-lg shadow-md transition-all flex items-center justify-center gap-2 disabled:opacity-50"
-                                >
-                                    {resendLoading ? <Loader2 className="size-4 animate-spin" /> : "Resend Verification Email"}
-                                </button>
-                                <button
-                                    onClick={() => setShowUpdateEmail(true)}
-                                    className="w-full bg-bg-subtle hover:bg-bg-muted text-text-secondary font-medium py-2 px-4 rounded-lg transition-all flex items-center justify-center gap-2"
-                                >
-                                    <Edit2 className="size-4" /> Change Email Address
-                                </button>
-                                <button
-                                    onClick={() => setUnverifiedEmail(null)}
-                                    className="text-text-tertiary text-xs mt-2 hover:underline"
-                                >
-                                    Dismiss
-                                </button>
-                            </div>
-                        ) : (
-                            <form onSubmit={handleUpdateEmail} className="flex flex-col gap-3 mt-2">
-                                <div className="space-y-1">
-                                    <label htmlFor="newEmail" className="text-[10px] font-bold uppercase text-text-tertiary ml-1">New Email Address</label>
-                                    <input
-                                        id="newEmail"
-                                        type="email"
-                                        value={newEmail}
-                                        onChange={(e) => setNewEmail(e.target.value)}
-                                        placeholder="Enter new email"
-                                        required
-                                        className="w-full px-4 py-2 rounded-lg border border-border-default bg-bg-base text-sm focus:ring-2 focus:ring-brand-primary focus:outline-none"
-                                    />
-                                </div>
-                                <div className="space-y-1">
-                                    <label htmlFor="updatePassword" className="text-[10px] font-bold uppercase text-text-tertiary ml-1">Password to Confirm</label>
-                                    <input
-                                        id="updatePassword"
-                                        type="password"
-                                        value={updatePassword}
-                                        onChange={(e) => setUpdatePassword(e.target.value)}
-                                        placeholder="Enter your password"
-                                        required
-                                        className="w-full px-4 py-2 rounded-lg border border-border-default bg-bg-base text-sm focus:ring-2 focus:ring-brand-primary focus:outline-none"
-                                    />
-                                </div>
-                                <div className="flex gap-2 mt-2">
-                                    <button
-                                        type="submit"
-                                        disabled={resendLoading}
-                                        className="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-2 rounded-lg shadow-md transition-all flex items-center justify-center gap-2 disabled:opacity-50"
-                                    >
-                                        {resendLoading ? <Loader2 className="size-4 animate-spin" /> : "Update & Resend"}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => setShowUpdateEmail(false)}
-                                        className="flex-1 bg-bg-subtle text-text-secondary font-bold py-2 rounded-lg transition-all"
-                                    >
-                                        Cancel
-                                    </button>
-                                </div>
-                            </form>
-                        )}
-                    </div>
-                </div>
-            )}
-
-            {/* Success Toast */}
-            {resendSuccess && (
-                <div className="fixed top-6 left-1/2 transform -translate-x-1/2 z-[70] animate-in fade-in slide-in-from-top-5 duration-300">
-                    <div className="backdrop-blur-xl bg-green-500/90 border border-green-400 shadow-2xl rounded-2xl px-6 py-4 flex items-center gap-4 min-w-[320px]">
-                        <div className="flex items-center justify-center w-10 h-10 rounded-full bg-white/20">
-                            <CheckCircle className="size-6 text-white" />
-                        </div>
-                        <div className="flex-1">
-                            <h4 className="font-bold text-sm text-white font-display">Success</h4>
-                            <p className="text-xs text-green-50 text-medium mt-0.5">{resendSuccess}</p>
-                        </div>
-                        <button aria-label="Close resend success message" onClick={() => setResendSuccess('')} className="text-white/60 hover:text-white transition-colors">
-                            <span className="text-xl">×</span>
-                        </button>
-                    </div>
-                </div>
-            )}
-
-            {/* Theme Toggle */}
             <button
+                type="button"
                 onClick={toggleTheme}
-                aria-label="Toggle Theme"
-                className="fixed top-6 right-6 z-50 p-3 rounded-full bg-bg-surface text-text-primary shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-300 border border-border-default group focus:outline-none"
+                aria-label={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+                className="fixed top-4 right-4 z-40 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-bg-surface text-text-primary shadow-md hover:bg-bg-subtle transition-colors border border-border-default"
             >
                 {isDarkMode ? (
-                    <Sun className="size-6 group-hover:rotate-12 transition-transform duration-300" />
+                    <Sun className="size-5" aria-hidden="true" />
                 ) : (
-                    <Moon className="size-6 group-hover:-rotate-12 transition-transform duration-300" />
+                    <Moon className="size-5" aria-hidden="true" />
                 )}
             </button>
 
-            {/* Main Card */}
-            <div className="bg-bg-surface rounded-2xl shadow-2xl w-full max-w-5xl flex overflow-hidden min-h-[600px] flex-col md:flex-row relative transition-colors duration-300 border border-border-default">
+            <div className="bg-bg-surface rounded-3xl shadow-2xl w-full max-w-5xl flex overflow-hidden flex-col md:flex-row relative border border-border-default">
+                <AuthBrandPanel
+                    headline="Welcome back to your circle."
+                    subtitle="Pick up right where your conversations, stories, and favorite creators left off."
+                />
 
-                {/* Left Side (Image) */}
-                <div className="hidden md:flex w-full md:w-1/2 relative bg-[#1a1a1a] overflow-hidden order-1 md:order-1 flex-col justify-center items-center text-white p-8">
-                    <div className="absolute inset-0 z-0">
-                        <video
-                            autoPlay
-                            loop
-                            muted
-                            playsInline
-                            className="w-full h-full object-cover"
-                            src="https://res.cloudinary.com/dmexarkwj/video/upload/q_auto,f_auto,c_fill,w_600,h_800/v1780085472/Login_v9evmt.mp4"
-                        >
-                            <track kind="captions" />
-                        </video>
+                <div className="w-full md:w-7/12 p-6 sm:p-10 md:p-12 lg:p-14 flex flex-col justify-center">
+                    {/* Mobile Aura Brand */}
+                    <div className="flex items-center gap-2.5 mb-6 md:hidden">
+                        <div className="size-9 rounded-xl bg-brand-primary text-on-brand flex items-center justify-center font-display font-black text-lg">
+                            A
+                        </div>
+                        <span className="font-display font-black text-xl tracking-tight bg-gradient-to-r from-brand-primary to-brand-mid bg-clip-text text-transparent">
+                            AURA
+                        </span>
                     </div>
 
-                </div>
-
-                {/* Right Side (Form) */}
-                <div className="w-full md:w-1/2 p-8 md:p-12 lg:p-16 flex flex-col justify-center order-2 md:order-2">
-                    <div className="mb-8">
-                        <h1 className="text-3xl md:text-4xl font-bold text-text-primary mb-2 font-display transition-colors duration-300">
-                            Login
-                        </h1>
-                        <p className="text-text-secondary text-sm transition-colors duration-300">
-                            Please enter your login details to log in.
-                        </p>
-                    </div>
-
-                    <form onSubmit={handleSubmit} className={`space-y-6 ${shake ? 'animate-shake' : ''}`}>
-                        <div className="space-y-1">
-                            <label htmlFor="username" className="block text-xs font-medium text-text-secondary ml-1 transition-colors duration-300">
-                                Username
-                            </label>
-                            <div className="relative">
-                                <input
-                                    id="username"
-                                    type="text"
-                                    value={username}
-                                    onChange={(e) => setUsername(e.target.value)}
-                                    className="w-full px-4 py-3 rounded-lg border border-border-default bg-transparent text-text-primary placeholder-text-tertiary focus:outline-none focus:ring-2 focus:ring-brand-primary focus:border-transparent transition-all duration-300 text-sm"
-                                    placeholder="Enter your username"
-                                    required
-                                />
-                                <User className="absolute right-3 top-3 text-text-tertiary size-5 pointer-events-none" />
-                            </div>
+                    <div className="max-w-md mx-auto w-full">
+                        <div className="mb-7">
+                            <h1 className="text-3xl sm:text-4xl font-bold text-text-primary mb-2 font-display">
+                                Log in
+                            </h1>
+                            <p className="text-text-secondary text-sm">
+                                Enter your username or email to access your Aura account.
+                            </p>
                         </div>
 
-                        <div className="space-y-1">
-                            <label htmlFor="password" className="block text-xs font-medium text-text-secondary ml-1 transition-colors duration-300">
-                                Password
-                            </label>
-                            <div className="relative">
-                                <input
-                                    id="password"
-                                    type={showPassword ? "text" : "password"}
-                                    value={password}
-                                    onChange={(e) => setPassword(e.target.value)}
-                                    className="w-full px-4 py-3 rounded-lg border border-border-default bg-transparent text-text-primary placeholder-text-tertiary focus:outline-none focus:ring-2 focus:ring-brand-primary focus:border-transparent transition-all duration-300 text-sm"
-                                    placeholder="Enter your password"
-                                    required
-                                />
-                                <button
-                                    type="button"
-                                    onClick={() => setShowPassword(!showPassword)}
-                                    className="absolute right-3 top-3 text-text-tertiary hover:text-brand-primary transition-colors focus:outline-none"
-                                    aria-label={showPassword ? "Hide password" : "Show password"}
+                        {notice && (
+                            <div
+                                role="status"
+                                className="mb-5 p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex items-start gap-3 text-emerald-900 dark:text-emerald-200 text-sm"
+                            >
+                                <CheckCircle className="size-5 shrink-0 mt-0.5" aria-hidden="true" />
+                                <span>{notice}</span>
+                            </div>
+                        )}
+
+                        {error && !unverifiedEmail && (
+                            <div
+                                id="login-error"
+                                role="alert"
+                                className="mb-5 p-4 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 flex items-start gap-3 text-red-900 dark:text-red-200 text-sm"
+                            >
+                                <AlertCircle className="size-5 shrink-0 mt-0.5" aria-hidden="true" />
+                                <span>{error}</span>
+                            </div>
+                        )}
+
+                        <form
+                            onSubmit={handleSubmit}
+                            className={`space-y-5 ${shake ? 'animate-shake' : ''}`}
+                        >
+                            <div className="space-y-1.5">
+                                <label
+                                    htmlFor="username"
+                                    className="block text-xs font-semibold text-text-secondary"
                                 >
-                                    {showPassword ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
-                                </button>
+                                    Username or Email
+                                </label>
+                                <div className="relative">
+                                    <input
+                                        id="username"
+                                        name="username"
+                                        type="text"
+                                        autoComplete="username"
+                                        value={username}
+                                        onChange={(e) => setUsername(e.target.value)}
+                                        aria-invalid={Boolean(error && !unverifiedEmail)}
+                                        aria-describedby={error && !unverifiedEmail ? 'login-error' : undefined}
+                                        className="w-full min-h-[48px] pl-4 pr-11 py-3 rounded-xl border border-border-ui bg-bg-base text-text-primary placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-brand-primary focus:border-brand-primary transition-colors text-sm"
+                                        placeholder="Enter your username or email"
+                                        required
+                                    />
+                                    <User
+                                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-text-tertiary size-5 pointer-events-none"
+                                        aria-hidden="true"
+                                    />
+                                </div>
                             </div>
+
+                            <div className="space-y-1.5">
+                                <label
+                                    htmlFor="password"
+                                    className="block text-xs font-semibold text-text-secondary"
+                                >
+                                    Password
+                                </label>
+                                <div className="relative">
+                                    <input
+                                        id="password"
+                                        name="password"
+                                        type={showPassword ? 'text' : 'password'}
+                                        autoComplete="current-password"
+                                        value={password}
+                                        onChange={(e) => setPassword(e.target.value)}
+                                        aria-invalid={Boolean(error && !unverifiedEmail)}
+                                        aria-describedby={error && !unverifiedEmail ? 'login-error' : undefined}
+                                        className="w-full min-h-[48px] pl-4 pr-12 py-3 rounded-xl border border-border-ui bg-bg-base text-text-primary placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-brand-primary focus:border-brand-primary transition-colors text-sm"
+                                        placeholder="Enter your password"
+                                        required
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowPassword((prev) => !prev)}
+                                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                                        className="absolute right-1 top-1/2 -translate-y-1/2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-text-secondary hover:text-brand-primary transition-colors"
+                                    >
+                                        {showPassword ? (
+                                            <EyeOff className="size-5" aria-hidden="true" />
+                                        ) : (
+                                            <Eye className="size-5" aria-hidden="true" />
+                                        )}
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                                <label
+                                    htmlFor="rememberMe"
+                                    className="inline-flex min-h-[44px] items-center gap-2.5 cursor-pointer select-none"
+                                >
+                                    <input
+                                        id="rememberMe"
+                                        type="checkbox"
+                                        checked={rememberMe}
+                                        onChange={(e) => setRememberMe(e.target.checked)}
+                                        className="size-4 rounded border-border-ui accent-brand-primary"
+                                    />
+                                    <span className="text-text-secondary text-xs sm:text-sm">
+                                        Keep me logged in
+                                    </span>
+                                </label>
+                                <Link
+                                    href="/forgot-password"
+                                    className="text-xs sm:text-sm text-text-accent hover:underline font-semibold py-2"
+                                >
+                                    Forgot password?
+                                </Link>
+                            </div>
+
+                            <button
+                                type="submit"
+                                disabled={loading}
+                                className="w-full min-h-[48px] bg-brand-primary hover:bg-primary-hover text-on-brand font-bold py-3 px-4 rounded-xl shadow-md transition-colors flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+                            >
+                                {loading ? (
+                                    <>
+                                        <Loader2 className="size-5 animate-spin" aria-hidden="true" />
+                                        <span>Logging in...</span>
+                                    </>
+                                ) : (
+                                    'Log in'
+                                )}
+                            </button>
+                        </form>
+
+                        <div className="mt-7 text-center text-sm text-text-secondary space-y-3">
+                            <p>
+                                Don&apos;t have an account?{' '}
+                                <Link
+                                    href="/signup"
+                                    className="text-text-accent font-bold hover:underline"
+                                >
+                                    Create account
+                                </Link>
+                            </p>
+                            <p className="text-xs text-text-tertiary">
+                                <Link href="/privacy" className="hover:underline">
+                                    Privacy Policy
+                                </Link>
+                                {' · '}
+                                <Link href="/terms" className="hover:underline">
+                                    Terms of Service
+                                </Link>
+                            </p>
                         </div>
-
-                        <div className="flex items-center justify-between text-xs md:text-sm">
-                            <label htmlFor="rememberMe" className="flex items-center space-x-2 cursor-pointer">
-                                <input
-                                    id="rememberMe"
-                                    type="checkbox"
-                                    checked={rememberMe}
-                                    onChange={(e) => setRememberMe(e.target.checked)}
-                                    className="form-checkbox h-4 w-4 text-brand-primary rounded border-border-default bg-bg-subtle focus:ring-brand-primary transition-colors duration-300 accent-brand-primary"
-                                />
-                                <span className="text-text-secondary select-none transition-colors duration-300">
-                                    Keep me logged in
-                                </span>
-                            </label>
-                            <Link to="/forgot-password" className="text-brand-mid hover:text-brand-primary font-medium transition-colors">
-                                Forgot password?
-                            </Link>
-                        </div>
-
-                        <button
-                            type="submit"
-                            disabled={loading}
-                            className="w-full bg-brand-primary hover:bg-brand-mid text-white font-bold py-3.5 px-4 rounded-lg shadow-md hover:shadow-lg transform active:scale-[0.99] transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
-                        >
-                            {loading ? (
-                                <Loader2 className="size-5 animate-spin" />
-                            ) : (
-                                "Log in"
-                            )}
-                        </button>
-                    </form>
-
-                    <div className="mt-8 text-center text-sm text-text-tertiary transition-colors duration-300">
-                        Don't have an account?{' '}
-                        <Link to="/signup" className="text-brand-mid font-bold hover:underline">
-                            Create account
-                        </Link>
                     </div>
                 </div>
             </div>
+
+            {/* Email Verification Recovery Dialog */}
+            <Dialog
+                open={Boolean(unverifiedEmail)}
+                onClose={closeVerificationDialog}
+                title="Verify your email"
+                description={`Your account (${unverifiedEmail || ''}) needs email verification before logging in.`}
+                className="max-w-md"
+            >
+                <div className="space-y-4">
+                    <div className="flex items-center gap-3 p-3 rounded-xl bg-bg-subtle border border-border-default">
+                        <Mail className="size-5 text-text-accent shrink-0" aria-hidden="true" />
+                        <p className="text-sm text-text-secondary">
+                            Check your inbox and spam folder for the verification link sent to{' '}
+                            <span className="font-semibold text-text-primary break-all">
+                                {unverifiedEmail}
+                            </span>
+                            .
+                        </p>
+                    </div>
+
+                    {verifyError && (
+                        <div
+                            id="verify-dialog-error"
+                            role="alert"
+                            className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 flex items-start gap-2.5 text-red-900 dark:text-red-200 text-sm"
+                        >
+                            <AlertCircle className="size-4 shrink-0 mt-0.5" aria-hidden="true" />
+                            <span>{verifyError}</span>
+                        </div>
+                    )}
+
+                    {verifySuccess && (
+                        <div
+                            role="status"
+                            className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex items-start gap-2.5 text-emerald-900 dark:text-emerald-200 text-sm"
+                        >
+                            <CheckCircle className="size-4 shrink-0 mt-0.5" aria-hidden="true" />
+                            <span>{verifySuccess}</span>
+                        </div>
+                    )}
+
+                    {!showUpdateEmail ? (
+                        <div className="flex flex-col gap-2.5">
+                            <button
+                                type="button"
+                                onClick={handleResendVerification}
+                                disabled={verifyLoading}
+                                className="w-full min-h-[46px] bg-brand-primary hover:bg-primary-hover text-on-brand font-bold py-2.5 px-4 rounded-xl transition-colors flex items-center justify-center gap-2 disabled:opacity-60"
+                            >
+                                {verifyLoading ? (
+                                    <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                                ) : (
+                                    'Resend Verification Email'
+                                )}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setVerifyError('');
+                                    setVerifySuccess('');
+                                    setShowUpdateEmail(true);
+                                }}
+                                className="w-full min-h-[44px] bg-bg-subtle hover:bg-bg-muted text-text-primary font-semibold py-2.5 px-4 rounded-xl border border-border-default transition-colors flex items-center justify-center gap-2 text-sm"
+                            >
+                                <Edit2 className="size-4" aria-hidden="true" />
+                                Change Email Address
+                            </button>
+                        </div>
+                    ) : (
+                        <form onSubmit={handleUpdateEmail} className="space-y-4">
+                            <div className="space-y-1.5">
+                                <label
+                                    htmlFor="newEmail"
+                                    className="block text-xs font-semibold text-text-secondary"
+                                >
+                                    New Email Address
+                                </label>
+                                <input
+                                    id="newEmail"
+                                    type="email"
+                                    autoComplete="email"
+                                    value={newEmail}
+                                    onChange={(e) => setNewEmail(e.target.value)}
+                                    placeholder="Enter new email address"
+                                    aria-invalid={Boolean(verifyError)}
+                                    aria-describedby={verifyError ? 'verify-dialog-error' : undefined}
+                                    required
+                                    className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-border-ui bg-bg-base text-text-primary placeholder:text-text-tertiary text-sm focus:ring-2 focus:ring-brand-primary focus:outline-none"
+                                />
+                            </div>
+                            <div className="space-y-1.5">
+                                <label
+                                    htmlFor="updatePassword"
+                                    className="block text-xs font-semibold text-text-secondary"
+                                >
+                                    Password to Confirm
+                                </label>
+                                <div className="relative">
+                                    <input
+                                        id="updatePassword"
+                                        type={showUpdatePassword ? 'text' : 'password'}
+                                        autoComplete="current-password"
+                                        value={updatePassword}
+                                        onChange={(e) => setUpdatePassword(e.target.value)}
+                                        placeholder="Enter your password"
+                                        aria-invalid={Boolean(verifyError)}
+                                        aria-describedby={verifyError ? 'verify-dialog-error' : undefined}
+                                        required
+                                        className="w-full min-h-[44px] pl-4 pr-12 py-2.5 rounded-xl border border-border-ui bg-bg-base text-text-primary placeholder:text-text-tertiary text-sm focus:ring-2 focus:ring-brand-primary focus:outline-none"
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowUpdatePassword((prev) => !prev)}
+                                        aria-label={showUpdatePassword ? 'Hide password' : 'Show password'}
+                                        className="absolute right-0 top-1/2 -translate-y-1/2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-text-secondary hover:text-brand-primary"
+                                    >
+                                        {showUpdatePassword ? (
+                                            <EyeOff className="size-4" aria-hidden="true" />
+                                        ) : (
+                                            <Eye className="size-4" aria-hidden="true" />
+                                        )}
+                                    </button>
+                                </div>
+                            </div>
+                            <div className="flex gap-2.5">
+                                <button
+                                    type="submit"
+                                    disabled={verifyLoading}
+                                    className="flex-1 min-h-[44px] bg-brand-primary hover:bg-primary-hover text-on-brand font-bold py-2 px-4 rounded-xl transition-colors flex items-center justify-center gap-2 disabled:opacity-60 text-sm"
+                                >
+                                    {verifyLoading ? (
+                                        <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                                    ) : (
+                                        'Update & Resend'
+                                    )}
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setShowUpdateEmail(false);
+                                        setVerifyError('');
+                                    }}
+                                    className="flex-1 min-h-[44px] bg-bg-subtle hover:bg-bg-muted text-text-primary font-semibold py-2 px-4 rounded-xl border border-border-default transition-colors text-sm"
+                                >
+                                    Cancel
+                                </button>
+                            </div>
+                        </form>
+                    )}
+                </div>
+            </Dialog>
         </div>
     );
 };

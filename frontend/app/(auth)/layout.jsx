@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { useAuth } from '../../src/context/AuthContext';
+import React, { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useAuth } from "../../src/context/AuthContext";
 
 export default function AuthLayout({ children }) {
     const { user, loading } = useAuth();
@@ -10,25 +10,17 @@ export default function AuthLayout({ children }) {
 
     useEffect(() => {
         if (!loading && user) {
-            router.replace('/');
+            router.replace("/");
         }
     }, [user, loading, router]);
 
-    if (loading) {
+    if (loading || user) {
         return (
-            <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950">
-                <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-primary" />
+            <div className="min-h-screen flex items-center justify-center bg-bg-base">
+                <div className="animate-spin rounded-full size-8 border-2 border-border-default border-t-brand-primary" aria-label="Loading" role="status" />
             </div>
         );
     }
 
-    if (user) {
-        return null;
-    }
-
-    return (
-        <>
-            {children}
-        </>
-    );
+    return <>{children}</>;
 }

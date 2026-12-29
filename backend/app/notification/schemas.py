@@ -1,12 +1,16 @@
 from datetime import datetime
-from typing import Optional, Dict, Any, List
-from pydantic import BaseModel
+from typing import Any, Dict, List, Optional
+
+from pydantic import BaseModel, ConfigDict
+
 from .models import NotificationType
+
 
 class NotificationActor(BaseModel):
     id: str
     username: str
     avatar_url: Optional[str] = None
+
 
 class NotificationResponse(BaseModel):
     id: str
@@ -16,6 +20,9 @@ class NotificationResponse(BaseModel):
     metadata: Dict[str, Any]
     is_read: bool
     created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
 
 class NotificationListResponse(BaseModel):
     items: List[NotificationResponse]

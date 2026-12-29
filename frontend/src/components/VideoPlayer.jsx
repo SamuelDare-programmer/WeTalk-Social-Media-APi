@@ -2,80 +2,144 @@
 import React, { useEffect, useRef, forwardRef, useImperativeHandle } from 'react';
 import Hls from 'hls.js';
 
-const VideoPlayer = forwardRef(({ src, fallbackSrc, poster, className, muted, loop, autoPlay, playsInline, onPlay, onPause, onTimeUpdate, onLoadedMetadata, onClick, crossOrigin }, ref) => {
+const isHlsSource = (url) => typeof url === 'string' && url.includes('.m3u8');
+
+const VideoPlayer = forwardRef(({
+    src,
+    fallbackSrc,
+    poster,
+    className,
+    muted = false,
+    loop,
+    autoPlay = false,
+    playsInline = true,
+    onPlay,
+    onPause,
+    onTimeUpdate,
+    onLoadedMetadata,
+    onClick,
+    onError,
+    crossOrigin,
+    'aria-label': ariaLabel,
+}, ref) => {
     const internalVideoRef = useRef(null);
     const hlsRef = useRef(null);
+    const usedFallbackRef = useRef(false);
 
     useImperativeHandle(ref, () => ({
         get node() { return internalVideoRef.current; },
         play: () => internalVideoRef.current?.play(),
         pause: () => internalVideoRef.current?.pause(),
-        get currentTime() { return internalVideoRef.current?.currentTime; },
+        get currentTime() { return internalVideoRef.current?.currentTime ?? 0; },
         set currentTime(val) { if (internalVideoRef.current) internalVideoRef.current.currentTime = val; },
-        get duration() { return internalVideoRef.current?.duration; },
-        get muted() { return internalVideoRef.current?.muted; },
-        set muted(val) { if (internalVideoRef.current) internalVideoRef.current.muted = val; }
+        get duration() { return internalVideoRef.current?.duration ?? 0; },
+        get muted() { return internalVideoRef.current?.muted ?? false; },
+        set muted(val) { if (internalVideoRef.current) internalVideoRef.current.muted = Boolean(val); },
+        get paused() { return internalVideoRef.current?.paused ?? true; },
     }));
 
+    // Configure media source (instantiate Hls.js ONLY for .m3u8 streams)
     useEffect(() => {
         const video = internalVideoRef.current;
-        if (!video) return;
+        if (!video) return undefined;
 
-        // Reset HLS instance if src changes
+        usedFallbackRef.current = false;
+
         if (hlsRef.current) {
             hlsRef.current.destroy();
             hlsRef.current = null;
         }
 
-        // 1. Natively supported (Safari, mobile iOS)
-        if (video.canPlayType('application/vnd.apple.mpegurl')) {
-            video.src = src;
-        }
-        // 2. Use Hls.js
-        else if (Hls.isSupported() && src) {
-            const hls = new Hls({
-                capLevelToPlayerSize: true, // Auto-adjust quality based on size
-                autoStartLoad: false,       // Optimization: load only when needed (we can trigger this via observer if we want strict lazy, but browser preload 'metadata' helps)
-            });
-            hls.loadSource(src);
-            hls.attachMedia(video);
-            hlsRef.current = hls;
-
-            // Start loading immediately (or could be lazy)
-            hls.startLoad();
-        }
-        // 3. Fallback to MP4 if provided
-        else if (fallbackSrc) {
-            video.src = fallbackSrc;
-        }
-        // 4. Just use src (might be mp4)
-        else {
-            video.src = src;
+        const primarySrc = src || fallbackSrc || '';
+        if (!primarySrc) {
+            video.removeAttribute('src');
+            video.load();
+            return undefined;
         }
 
-        // Critical Fix: Explicitly trigger play if autoPlay is requested.
-        // The HTML autoPlay attribute often fails when source is injected dynamically or via HLS.
-        if (autoPlay) {
-            const playPromise = video.play();
-            if (playPromise !== undefined) {
-                playPromise.catch(error => {
-                    // Auto-play was prevented
-                    console.warn("Auto-play prevented:", error);
-                });
+        const applyFallback = () => {
+            if (!fallbackSrc || fallbackSrc === primarySrc || usedFallbackRef.current) {
+                return false;
             }
+            usedFallbackRef.current = true;
+            if (hlsRef.current) {
+                hlsRef.current.destroy();
+                hlsRef.current = null;
+            }
+            video.src = fallbackSrc;
+            video.load();
+            return true;
+        };
+
+        const handleNativeError = () => {
+            applyFallback();
+        };
+
+        if (isHlsSource(primarySrc)) {
+            if (video.canPlayType('application/vnd.apple.mpegurl')) {
+                video.src = primarySrc;
+                video.addEventListener('error', handleNativeError);
+            } else if (Hls.isSupported()) {
+                const hls = new Hls({
+                    capLevelToPlayerSize: true,
+                    autoStartLoad: true,
+                });
+                hlsRef.current = hls;
+                hls.on(Hls.Events.ERROR, (_event, data) => {
+                    if (!data?.fatal) return;
+                    if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+                        if (!applyFallback()) {
+                            hls.startLoad();
+                        }
+                    } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+                        hls.recoverMediaError();
+                    } else {
+                        applyFallback();
+                    }
+                });
+                hls.loadSource(primarySrc);
+                hls.attachMedia(video);
+            } else if (fallbackSrc) {
+                usedFallbackRef.current = true;
+                video.src = fallbackSrc;
+            } else {
+                video.src = primarySrc;
+            }
+        } else {
+            video.src = primarySrc;
+            video.addEventListener('error', handleNativeError);
         }
 
         return () => {
+            video.removeEventListener('error', handleNativeError);
             if (hlsRef.current) {
                 hlsRef.current.destroy();
+                hlsRef.current = null;
             }
         };
-    }, [src, fallbackSrc, autoPlay]);
+    }, [src, fallbackSrc]);
 
-    // Handle manual muted prop sync
+    // Sync play/pause independently from HLS setup so toggling autoPlay never tears down HLS
+    useEffect(() => {
+        const video = internalVideoRef.current;
+        if (!video) return;
+
+        if (autoPlay) {
+            const playPromise = video.play();
+            if (playPromise !== undefined) {
+                playPromise.catch(() => {
+                    // Browser autoplay policy may block unmuted playback
+                });
+            }
+        } else {
+            video.pause();
+        }
+    }, [autoPlay, src, fallbackSrc]);
+
+    // Sync muted property
     useEffect(() => {
         if (internalVideoRef.current) {
-            internalVideoRef.current.muted = muted;
+            internalVideoRef.current.muted = Boolean(muted);
         }
     }, [muted]);
 
@@ -85,15 +149,16 @@ const VideoPlayer = forwardRef(({ src, fallbackSrc, poster, className, muted, lo
             poster={poster}
             className={className}
             loop={loop}
-            autoPlay={autoPlay}
             playsInline={playsInline}
-            muted={muted}
+            muted={Boolean(muted)}
             onPlay={onPlay}
             onPause={onPause}
             onTimeUpdate={onTimeUpdate}
             onLoadedMetadata={onLoadedMetadata}
             onClick={onClick}
+            onError={onError}
             crossOrigin={crossOrigin}
+            aria-label={ariaLabel}
             preload="metadata"
         />
     );

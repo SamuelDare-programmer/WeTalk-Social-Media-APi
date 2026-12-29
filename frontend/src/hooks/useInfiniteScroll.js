@@ -1,4 +1,6 @@
+"use client";
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { getId } from '../utils/ids';
 
 const useInfiniteScroll = (fetchFunction, options = {}) => {
     const { limit = 10, deduplicate = true } = options;
@@ -8,103 +10,142 @@ const useInfiniteScroll = (fetchFunction, options = {}) => {
     const [hasMore, setHasMore] = useState(true);
     const [error, setError] = useState(null);
 
-    // Use a ref to prevent race conditions or double-fetches in React 18 strict mode
-    const isFetching = useRef(false);
+    const isFetchingRef = useRef(false);
+    const offsetRef = useRef(0);
+    const hasMoreRef = useRef(true);
+    const abortControllerRef = useRef(null);
+    const fetchFunctionRef = useRef(fetchFunction);
+    const observerRef = useRef(null);
+
+    useEffect(() => {
+        fetchFunctionRef.current = fetchFunction;
+    }, [fetchFunction]);
 
     const loadMore = useCallback(async (reset = false) => {
-        if (loading || (!hasMore && !reset)) return;
+        if (reset && abortControllerRef.current) {
+            abortControllerRef.current.abort();
+            abortControllerRef.current = null;
+            isFetchingRef.current = false;
+        }
 
+        if (isFetchingRef.current || (!hasMoreRef.current && !reset)) return;
+
+        const controller = new AbortController();
+        abortControllerRef.current = controller;
+        isFetchingRef.current = true;
         setLoading(true);
         setError(null);
-        isFetching.current = true;
 
         try {
-            const currentOffset = reset ? 0 : offset;
-            const result = await fetchFunction(currentOffset, limit);
+            const currentOffset = reset ? 0 : offsetRef.current;
+            const result = await fetchFunctionRef.current(currentOffset, limit, {
+                signal: controller.signal,
+            });
 
-            const newItems = Array.isArray(result) ? result : result.items;
-            const fetchedCount = Array.isArray(result) ? newItems.length : result.fetchedCount;
+            if (controller.signal.aborted) return;
+
+            const newItems = Array.isArray(result)
+                ? result
+                : (Array.isArray(result?.items) ? result.items : []);
+            const rawCount = Array.isArray(result) ? newItems.length : result?.fetchedCount;
+            const fetchedCount =
+                typeof rawCount === 'number' && Number.isFinite(rawCount) && rawCount >= 0
+                    ? rawCount
+                    : newItems.length;
 
             if (reset) {
                 setItems(newItems);
+                offsetRef.current = fetchedCount;
                 setOffset(fetchedCount);
             } else {
-                setItems(prev => {
+                setItems((prev) => {
                     if (!deduplicate) return [...prev, ...newItems];
 
-                    // Smart De-duplication using ID
-                    // Handles potential conflicts if items are shifted in backend
-                    const existingIds = new Set(prev.map(item => item.id || item._id));
-                    const uniqueNew = newItems.filter(item => {
-                        const id = item.id || item._id;
-                        // If no ID exists, fallback to allowing it (risk of dupes but better than empty)
-                        if (id === undefined || id === null) return true;
+                    const existingIds = new Set(
+                        prev.map((item) => getId(item)).filter(Boolean)
+                    );
+                    const uniqueNew = newItems.filter((item) => {
+                        const id = getId(item);
+                        if (!id) return true;
                         return !existingIds.has(id);
                     });
 
                     return [...prev, ...uniqueNew];
                 });
-                setOffset(prev => prev + fetchedCount);
+                const nextOffset = offsetRef.current + fetchedCount;
+                offsetRef.current = nextOffset;
+                setOffset(nextOffset);
             }
 
-            // If we got fewer items than limit (based on source fetch), we reached the end
-            // We use fetchedCount because that represents the backend pagination unit
-            if (fetchedCount < limit) {
-                setHasMore(false);
-            } else {
-                setHasMore(true);
-            }
-
+            const nextHasMore = fetchedCount >= limit;
+            hasMoreRef.current = nextHasMore;
+            setHasMore(nextHasMore);
         } catch (err) {
-            console.error("Infinite Scroll Error:", err);
+            if (
+                controller.signal.aborted ||
+                err?.name === 'AbortError' ||
+                err?.name === 'CanceledError' ||
+                err?.code === 'ERR_CANCELED'
+            ) {
+                return;
+            }
             setError(err);
         } finally {
-            setLoading(false);
-            isFetching.current = false;
+            if (abortControllerRef.current === controller) {
+                abortControllerRef.current = null;
+                isFetchingRef.current = false;
+                setLoading(false);
+            }
         }
-    }, [fetchFunction, limit, offset, hasMore, loading, deduplicate]);
+    }, [limit, deduplicate]);
 
-    // Initial Load - Guard against infinite loops
+    // Initial load on mount
     useEffect(() => {
-        if (offset === 0 && !loading) {
-            loadMore();
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []); // Run only on mount to trigger the first fetch. Subsequent fetches are manual or observer-triggered.
+        loadMore(true);
+        return () => {
+            if (abortControllerRef.current) {
+                abortControllerRef.current.abort();
+                abortControllerRef.current = null;
+            }
+            if (observerRef.current) {
+                observerRef.current.disconnect();
+                observerRef.current = null;
+            }
+        };
+    }, [loadMore]);
 
-    // Generic Ref pattern to decouple reset from loadMore changes
     const loadMoreRef = useRef(loadMore);
     useEffect(() => {
         loadMoreRef.current = loadMore;
     }, [loadMore]);
 
-    // Utility to completely reset the list (e.g., when search query changes)
     const reset = useCallback(() => {
         setItems([]);
+        offsetRef.current = 0;
+        hasMoreRef.current = true;
         setOffset(0);
         setHasMore(true);
-        setLoading(false);
-        // Important: trigger immediate reload after state reset
-        // We use the ref to avoid this function changing when loadMore changes (e.g. loading state flips)
+        setError(null);
         loadMoreRef.current(true);
     }, []);
 
-    // Ref for the sentinel element
-    const observer = useRef();
-    const lastElementRef = useCallback(node => {
-        if (loading) return;
-        if (observer.current) observer.current.disconnect();
+    const lastElementRef = useCallback((node) => {
+        if (observerRef.current) {
+            observerRef.current.disconnect();
+            observerRef.current = null;
+        }
+        if (!node || typeof IntersectionObserver === 'undefined') return;
 
-        observer.current = new IntersectionObserver(entries => {
-            if (entries[0].isIntersecting && hasMore && !isFetching.current) {
-                loadMore();
+        observerRef.current = new IntersectionObserver((entries) => {
+            if (entries[0]?.isIntersecting && hasMoreRef.current && !isFetchingRef.current) {
+                loadMoreRef.current(false);
             }
         });
 
-        if (node) observer.current.observe(node);
-    }, [loading, hasMore, loadMore]);
+        observerRef.current.observe(node);
+    }, []);
 
-    return { items, loading, hasMore, error, lastElementRef, reset, setItems, loadMore };
+    return { items, loading, hasMore, error, offset, lastElementRef, reset, setItems, loadMore };
 };
 
 export default useInfiniteScroll;

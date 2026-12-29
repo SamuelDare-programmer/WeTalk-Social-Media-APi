@@ -1,5 +1,6 @@
 import re
-from typing import List, Set
+from typing import Set
+
 
 def extract_mentions(text: str) -> Set[str]:
     """

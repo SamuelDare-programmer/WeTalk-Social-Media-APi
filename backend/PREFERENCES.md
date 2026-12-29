@@ -1,147 +1,91 @@
 # Backend Development Preferences
 
-This document outlines the strict architectural and coding standards for the backend of this project. AI agents and developers must adhere to these guidelines to ensure consistency, maintainability, and scalability.
+Architectural and coding standards for the Aura FastAPI backend (`backend/app/`). Follow these conventions for all new endpoints, services, models, and tests.
 
 ## 1. Directory Structure
 
-The backend follows a **feature-based** directory structure. Each major feature (e.g., posts, discovery, messaging) is encapsulated in its own directory within `app/`.
+The backend uses a **feature-based** layout rooted at `backend/app/`. The FastAPI entry point is **`app/__init__.py`**, launched via `uvicorn app:app` (or `uvicorn app.__init__:app`).
 
 ```text
-backend/app/
-├── core/               # Centralized logic (auth, db, config, errors, media)
-├── <feature_name>/     # Feature-specific directory
-│   ├── __init__.py
-│   ├── models.py       # Database models (Beanie/ODM)
-│   ├── routes.py       # FastAPI router and endpoints
-│   ├── schemas.py      # Pydantic request/response schemas
-│   ├── services.py     # Business logic
-│   └── dependencies.py # Feature-specific dependencies (optional)
-└── main.py             # App entry point
+backend/
+├── app/
+│   ├── __init__.py             # FastAPI app factory, lifespan, health probes (/live, /ready, /health), router mounting
+│   ├── core/
+│   │   ├── config.py           # Pydantic Settings, URL normalization, Celery/Cloudinary config
+│   │   ├── errors.py           # AuraException hierarchy and global exception handlers
+│   │   ├── middleware.py       # MaxBodySizeMiddleware, SecurityHeadersMiddleware, CORSMiddleware
+│   │   ├── auth/
+│   │   │   ├── dependencies.py # Bearer token, current user, and WebSocket ticket dependencies
+│   │   │   ├── permissions.py  # Centralized access control (can_view_user, is_blocked, require_media_owner, parse_object_id)
+│   │   │   ├── rate_limit.py   # Redis-backed rate limiting dependency
+│   │   │   ├── routes.py       # /api/v1/auth/users endpoints
+│   │   │   ├── schemas.py      # UserCreateModel, UserSelfModel, UserPublicModel, auth request models
+│   │   │   ├── service.py      # UserService (auth, refresh rotation, DSAR export, cascading erasure)
+│   │   │   └── utils.py        # Argon2id hashing, JWT helpers, signed URL-safe tokens
+│   │   ├── db/
+│   │   │   ├── models.py       # User, UserFollows, UserBlocks, UsedToken
+│   │   │   └── registry.py     # get_document_models() (all 19 Beanie models) and create_mongo_client()
+│   │   ├── media/              # Validation, Cloudinary utilities, MediaService
+│   │   ├── services/           # celery_worker.py, mail.py, redis.py
+│   │   └── utils/              # Shared text/parsing helpers
+│   ├── discovery/              # Search, explore, shorts, tags, locations
+│   ├── engagement/             # Likes, comments, bookmarks, shares
+│   ├── feed/                   # Personalized timeline feed
+│   ├── following/              # Profiles, follow requests, blocking
+│   ├── messenger/              # Conversations, messages, Redis Pub/Sub WS
+│   ├── notification/           # Persisted + WebSocket notifications (90-day TTL)
+│   ├── posts/                  # Posts, media upload, hydrator.py (shared batch hydration)
+│   ├── stories/                # 24h stories, views, reactions
+│   └── templates/              # Jinja2 email templates
+└── tests/                      # pytest / pytest-asyncio test suite
 ```
-
-### Centralized Core
-Always place shared logic in `app/core/`:
-- `config.py`: Application settings and environment variables.
-- `errors.py`: Custom exceptions and global exception handlers.
-- `middleware.py`: Global middleware (CORS, logging, etc.).
-- `db/`: Database connection and client initialization.
 
 ## 2. Separation of Concerns
 
-Strict adherence to the following roles is required:
+- **Routes (`routes.py`):** Define FastAPI `APIRouter` endpoints, enforce pagination bounds (`limit: int = Query(..., ge=1, le=50)` or `le=100`, `offset: int = Query(0, ge=0)`), inject dependencies (`get_current_user`, `rate_limit`), delegate all logic to services, and return typed Pydantic response schemas.
+- **Services (`service.py` / `services.py`):** Encapsulate business logic, enforce authorization via `app/core/auth/permissions.py`, perform atomic updates where concurrency matters, and raise custom exceptions from `app/core/errors.py`.
+- **Models (`models.py`):** Define Beanie `Document` classes with explicit `IndexModel` definitions and UTC-aware timestamp factories. Register every new `Document` in `app/core/db/registry.py`.
+- **Schemas (`schemas.py`):** Use Pydantic v2 `BaseModel` with separate request and response models. Never include `email` in `UserPublicModel`; use `UserSelfModel` solely for `/api/v1/auth/users/me`.
+- **Shared Hydration (`app/posts/hydrator.py`):** Use `hydrate_post` / `hydrate_posts` whenever returning `PostResponse` items so link resolution, privacy checks on `original_post`, author batching, and viewer `is_liked` / `is_bookmarked` flags stay consistent.
 
-### Routes (`routes.py`)
-- **Responsibility**: HTTP interface, request validation (via schemas), and response formatting.
-- **Constraints**:
-    - Use FastAPI `APIRouter`.
-    - Inject dependencies (like `get_current_user`) at the endpoint level.
-    - **No business logic**. Call methods from `services.py`.
-    - Map service results to Pydantic response models.
+## 3. Coding Standards
 
-### Services (`services.py`)
-- **Responsibility**: Business logic, data manipulation, and coordination between different models/features.
-- **Constraints**:
-    - Encapsulate logic within classes (e.g., `PostService`).
-    - Raise custom exceptions from `app/core/errors.py` when business rules are violated.
-    - Handle complex operations (e.g., processing hashtags, sending notifications).
+- **Type Hints & Docstrings:** Annotate all function parameters and return types; add concise docstrings for public classes, helpers, and services.
+- **UTC-Aware Datetimes:** Always use `datetime.now(timezone.utc)` (or a `_utc_now()` helper). Never use naive `datetime.now()` or deprecated `datetime.utcnow()`.
+- **Structured Logging (No `print`):** Use `logger = logging.getLogger(__name__)` with parameterized formatting (`logger.warning("... %s", exc_type)`). Never use `print()`, and never log raw tokens, passwords, email addresses, signed URLs, or full request payloads.
+- **Authorization & Privacy:** Always call `parse_object_id`, `is_blocked`, `can_view_user`, `filter_visible_owner_ids`, and `require_media_owner` from `app/core/auth/permissions.py` rather than re-implementing ad-hoc checks. Respect `is_private`, `FollowStatus.ACTIVE`, and bidirectional `UserBlocks`.
+- **Error Handling & `AuraException`:** Do not raise generic `HTTPException` inside services. Subclass **`AuraException`** in `app/core/errors.py` and register its handler in `register_exceptions(app)`.
+  > **Deprecation notice:** `WeTalkException` in `app/core/errors.py` is a deprecated backwards-compatibility alias for `AuraException`. Do not reference it in new code.
 
-### Models (`models.py`)
-- **Responsibility**: Database schema definitions.
-- **Constraints**:
-    - Use Beanie `Document` for MongoDB collections.
-    - Use type hinting for all fields.
-
-### Schemas (`schemas.py`)
-- **Responsibility**: Data validation and serialization.
-- **Constraints**:
-    - Use Pydantic `BaseModel`.
-    - Separate `Request` and `Response` models.
-
-## 3. Coding Style
-
-### Type Hinting
-All functions, methods, and variables must be strictly type-hinted.
 ```python
-async def get_user_posts(user_id: str, limit: int = 10) -> List[Post]:
-    ...
+from app.core.errors import AuraException
+
+
+class ExampleDomainException(AuraException):
+    """Raised when an example domain invariant is violated."""
 ```
 
-### Docstrings
-Provide descriptive docstrings for all classes and functions following the Google style or similar.
-```python
-def extract_hashtags(text: str) -> List[str]:
-    """
-    Extracts hashtags from a given string.
+- **Routers & Mounting:** Mount routers in `app/__init__.py` under `/api/v1`. Register static sub-paths (e.g., `/users/blocked`, `/posts/bookmarks`) before dynamic catch-all paths (e.g., `/users/{identifier}`, `/posts/{post_id}`).
+- **Background Tasks:** Register all Celery tasks in `app/core/services/celery_worker.py` (`c_app = Celery("aura_api")`), initialize Beanie via `get_document_models()` and `create_mongo_client()` from `app/core/db/registry.py`, and always close Mongo clients in `finally:`.
 
-    Args:
-        text: The string to parse.
+## 4. Testing Conventions (`pytest`)
 
-    Returns:
-        A list of unique hashtags found in the text.
-    """
+- Use `pytest` and `pytest-asyncio` with `httpx.AsyncClient` against the FastAPI app.
+- Run tests from `backend/` with isolated local/service-container environment variables:
+
+```bash
+ENVIRONMENT=test \
+MONGODB_TLS=false \
+REDIS_TLS=false \
+DB_NAME=aura_test \
+pytest
 ```
 
-### PEP 8
-Follow PEP 8 standards strictly (indentation, naming conventions, imports).
+- Keep tests deterministic and self-contained using synthetic fixtures (`@example.com` emails, random/dummy secrets, cleaned-up test collections). Never commit real emails, API keys, or production credentials.
+- Run static checks and dependency auditing before opening a pull request:
 
-## 4. Error Handling
-
-Do **not** raise generic `HTTPException` within services. Use the centralized error handling pattern:
-
-1.  **Define** a custom exception in `app/core/errors.py`.
-2.  **Register** the exception with a handler in `register_exceptions(app: FastAPI)`.
-3.  **Raise** the custom exception in your service logic.
-
-**Example Service Logic:**
-```python
-if not post:
-    raise PostNotFoundException()
-```
-
-**Example Centralized Error Definition:**
-```python
-class PostNotFoundException(WeTalkException):
-    """Exception raised when a post is not found."""
-    pass
-
-# In register_exceptions
-app.add_exception_handler(
-    PostNotFoundException,
-    create_exception_handler(
-        status_code=status.HTTP_404_NOT_FOUND,
-        initial_detail={
-            "message": "Post not found",
-            "error_code": "post_not_found",
-            "resolution": "Check the post ID",
-        },
-    ),
-)
-```
-
-## 5. Technical Examples for AI Agents
-
-### Recommended Route Pattern
-```python
-@router.post("/", status_code=status.HTTP_201_CREATED, response_model=PostResponse)
-async def create_post(
-    req: CreatePostRequest,
-    current_user: User = Depends(get_current_user)
-) -> PostResponse:
-    service = PostService()
-    new_post = await service.create_post(user_id=str(current_user.id), req=req)
-    return PostResponse(**new_post.model_dump())
-```
-
-### Recommended Service Pattern
-```python
-class PostService:
-    async def create_post(self, user_id: str, req: CreatePostRequest) -> Post:
-        # Validation
-        if not req.caption:
-            raise ContentValidationException("Caption cannot be empty")
-
-        # Logic
-        new_post = Post(owner_id=user_id, caption=req.caption)
-        await new_post.save()
-        return new_post
+```bash
+ruff check backend/app backend/tests
+mypy backend/app
+pip-audit -r backend/requirements.txt
 ```

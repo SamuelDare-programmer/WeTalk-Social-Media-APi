@@ -1,541 +1,1188 @@
 "use client";
-import React, { useState, useEffect, useRef } from 'react';
-import { Search, Edit, Info, Send, Smile, Paperclip, MessageSquare, Loader2, ArrowLeft, X, Trash2 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+    AlertCircle,
+    ArrowLeft,
+    Edit,
+    Image as ImageIcon,
+    Info,
+    Loader2,
+    MessageSquare,
+    RotateCcw,
+    Search,
+    Send,
+    Trash2,
+    X,
+} from 'lucide-react';
 import axios from '../api/axios';
+import { getWsUrl } from '../api/config';
 import { useAuth } from '../context/AuthContext';
-import { formatDistanceToNow } from 'date-fns';
-import { useNavigate, useLocation } from '../lib/react-router-dom';
-import CreateFAB from '../components/CreateFAB';
+import { useRouter, useSearchParams } from 'next/navigation';
+import UserAvatar from '../components/UserAvatar';
+import Dialog from '../components/ui/Dialog';
+import SEO from '../components/SEO';
+import { useToast } from '../components/ui/ToastProvider';
+import { getId, safeFormatDistanceToNow } from '../utils/ids';
+import { extractApiError } from '../utils/errors';
+
+const ALLOWED_IMAGE_TYPES = new Set([
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+    'image/gif',
+]);
+const MAX_IMAGE_BYTES = 30 * 1024 * 1024;
+
+function getDateKey(value) {
+    if (!value) return '';
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return '';
+    return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+}
+
+function formatDateSeparator(value) {
+    if (!value) return '';
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return '';
+    const now = new Date();
+    const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const startMsg = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    const diffDays = Math.floor((startToday.getTime() - startMsg.getTime()) / 86400000);
+    if (diffDays === 0) return 'Today';
+    if (diffDays === 1) return 'Yesterday';
+    return d.toLocaleDateString(undefined, {
+        month: 'short',
+        day: 'numeric',
+        year: d.getFullYear() !== now.getFullYear() ? 'numeric' : undefined,
+    });
+}
+
+function mapConversation(c, currentUserId) {
+    const participants = Array.isArray(c?.participants) ? c.participants : [];
+    const others = participants.filter((p) => {
+        const pid = String(p?.user_id || getId(p));
+        return !currentUserId || pid !== currentUserId;
+    });
+    const primaryOther = others[0] || participants[0] || {};
+    const name = c?.group_name || primaryOther.username || others.map((p) => p.username).filter(Boolean).join(', ') || 'Conversation';
+    return {
+        id: getId(c),
+        name,
+        username: !c?.is_group ? primaryOther.username || '' : '',
+        avatar: primaryOther.avatar_url || null,
+        lastMessage: c?.last_message || '',
+        lastMessageAt: c?.last_message_at || null,
+        time: c?.last_message_at
+            ? safeFormatDistanceToNow(c.last_message_at, { addSuffix: false }, '')
+            : '',
+        unread: Number(c?.unread_count ?? 0) > 0,
+        isGroup: Boolean(c?.is_group),
+    };
+}
 
 const Messages = () => {
     const { user } = useAuth();
+    const currentUserId = getId(user);
+    const toast = useToast();
+    const router = useRouter();
+    const searchParams = useSearchParams();
+
     const [chats, setChats] = useState([]);
     const [selectedChat, setSelectedChat] = useState(null);
     const [messages, setMessages] = useState([]);
     const [newMessage, setNewMessage] = useState('');
     const [loadingChats, setLoadingChats] = useState(true);
+    const [chatsError, setChatsError] = useState('');
     const [loadingMessages, setLoadingMessages] = useState(false);
+    const [messagesError, setMessagesError] = useState('');
     const [searchChatQuery, setSearchChatQuery] = useState('');
+
+    // Attachment state
+    const [attachmentFile, setAttachmentFile] = useState(null);
+    const [attachmentPreview, setAttachmentPreview] = useState(null);
+    const [uploadingAttachment, setUploadingAttachment] = useState(false);
+    const fileInputRef = useRef(null);
+    const attachmentPreviewRef = useRef(null);
+    const textareaRef = useRef(null);
+
+    // Modals
     const [isNewChatOpen, setIsNewChatOpen] = useState(false);
     const [userSearchQuery, setUserSearchQuery] = useState('');
     const [searchResults, setSearchResults] = useState([]);
     const [isSearchingUsers, setIsSearchingUsers] = useState(false);
     const [chatToDelete, setChatToDelete] = useState(null);
-    const messagesEndRef = useRef(null);
-    const ws = useRef(null);
-    const navigate = useNavigate();
-    const location = useLocation();
+    const [deletingChat, setDeletingChat] = useState(false);
 
-    const scrollToBottom = () => {
-        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    };
+    const messagesEndRef = useRef(null);
+    const selectedChatRef = useRef(null);
+    const currentUserIdRef = useRef(currentUserId);
+    const wsRef = useRef(null);
+    const reconnectTimerRef = useRef(null);
+    const reconnectAttemptsRef = useRef(0);
+
+    useEffect(() => {
+        selectedChatRef.current = selectedChat;
+    }, [selectedChat]);
+
+    useEffect(() => {
+        currentUserIdRef.current = currentUserId;
+    }, [currentUserId]);
+
+    useEffect(() => {
+        return () => {
+            if (attachmentPreviewRef.current) {
+                URL.revokeObjectURL(attachmentPreviewRef.current);
+                attachmentPreviewRef.current = null;
+            }
+        };
+    }, []);
+
+    const scrollToBottom = useCallback(() => {
+        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }, []);
 
     useEffect(() => {
         scrollToBottom();
-    }, [messages]);
+    }, [messages.length, scrollToBottom]);
 
-    // WebSocket Connection
-    useEffect(() => {
-        const token = localStorage.getItem('access_token');
-        if (!token) return;
-
-        const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
-        const wsUrl = `${protocol}://considerable-cathrin-wetalk-0d4f7320.koyeb.app/api/v1/conversations/ws?token=${token}`;
-        ws.current = new WebSocket(wsUrl);
-
-        ws.current.onmessage = (event) => {
-            const data = JSON.parse(event.data);
-            if (data.type === 'new_message') {
-                // If it's for the current open chat, add it
-                if (selectedChat && data.conversation_id === selectedChat.id) {
-                    setMessages(prev => [...prev, {
-                        _id: Date.now().toString(), // Temp ID
-                        conversation_id: data.conversation_id,
-                        sender_id: data.sender_id,
-                        content: data.content,
-                        created_at: data.created_at,
-                        is_me: data.sender_id === (user?._id || user?.id)
-                    }]);
-                }
-
-                // Update inbox preview in any case
-                setChats(prevChats => {
-                    const newChats = [...prevChats];
-                    const chatIdx = newChats.findIndex(c => c.id === data.conversation_id);
-                    if (chatIdx > -1) {
-                        const updatedChat = {
-                            ...newChats[chatIdx],
-                            last_message: data.content,
-                            last_message_at: data.created_at,
-                            unread: selectedChat?.id !== data.conversation_id
-                        };
-                        newChats.splice(chatIdx, 1);
-                        newChats.unshift(updatedChat);
-                    }
-                    return newChats;
-                });
-            } else if (data.type === 'message_deleted') {
-                if (selectedChat && data.conversation_id === selectedChat.id) {
-                    setMessages(prev => prev.filter(m => m._id !== data.message_id));
-                }
-            }
-        };
-
-        return () => {
-            if (ws.current) ws.current.close();
-        };
-    }, [selectedChat, user?.id, user?._id]);
-
-    // Fetch Inbox
-    useEffect(() => {
-        const fetchInbox = async () => {
-            try {
-                const res = await axios.get('/conversations/');
-                setChats(res.data.map(c => ({
-                    id: c._id,
-                    name: c.group_name || c.participants.map(p => p.username).join(', '),
-                    avatar: c.participants[0]?.avatar_url || `https://ui-avatars.com/api/?name=${c.participants[0]?.username}`,
-                    lastMessage: c.last_message,
-                    time: c.last_message_at ? formatDistanceToNow(new Date(c.last_message_at), { addSuffix: false }) : '',
-                    unread: c.unread_count > 0,
-                    isGroup: c.is_group
-                })));
-            } catch (err) {
-                console.error('Failed to fetch inbox', err);
-            } finally {
-                setLoadingChats(false);
-            }
-        };
-        fetchInbox();
+    const markConversationRead = useCallback(async (chatId) => {
+        if (!chatId) return;
+        setChats((prev) =>
+            prev.map((c) => (c.id === chatId ? { ...c, unread: false } : c))
+        );
+        try {
+            await axios.post(`/conversations/${chatId}/read`);
+        } catch {
+            // Silently ignore if backend read-receipt endpoint returns non-2xx
+        }
     }, []);
 
-    // Handle deep linking to a specific chat from Profile
+    // Single WebSocket connection per user session using ws-ticket
     useEffect(() => {
-        const queryParams = new URLSearchParams(location.search);
-        const openChatId = queryParams.get('chatId');
+        if (!currentUserId || typeof window === 'undefined') return undefined;
+        let cancelled = false;
 
+        const connect = async () => {
+            if (cancelled) return;
+            try {
+                const ticketRes = await axios.post('/auth/users/ws-ticket');
+                const ticket = ticketRes.data?.ticket;
+                if (!ticket || cancelled) return;
+
+                const socket = new WebSocket(getWsUrl('/conversations/ws', ticket));
+                wsRef.current = socket;
+
+                socket.onopen = () => {
+                    reconnectAttemptsRef.current = 0;
+                };
+
+                socket.onmessage = (event) => {
+                    try {
+                        const data = JSON.parse(event.data);
+                        if (!data || typeof data !== 'object') return;
+
+                        if (data.type === 'new_message') {
+                            const convId = String(data.conversation_id || '');
+                            const serverMsgId = String(data.message_id || data.id || data._id || '');
+                            const senderId = String(data.sender_id || '');
+                            const isMe = senderId === currentUserIdRef.current;
+                            const activeChat = selectedChatRef.current;
+                            const isOpenChat = Boolean(activeChat && activeChat.id === convId);
+
+                            const incomingMsg = {
+                                id: serverMsgId || `ws-${Date.now()}-${Math.random()}`,
+                                conversation_id: convId,
+                                sender_id: senderId,
+                                content: data.content ?? '',
+                                media_url: data.media_url || null,
+                                created_at: data.created_at || new Date().toISOString(),
+                                is_me: isMe,
+                                status: 'sent',
+                            };
+
+                            if (isOpenChat) {
+                                setMessages((prev) => {
+                                    // Avoid duplicate server message IDs
+                                    if (serverMsgId && prev.some((m) => getId(m) === serverMsgId)) {
+                                        return prev;
+                                    }
+                                    // Reconcile optimistic pending message if matching self message
+                                    if (isMe) {
+                                        const pendingIdx = prev.findIndex(
+                                            (m) =>
+                                                m.is_me &&
+                                                (m.status === 'sending' || m.status === 'sent') &&
+                                                String(getId(m)).startsWith('temp-') &&
+                                                (m.content || '') === (incomingMsg.content || '')
+                                        );
+                                        if (pendingIdx > -1) {
+                                            const copy = [...prev];
+                                            copy[pendingIdx] = incomingMsg;
+                                            return copy;
+                                        }
+                                    }
+                                    return [...prev, incomingMsg];
+                                });
+
+                                if (!isMe) {
+                                    markConversationRead(convId);
+                                }
+                            }
+
+                            setChats((prevChats) => {
+                                const idx = prevChats.findIndex((c) => c.id === convId);
+                                const previewText =
+                                    data.content || (data.media_url ? 'Sent an image' : '');
+                                const timeLabel = data.created_at
+                                    ? safeFormatDistanceToNow(
+                                          data.created_at,
+                                          { addSuffix: false },
+                                          'Just now'
+                                      )
+                                    : 'Just now';
+
+                                if (idx > -1) {
+                                    const updated = {
+                                        ...prevChats[idx],
+                                        lastMessage: previewText,
+                                        lastMessageAt: data.created_at || new Date().toISOString(),
+                                        time: timeLabel,
+                                        unread: !isOpenChat && !isMe,
+                                    };
+                                    const next = [...prevChats];
+                                    next.splice(idx, 1);
+                                    next.unshift(updated);
+                                    return next;
+                                }
+                                return prevChats;
+                            });
+                        } else if (data.type === 'message_deleted') {
+                            const activeChat = selectedChatRef.current;
+                            if (activeChat && String(data.conversation_id) === activeChat.id) {
+                                const deletedId = String(data.message_id || '');
+                                setMessages((prev) => prev.filter((m) => getId(m) !== deletedId));
+                            }
+                        }
+                    } catch {
+                        // Ignore malformed WS payloads
+                    }
+                };
+
+                socket.onclose = () => {
+                    if (cancelled) return;
+                    const delay = Math.min(30000, 1000 * 2 ** reconnectAttemptsRef.current);
+                    reconnectAttemptsRef.current += 1;
+                    reconnectTimerRef.current = setTimeout(connect, delay);
+                };
+
+                socket.onerror = () => {
+                    socket.close();
+                };
+            } catch {
+                if (cancelled) return;
+                const delay = Math.min(30000, 1000 * 2 ** reconnectAttemptsRef.current);
+                reconnectAttemptsRef.current += 1;
+                reconnectTimerRef.current = setTimeout(connect, delay);
+            }
+        };
+
+        connect();
+
+        return () => {
+            cancelled = true;
+            if (reconnectTimerRef.current) {
+                clearTimeout(reconnectTimerRef.current);
+                reconnectTimerRef.current = null;
+            }
+            if (wsRef.current) {
+                wsRef.current.onclose = null;
+                wsRef.current.close();
+                wsRef.current = null;
+            }
+        };
+    }, [currentUserId, markConversationRead]);
+
+    // Fetch inbox
+    const fetchInbox = useCallback(async () => {
+        setLoadingChats(true);
+        setChatsError('');
+        try {
+            const res = await axios.get('/conversations/');
+            const list = Array.isArray(res.data) ? res.data : [];
+            setChats(list.map((c) => mapConversation(c, currentUserId)));
+        } catch (err) {
+            const msg = extractApiError(err, 'Failed to load conversations.');
+            setChatsError(msg);
+        } finally {
+            setLoadingChats(false);
+        }
+    }, [currentUserId]);
+
+    useEffect(() => {
+        fetchInbox();
+    }, [fetchInbox]);
+
+    // Deep link ?chatId=
+    useEffect(() => {
+        const openChatId = searchParams?.get('chatId');
         if (openChatId && chats.length > 0 && !selectedChat) {
-            const chatToOpen = chats.find(c => c.id === openChatId);
-            if (chatToOpen) {
-                setSelectedChat(chatToOpen);
+            const found = chats.find((c) => c.id === openChatId);
+            if (found) {
+                setSelectedChat(found);
             }
         }
-    }, [chats, location.search, selectedChat]);
+    }, [chats, searchParams, selectedChat]);
 
-    // Fetch Messages when chat selected
-    useEffect(() => {
-        if (!selectedChat) return;
-
-        const fetchMessages = async () => {
+    // Fetch messages when chat selected & mark read
+    const fetchMessages = useCallback(
+        async (chatId) => {
+            if (!chatId) return;
             setLoadingMessages(true);
+            setMessagesError('');
             try {
-                const res = await axios.get(`/conversations/${selectedChat.id}/messages`);
-                setMessages(res.data);
+                const res = await axios.get(`/conversations/${chatId}/messages`);
+                const list = Array.isArray(res.data) ? res.data : [];
+                setMessages(
+                    list.map((m) => ({
+                        ...m,
+                        id: getId(m),
+                        is_me:
+                            typeof m.is_me === 'boolean'
+                                ? m.is_me
+                                : String(m.sender_id) === currentUserId,
+                        status: 'sent',
+                    }))
+                );
+                markConversationRead(chatId);
             } catch (err) {
-                console.error('Failed to fetch messages', err);
+                setMessagesError(extractApiError(err, 'Failed to load messages.'));
             } finally {
                 setLoadingMessages(false);
             }
-        };
-        fetchMessages();
-    }, [selectedChat]);
+        },
+        [currentUserId, markConversationRead]
+    );
 
-    const handleSendMessage = async (e) => {
-        e.preventDefault();
-        if (!newMessage.trim() || !selectedChat) return;
+    useEffect(() => {
+        if (selectedChat?.id) {
+            fetchMessages(selectedChat.id);
+        }
+    }, [selectedChat?.id, fetchMessages]);
 
+    const clearAttachment = () => {
+        if (attachmentPreviewRef.current) {
+            URL.revokeObjectURL(attachmentPreviewRef.current);
+            attachmentPreviewRef.current = null;
+        }
+        setAttachmentFile(null);
+        setAttachmentPreview(null);
+        if (fileInputRef.current) fileInputRef.current.value = '';
+    };
+
+    const handleAttachmentChange = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+            toast.error('Only JPG, PNG, WebP, or GIF images are supported.');
+            e.target.value = '';
+            return;
+        }
+        if (file.size > MAX_IMAGE_BYTES) {
+            toast.error('Image must be 30MB or smaller.');
+            e.target.value = '';
+            return;
+        }
+        if (attachmentPreviewRef.current) {
+            URL.revokeObjectURL(attachmentPreviewRef.current);
+        }
+        const url = URL.createObjectURL(file);
+        attachmentPreviewRef.current = url;
+        setAttachmentFile(file);
+        setAttachmentPreview(url);
+    };
+
+    const transmitMessage = async ({ chatId, tempId, content, mediaId, previewUrl }) => {
         try {
-            await axios.post(`/conversations/${selectedChat.id}/messages`, {
-                content: newMessage
+            const body = {};
+            if (content) body.content = content;
+            if (mediaId) body.media_id = mediaId;
+
+            const res = await axios.post(`/conversations/${chatId}/messages`, body);
+            const serverMsg = res.data;
+            const serverId = getId(serverMsg);
+
+            setMessages((prev) =>
+                prev.map((m) => {
+                    if (getId(m) !== tempId) return m;
+                    if (serverId) {
+                        return {
+                            ...serverMsg,
+                            id: serverId,
+                            media_url: serverMsg.media_url || previewUrl || null,
+                            is_me: true,
+                            status: 'sent',
+                        };
+                    }
+                    return { ...m, status: 'sent' };
+                })
+            );
+
+            const previewText = content || (mediaId ? 'Sent an image' : '');
+            const createdAt = serverMsg?.created_at || new Date().toISOString();
+            setChats((prev) => {
+                const idx = prev.findIndex((c) => c.id === chatId);
+                if (idx === -1) return prev;
+                const updated = {
+                    ...prev[idx],
+                    lastMessage: previewText,
+                    lastMessageAt: createdAt,
+                    time: 'Just now',
+                    unread: false,
+                };
+                const next = [...prev];
+                next.splice(idx, 1);
+                next.unshift(updated);
+                return next;
             });
-            // We don't add to messages state here because WS will notify us
-            // (consistent with real-time architectures)
-            // But for snappiness, we could optimistic update.
-            setNewMessage('');
         } catch (err) {
-            console.error('Failed to send message', err);
+            setMessages((prev) =>
+                prev.map((m) =>
+                    getId(m) === tempId ? { ...m, status: 'failed' } : m
+                )
+            );
+            toast.error(extractApiError(err, 'Failed to send message.'));
         }
     };
 
-    const handleSearchUsers = (e) => {
-        setUserSearchQuery(e.target.value);
+    const handleSendMessage = async (e) => {
+        e?.preventDefault();
+        const trimmed = newMessage.trim();
+        if ((!trimmed && !attachmentFile) || !selectedChat || uploadingAttachment) return;
+
+        const chatId = selectedChat.id;
+        const fileToUpload = attachmentFile;
+        const localPreview = attachmentPreview;
+        const tempId = `temp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+        const optimisticMsg = {
+            id: tempId,
+            conversation_id: chatId,
+            sender_id: currentUserId,
+            content: trimmed,
+            media_url: localPreview || null,
+            media_id: null,
+            _file: fileToUpload || null,
+            created_at: new Date().toISOString(),
+            is_me: true,
+            status: 'sending',
+        };
+
+        setMessages((prev) => [...prev, optimisticMsg]);
+        setNewMessage('');
+        if (textareaRef.current) {
+            textareaRef.current.style.height = 'auto';
+        }
+        // Detach preview ref ownership so cleanup doesn't revoke while displayed in optimistic bubble
+        attachmentPreviewRef.current = null;
+        setAttachmentFile(null);
+        setAttachmentPreview(null);
+        if (fileInputRef.current) fileInputRef.current.value = '';
+
+        let uploadedMediaId = null;
+        if (fileToUpload) {
+            setUploadingAttachment(true);
+            try {
+                const formData = new FormData();
+                formData.append('file', fileToUpload);
+                const uploadRes = await axios.post('/posts/upload/image', formData, {
+                    headers: { 'Content-Type': 'multipart/form-data' },
+                });
+                uploadedMediaId = uploadRes.data?.media_id || null;
+                if (!uploadedMediaId) {
+                    throw new Error('Upload response missing media_id');
+                }
+                setMessages((prev) =>
+                    prev.map((m) =>
+                        getId(m) === tempId ? { ...m, media_id: uploadedMediaId, _file: null } : m
+                    )
+                );
+            } catch (err) {
+                setMessages((prev) =>
+                    prev.map((m) =>
+                        getId(m) === tempId ? { ...m, status: 'failed' } : m
+                    )
+                );
+                toast.error(extractApiError(err, 'Failed to upload image attachment.'));
+                return;
+            } finally {
+                setUploadingAttachment(false);
+            }
+        }
+
+        await transmitMessage({
+            chatId,
+            tempId,
+            content: trimmed,
+            mediaId: uploadedMediaId,
+            previewUrl: localPreview,
+        });
     };
 
-    useEffect(() => {
-        const timer = setTimeout(async () => {
-            if (userSearchQuery.length < 2) {
-                setSearchResults([]);
+    const handleRetryMessage = async (msg) => {
+        if (!selectedChat) return;
+        const tempId = getId(msg);
+        setMessages((prev) =>
+            prev.map((m) => (getId(m) === tempId ? { ...m, status: 'sending' } : m))
+        );
+
+        let mediaId = msg.media_id || null;
+        if (!mediaId && msg._file) {
+            try {
+                const formData = new FormData();
+                formData.append('file', msg._file);
+                const uploadRes = await axios.post('/posts/upload/image', formData, {
+                    headers: { 'Content-Type': 'multipart/form-data' },
+                });
+                mediaId = uploadRes.data?.media_id || null;
+                if (!mediaId) {
+                    throw new Error('Upload response missing media_id');
+                }
+                setMessages((prev) =>
+                    prev.map((m) =>
+                        getId(m) === tempId ? { ...m, media_id: mediaId, _file: null } : m
+                    )
+                );
+            } catch (err) {
+                setMessages((prev) =>
+                    prev.map((m) =>
+                        getId(m) === tempId ? { ...m, status: 'failed' } : m
+                    )
+                );
+                toast.error(extractApiError(err, 'Failed to upload image attachment.'));
                 return;
             }
+        }
 
+        await transmitMessage({
+            chatId: selectedChat.id,
+            tempId,
+            content: msg.content || '',
+            mediaId,
+            previewUrl: msg.media_url || null,
+        });
+    };
+
+    const handleTextareaKeyDown = (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            handleSendMessage();
+        }
+    };
+
+    const handleTextareaChange = (e) => {
+        setNewMessage(e.target.value);
+        const el = e.target;
+        el.style.height = 'auto';
+        el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
+    };
+
+    // Debounced user discovery search (250ms)
+    useEffect(() => {
+        if (!isNewChatOpen) return undefined;
+        const query = userSearchQuery.trim();
+        if (query.length < 2) {
+            setSearchResults([]);
+            setIsSearchingUsers(false);
+            return undefined;
+        }
+
+        const timer = setTimeout(async () => {
             setIsSearchingUsers(true);
             try {
-                const res = await axios.get(`/auth/users/${userSearchQuery}`);
-                setSearchResults([res.data]);
-            } catch (err) {
+                const res = await axios.get('/discovery/search', {
+                    params: { q: query, type: 'user' },
+                });
+                const list = Array.isArray(res.data) ? res.data : res.data?.items || [];
+                setSearchResults(
+                    list.filter((u) => getId(u) && getId(u) !== currentUserId)
+                );
+            } catch {
                 setSearchResults([]);
             } finally {
                 setIsSearchingUsers(false);
             }
-        }, 800);
+        }, 250);
 
         return () => clearTimeout(timer);
-    }, [userSearchQuery]);
+    }, [userSearchQuery, isNewChatOpen, currentUserId]);
 
     const startNewChat = async (targetUser) => {
-        const targetId = targetUser.id || targetUser._id;
-        const currentUserId = user?.id || user?._id;
-
-        if (!targetId || targetId === currentUserId) {
-            return;
-        }
+        const targetId = getId(targetUser);
+        if (!targetId || targetId === currentUserId) return;
 
         try {
-            const res = await axios.post('/conversations/', { participant_ids: [targetId] });
-            const newChatData = res.data;
-
-            // Determine name/avatar (exclude self)
-            const otherParticipant = newChatData.participants.find(p => (p.id || p._id) !== (user.id || user._id)) || targetUser;
-
-            const mappedChat = {
-                id: newChatData._id,
-                name: newChatData.group_name || otherParticipant.username,
-                avatar: otherParticipant.avatar_url || `https://ui-avatars.com/api/?name=${otherParticipant.username}`,
-                lastMessage: '',
-                time: 'Just now',
-                unread: false,
-                isGroup: newChatData.is_group
-            };
-
-            const existing = chats.find(c => c.id === mappedChat.id);
-            if (!existing) {
-                setChats([mappedChat, ...chats]);
-                setSelectedChat(mappedChat);
-            } else {
-                setSelectedChat(existing);
+            const res = await axios.post('/conversations/', {
+                participant_ids: [targetId],
+            });
+            const mapped = mapConversation(res.data, currentUserId);
+            if (!mapped.avatar && targetUser.avatar_url) {
+                mapped.avatar = targetUser.avatar_url;
             }
+            if (!mapped.username && targetUser.username) {
+                mapped.username = targetUser.username;
+                mapped.name = targetUser.username;
+            }
+
+            setChats((prev) => {
+                const existing = prev.find((c) => c.id === mapped.id);
+                return existing ? prev : [mapped, ...prev];
+            });
+            setSelectedChat(mapped);
             setIsNewChatOpen(false);
             setUserSearchQuery('');
             setSearchResults([]);
         } catch (err) {
-            console.error("Failed to start chat", err);
+            toast.error(extractApiError(err, 'Failed to start conversation.'));
         }
     };
 
-    const handleDeleteClick = (e, chatId) => {
-        e.stopPropagation();
-        setChatToDelete(chatId);
-    };
-
     const confirmDeleteChat = async () => {
-        if (!chatToDelete) return;
+        if (!chatToDelete || deletingChat) return;
+        setDeletingChat(true);
         try {
             await axios.delete(`/conversations/${chatToDelete}`);
-            setChats(prev => prev.filter(c => c.id !== chatToDelete));
-            if (selectedChat?.id === chatToDelete) setSelectedChat(null);
+            setChats((prev) => prev.filter((c) => c.id !== chatToDelete));
+            if (selectedChat?.id === chatToDelete) {
+                setSelectedChat(null);
+                setMessages([]);
+            }
+            toast.info('Conversation deleted.');
         } catch (err) {
-            console.error("Failed to delete chat", err);
+            toast.error(extractApiError(err, 'Failed to delete conversation.'));
         } finally {
+            setDeletingChat(false);
             setChatToDelete(null);
         }
     };
 
-    const handleDeleteMessage = async (messageId) => {
+    const handleDeleteMessage = async (msg) => {
         if (!selectedChat) return;
+        const messageId = getId(msg);
+        if (String(messageId).startsWith('temp-')) {
+            setMessages((prev) => prev.filter((m) => getId(m) !== messageId));
+            return;
+        }
         try {
             await axios.delete(`/conversations/${selectedChat.id}/messages/${messageId}`);
-            setMessages(prev => prev.filter(m => m._id !== messageId));
+            setMessages((prev) => prev.filter((m) => getId(m) !== messageId));
         } catch (err) {
-            console.error("Failed to delete message", err);
+            toast.error(extractApiError(err, 'Failed to delete message.'));
         }
     };
 
-    const filteredChats = chats.filter(chat =>
-        chat.name.toLowerCase().includes(searchChatQuery.toLowerCase())
-    );
+    const filteredChats = useMemo(() => {
+        const q = searchChatQuery.trim().toLowerCase();
+        if (!q) return chats;
+        return chats.filter((chat) => chat.name.toLowerCase().includes(q));
+    }, [chats, searchChatQuery]);
 
     return (
         <>
-            <div className="animate-in fade-in duration-500 lg:fixed lg:inset-0 lg:top-16 lg:left-20 lg:z-30">
-                <div className="flex bg-bg-base overflow-hidden border-t border-brand-primary/10 h-[calc(100vh-64px)] -mt-4 -mx-4 lg:m-0 lg:h-auto lg:absolute lg:inset-0">
-                    {/* Chat List */}
-            <div className={`w-full lg:w-[350px] flex flex-col border-r border-brand-primary/10 ${selectedChat ? 'hidden lg:flex' : 'flex'}`}>
-                <div className="p-6 flex items-center justify-between">
-                    <h2 className="text-xl font-display font-bold text-text-primary">Messages</h2>
-                    <button
-                        onClick={() => setIsNewChatOpen(true)}
-                        className="p-2 hover:bg-bg-muted rounded-full transition-all text-text-primary"
+            <SEO title="Messages" description="Send private messages and photos on Aura." />
+
+            <div className="w-full h-[calc(100dvh-8rem)] lg:fixed lg:top-0 lg:left-[88px] lg:right-0 lg:bottom-0 lg:h-auto lg:z-30 bg-bg-base overflow-hidden">
+                <div className="flex w-full h-full min-w-0 overflow-hidden">
+                    {/* Inbox Sidebar */}
+                    <div
+                        className={`w-full lg:w-[340px] lg:shrink-0 min-w-0 flex flex-col border-r border-border-default bg-bg-surface ${
+                            selectedChat ? 'hidden lg:flex' : 'flex'
+                        }`}
                     >
-                        <Edit className="size-5" />
-                    </button>
-                </div>
-
-                <div className="px-6 mb-4">
-                    <div className="relative group">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-text-tertiary group-focus-within:text-brand-primary transition-colors" />
-                        <input
-                            type="text"
-                            value={searchChatQuery}
-                            onChange={(e) => setSearchChatQuery(e.target.value)}
-                            placeholder="Search chats..."
-                            className="w-full pl-10 pr-4 py-2 bg-bg-muted rounded-xl border-none outline-none text-sm transition-all focus:ring-2 focus:ring-brand-primary/20 shadow-sm text-text-primary placeholder:text-text-tertiary"
-                        />
-                    </div>
-                </div>
-
-                <div className="flex-1 overflow-y-auto px-2">
-                    {loadingChats ? (
-                        <div className="flex flex-col items-center justify-center py-10 opacity-50">
-                            <Loader2 className="size-6 animate-spin text-brand-primary" />
-                        </div>
-                    ) : (
-                        filteredChats.map((chat) => (
-                            <div
-                                key={chat.id}
-                                onClick={() => setSelectedChat(chat)}
-                                className={`w-full flex items-center gap-4 p-4 rounded-2xl transition-all mb-1 cursor-pointer group relative ${selectedChat?.id === chat.id
-                                    ? 'bg-brand-primary/10 text-brand-primary'
-                                    : 'hover:bg-bg-muted text-text-primary'
-                                    }`}
+                        <div className="px-5 py-4 flex items-center justify-between border-b border-border-default/60 shrink-0">
+                            <h1 className="text-xl font-display font-bold text-text-primary">
+                                Messages
+                            </h1>
+                            <button
+                                type="button"
+                                onClick={() => setIsNewChatOpen(true)}
+                                aria-label="Start new conversation"
+                                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full hover:bg-bg-muted text-text-primary transition-colors"
                             >
-                                <div className="relative">
-                                    <img src={chat.avatar} className="size-12 rounded-full border border-brand-primary/10 object-cover" alt="" />
-                                    {chat.unread && <div className="absolute top-0 right-0 size-3 bg-brand-primary rounded-full border-2 border-bg-base" />}
-                                </div>
-                                <div className="flex-1 text-left min-w-0">
-                                    <p className={`text-sm font-bold truncate ${chat.unread ? 'text-text-primary' : 'text-text-secondary'}`}>{chat.name}</p>
-                                    <p className="text-xs text-text-secondary truncate">{chat.lastMessage}</p>
-                                </div>
-                                <span className="text-[10px] text-text-tertiary">{chat.time}</span>
-                                <button
-                                    onClick={(e) => handleDeleteClick(e, chat.id)}
-                                    className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-text-tertiary hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all bg-bg-surface shadow-sm rounded-full border border-brand-primary/10"
-                                >
-                                    <Trash2 className="size-4" />
-                                </button>
-                            </div>
-                        ))
-                    )}
-                </div>
-            </div>
+                                <Edit className="size-5" aria-hidden="true" />
+                            </button>
+                        </div>
 
-            {/* Message Window */}
-            <div className={`flex-1 flex flex-col ${!selectedChat ? 'hidden lg:flex' : 'flex'}`}>
-                {selectedChat ? (
-                    <>
-                        <div className="p-4 border-b border-brand-primary/10 flex items-center justify-between bg-bg-surface/50 backdrop-blur-md sticky top-0 z-10">
-                            <div className="flex items-center gap-3">
-                                <button onClick={() => setSelectedChat(null)} className="lg:hidden p-2 -ml-2 text-text-secondary">
-                                    <ArrowLeft className="size-5" />
-                                </button>
-                                <img src={selectedChat.avatar} className="size-10 rounded-full object-cover" alt="" />
-                                <div>
-                                    <p className="text-sm font-display font-bold text-text-primary">{selectedChat.name}</p>
-                                    <p className="text-[10px] text-green-600 font-bold uppercase tracking-wider">Online</p>
-                                </div>
-                            </div>
-                            <div className="flex items-center gap-1">
-                                <button
-                                    onClick={() => !selectedChat.isGroup && selectedChat.name && navigate(`/profile/${selectedChat.name}`)}
-                                    className="p-2 hover:bg-bg-muted rounded-full text-text-secondary"
-                                    title="View Profile"
-                                >
-                                    <Info className="size-5" />
-                                </button>
-                                <button
-                                    onClick={(e) => handleDeleteClick(e, selectedChat.id)}
-                                    className="p-2 hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-900/20 dark:hover:text-red-400 rounded-full text-text-secondary transition-colors"
-                                    title="Delete Conversation"
-                                >
-                                    <Trash2 className="size-5" />
-                                </button>
+                        <div className="p-4 shrink-0">
+                            <div className="relative">
+                                <Search
+                                    className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-text-tertiary pointer-events-none"
+                                    aria-hidden="true"
+                                />
+                                <input
+                                    type="search"
+                                    aria-label="Search conversations"
+                                    value={searchChatQuery}
+                                    onChange={(e) => setSearchChatQuery(e.target.value)}
+                                    placeholder="Search chats..."
+                                    className="w-full min-h-[42px] pl-10 pr-4 py-2 bg-bg-muted rounded-xl border border-transparent focus:border-border-ui outline-none text-sm text-text-primary placeholder:text-text-tertiary transition-colors"
+                                />
                             </div>
                         </div>
 
-                        <div className="flex-1 overflow-y-auto p-6 space-y-6 scroll-smooth">
-                            {loadingMessages ? (
-                                <div className="flex justify-center py-10 opacity-30">
-                                    <Loader2 className="size-8 animate-spin text-brand-primary" />
+                        <div className="flex-1 overflow-y-auto px-2 pb-4 custom-scrollbar min-h-0">
+                            {loadingChats ? (
+                                <div className="flex justify-center py-12">
+                                    <Loader2 className="size-6 animate-spin text-brand-primary" aria-label="Loading conversations" />
+                                </div>
+                            ) : chatsError ? (
+                                <div className="p-4 text-center space-y-3">
+                                    <p className="text-sm text-red-700 dark:text-red-300">{chatsError}</p>
+                                    <button
+                                        type="button"
+                                        onClick={fetchInbox}
+                                        className="min-h-[40px] px-4 py-1.5 rounded-xl bg-brand-primary text-on-brand text-xs font-bold"
+                                    >
+                                        Retry
+                                    </button>
+                                </div>
+                            ) : filteredChats.length === 0 ? (
+                                <div className="py-12 px-4 text-center text-sm text-text-secondary">
+                                    No conversations yet.
                                 </div>
                             ) : (
-                                <>
-                                    <div className="flex justify-center"><span className="px-3 py-1 bg-bg-muted rounded-full text-[10px] font-bold text-text-tertiary uppercase tracking-widest">History Loaded</span></div>
-
-                                    {messages.map((msg, idx) => (
-                                        <div key={msg._id || idx} className={`flex gap-3 max-w-[80%] group ${msg.is_me ? 'ml-auto flex-row-reverse' : ''}`}>
-                                            {!msg.is_me && <img src={selectedChat.avatar} className="size-8 rounded-full self-end object-cover" alt="" />}
-                                            <div className={`flex flex-col ${msg.is_me ? 'items-end' : ''}`}>
-                                                <div className={`p-4 rounded-2xl text-sm ${msg.is_me
-                                                    ? 'bg-brand-primary text-white rounded-br-none shadow-lg shadow-brand-primary/20'
-                                                    : 'bg-bg-muted text-text-primary rounded-bl-none'
-                                                    }`}>
-                                                    {msg.content}
+                                filteredChats.map((chat) => {
+                                    const active = selectedChat?.id === chat.id;
+                                    return (
+                                        <div
+                                            key={chat.id}
+                                            className={`flex items-center gap-2 rounded-2xl mb-1 pr-1 transition-colors ${
+                                                active
+                                                    ? 'bg-brand-tint/30 text-text-primary'
+                                                    : 'hover:bg-bg-muted text-text-primary'
+                                            }`}
+                                        >
+                                            <button
+                                                type="button"
+                                                onClick={() => setSelectedChat(chat)}
+                                                className="flex-1 min-w-0 flex items-center gap-3 p-3 text-left"
+                                            >
+                                                <div className="relative shrink-0">
+                                                    <UserAvatar
+                                                        src={chat.avatar}
+                                                        name={chat.name}
+                                                        alt={chat.name}
+                                                        size={44}
+                                                        className="border border-border-default"
+                                                    />
+                                                    {chat.unread && (
+                                                        <span
+                                                            aria-label="Unread messages"
+                                                            className="absolute -top-0.5 -right-0.5 size-3 bg-brand-primary rounded-full border-2 border-bg-surface"
+                                                        />
+                                                    )}
                                                 </div>
-                                                <span className="text-[9px] text-text-tertiary mt-1 px-1">
-                                                    {formatDistanceToNow(new Date(msg.created_at), { addSuffix: true })}
-                                                </span>
-                                            </div>
-                                            {msg.is_me && (
-                                                <div className="self-center opacity-0 group-hover:opacity-100 transition-opacity">
-                                                    <button
-                                                        onClick={() => handleDeleteMessage(msg._id)}
-                                                        className="p-2 text-text-tertiary hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-full transition-colors"
-                                                        title="Delete message"
-                                                    >
-                                                        <Trash2 className="size-4" />
-                                                    </button>
+                                                <div className="flex-1 min-w-0">
+                                                    <div className="flex items-center justify-between gap-2">
+                                                        <span
+                                                            className={`text-sm truncate ${
+                                                                chat.unread ? 'font-bold text-text-primary' : 'font-semibold text-text-primary'
+                                                            }`}
+                                                        >
+                                                            {chat.name}
+                                                        </span>
+                                                        <span className="text-[10px] text-text-tertiary shrink-0">
+                                                            {chat.time}
+                                                        </span>
+                                                    </div>
+                                                    <p className="text-xs text-text-secondary truncate mt-0.5">
+                                                        {chat.lastMessage || 'No messages yet'}
+                                                    </p>
                                                 </div>
-                                            )}
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => setChatToDelete(chat.id)}
+                                                aria-label={`Delete conversation with ${chat.name}`}
+                                                className="inline-flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-full text-text-tertiary hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/40 dark:hover:text-red-300 transition-colors"
+                                            >
+                                                <Trash2 className="size-4" aria-hidden="true" />
+                                            </button>
                                         </div>
-                                    ))}
-                                    <div ref={messagesEndRef} />
-                                </>
+                                    );
+                                })
                             )}
                         </div>
-
-                        <div className="p-6">
-                            <form onSubmit={handleSendMessage} className="flex items-center gap-4 p-2 bg-bg-muted rounded-2xl border border-brand-primary/5 focus-within:border-brand-primary/20 transition-all">
-                                <button type="button" className="p-2 text-text-secondary hover:text-brand-primary"><Smile className="size-6" /></button>
-                                <input
-                                    type="text"
-                                    value={newMessage}
-                                    onChange={(e) => setNewMessage(e.target.value)}
-                                    placeholder="Message..."
-                                    className="flex-1 bg-transparent border-none outline-none text-sm text-text-primary placeholder:text-text-tertiary"
-                                />
-                                <button type="button" className="p-2 text-text-secondary hover:text-brand-primary"><Paperclip className="size-6" /></button>
-                                <button
-                                    type="submit"
-                                    disabled={!newMessage.trim()}
-                                    className="p-3 bg-brand-primary text-white rounded-xl shadow-lg shadow-brand-primary/20 hover:opacity-90 active:scale-95 transition-all disabled:opacity-50"
-                                >
-                                    <Send className="size-5" />
-                                </button>
-                            </form>
-                        </div>
-                    </>
-                ) : (
-                    <div className="flex-1 flex flex-col items-center justify-center text-center p-10 animate-in fade-in zoom-in-95 duration-700">
-                        <div className="size-20 bg-brand-primary/10 rounded-full flex items-center justify-center mb-6">
-                            <MessageSquare className="size-10 text-brand-primary" />
-                        </div>
-                        <h3 className="text-xl font-display font-bold text-text-primary mb-2">Your Messages</h3>
-                        <p className="text-text-secondary max-w-xs text-sm">Send private photos and messages to a friend or group.</p>
-                        <button className="mt-8 px-8 py-3 bg-brand-primary text-white rounded-xl font-bold shadow-xl shadow-brand-primary/30 hover:opacity-90 active:scale-95 transition-all">Start Chatting</button>
                     </div>
-                )}
-            </div>
 
+                    {/* Active Thread */}
+                    <div
+                        className={`flex-1 min-w-0 flex flex-col bg-bg-base overflow-hidden ${
+                            !selectedChat ? 'hidden lg:flex' : 'flex'
+                        }`}
+                    >
+                        {selectedChat ? (
+                            <>
+                                {/* Thread Header */}
+                                <div className="px-4 py-3 border-b border-border-default flex items-center justify-between gap-3 bg-bg-surface shrink-0 min-w-0">
+                                    <div className="flex items-center gap-2.5 min-w-0">
+                                        <button
+                                            type="button"
+                                            onClick={() => setSelectedChat(null)}
+                                            aria-label="Back to conversations"
+                                            className="lg:hidden inline-flex min-h-[44px] min-w-[44px] items-center justify-center -ml-2 rounded-full text-text-secondary hover:bg-bg-muted"
+                                        >
+                                            <ArrowLeft className="size-5" aria-hidden="true" />
+                                        </button>
+                                        <UserAvatar
+                                            src={selectedChat.avatar}
+                                            name={selectedChat.name}
+                                            alt={selectedChat.name}
+                                            size={40}
+                                            className="border border-border-default"
+                                        />
+                                        <div className="min-w-0">
+                                            <p className="text-sm font-display font-bold text-text-primary truncate">
+                                                {selectedChat.name}
+                                            </p>
+                                            {selectedChat.username && (
+                                                <p className="text-xs text-text-secondary truncate">
+                                                    @{selectedChat.username}
+                                                </p>
+                                            )}
+                                        </div>
+                                    </div>
+                                    <div className="flex items-center gap-1 shrink-0">
+                                        {!selectedChat.isGroup && selectedChat.username && (
+                                            <button
+                                                type="button"
+                                                onClick={() => router.push(`/profile/${selectedChat.username}`)}
+                                                aria-label={`View @${selectedChat.username}'s profile`}
+                                                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center hover:bg-bg-muted rounded-full text-text-secondary hover:text-text-primary transition-colors"
+                                            >
+                                                <Info className="size-5" aria-hidden="true" />
+                                            </button>
+                                        )}
+                                        <button
+                                            type="button"
+                                            onClick={() => setChatToDelete(selectedChat.id)}
+                                            aria-label="Delete conversation"
+                                            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-950/40 dark:hover:text-red-300 rounded-full text-text-secondary transition-colors"
+                                        >
+                                            <Trash2 className="size-5" aria-hidden="true" />
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {/* Messages List */}
+                                <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 space-y-4 custom-scrollbar min-h-0">
+                                    {loadingMessages ? (
+                                        <div className="flex justify-center py-12">
+                                            <Loader2 className="size-7 animate-spin text-brand-primary" aria-label="Loading messages" />
+                                        </div>
+                                    ) : messagesError ? (
+                                        <div className="py-12 text-center space-y-3">
+                                            <AlertCircle className="size-8 mx-auto text-red-600" aria-hidden="true" />
+                                            <p className="text-sm text-text-secondary">{messagesError}</p>
+                                            <button
+                                                type="button"
+                                                onClick={() => fetchMessages(selectedChat.id)}
+                                                className="min-h-[40px] px-4 py-1.5 rounded-xl bg-brand-primary text-on-brand text-xs font-bold"
+                                            >
+                                                Retry
+                                            </button>
+                                        </div>
+                                    ) : messages.length === 0 ? (
+                                        <div className="py-16 text-center text-sm text-text-secondary">
+                                            Say hello to start the conversation!
+                                        </div>
+                                    ) : (
+                                        messages.map((msg, idx) => {
+                                            const msgId = getId(msg) || `idx-${idx}`;
+                                            const currentDateKey = getDateKey(msg.created_at);
+                                            const prevDateKey = idx > 0 ? getDateKey(messages[idx - 1].created_at) : '';
+                                            const showDateSep = currentDateKey && currentDateKey !== prevDateKey;
+
+                                            return (
+                                                <React.Fragment key={msgId}>
+                                                    {showDateSep && (
+                                                        <div className="flex justify-center my-2">
+                                                            <span className="px-3 py-1 bg-bg-muted rounded-full text-[11px] font-semibold text-text-secondary">
+                                                                {formatDateSeparator(msg.created_at)}
+                                                            </span>
+                                                        </div>
+                                                    )}
+                                                    <div
+                                                        className={`flex gap-2.5 max-w-[85%] sm:max-w-[75%] group ${
+                                                            msg.is_me ? 'ml-auto flex-row-reverse' : ''
+                                                        }`}
+                                                    >
+                                                        {!msg.is_me && (
+                                                            <UserAvatar
+                                                                src={selectedChat.avatar}
+                                                                name={selectedChat.name}
+                                                                alt={selectedChat.name}
+                                                                size={32}
+                                                                className="self-end border border-border-default"
+                                                            />
+                                                        )}
+                                                        <div className={`flex flex-col min-w-0 ${msg.is_me ? 'items-end' : 'items-start'}`}>
+                                                            <div
+                                                                className={`rounded-2xl text-sm break-words whitespace-pre-wrap overflow-hidden ${
+                                                                    msg.is_me
+                                                                        ? 'bg-brand-primary text-on-brand rounded-br-sm'
+                                                                        : 'bg-bg-surface border border-border-default text-text-primary rounded-bl-sm'
+                                                                }`}
+                                                            >
+                                                                {msg.media_url && (
+                                                                    <img
+                                                                        src={msg.media_url}
+                                                                        alt="Shared attachment"
+                                                                        loading="lazy"
+                                                                        className="max-w-full max-h-72 object-cover block"
+                                                                    />
+                                                                )}
+                                                                {msg.content && (
+                                                                    <p className="px-4 py-2.5 leading-relaxed">
+                                                                        {msg.content}
+                                                                    </p>
+                                                                )}
+                                                            </div>
+                                                            <div className="flex items-center gap-2 mt-1 px-1 text-[11px] text-text-tertiary">
+                                                                {msg.status === 'sending' ? (
+                                                                    <span>Sending…</span>
+                                                                ) : msg.status === 'failed' ? (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => handleRetryMessage(msg)}
+                                                                        className="inline-flex items-center gap-1 text-red-700 dark:text-red-300 font-semibold hover:underline"
+                                                                    >
+                                                                        <RotateCcw className="size-3" aria-hidden="true" />
+                                                                        Failed — Retry
+                                                                    </button>
+                                                                ) : (
+                                                                    <span>
+                                                                        {safeFormatDistanceToNow(msg.created_at)}
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                        {msg.is_me && msg.status !== 'sending' && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleDeleteMessage(msg)}
+                                                                aria-label="Delete message"
+                                                                className="self-center inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-full text-text-tertiary hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/40 dark:hover:text-red-300 opacity-70 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 transition-opacity"
+                                                            >
+                                                                <Trash2 className="size-4" aria-hidden="true" />
+                                                            </button>
+                                                        )}
+                                                    </div>
+                                                </React.Fragment>
+                                            );
+                                        })
+                                    )}
+                                    <div ref={messagesEndRef} />
+                                </div>
+
+                                {/* Composer */}
+                                <div className="p-3 sm:p-4 border-t border-border-default bg-bg-surface shrink-0">
+                                    {attachmentPreview && (
+                                        <div className="mb-2.5 flex items-center gap-2">
+                                            <div className="relative inline-block">
+                                                <img
+                                                    src={attachmentPreview}
+                                                    alt="Attachment preview"
+                                                    className="size-16 rounded-xl object-cover border border-border-default"
+                                                />
+                                                <button
+                                                    type="button"
+                                                    onClick={clearAttachment}
+                                                    aria-label="Remove attachment"
+                                                    className="absolute -top-2 -right-2 size-6 rounded-full bg-bg-surface border border-border-default text-text-primary flex items-center justify-center shadow-sm hover:bg-bg-muted"
+                                                >
+                                                    <X className="size-3.5" aria-hidden="true" />
+                                                </button>
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    <form
+                                        onSubmit={handleSendMessage}
+                                        className="flex items-end gap-2 p-2 bg-bg-base rounded-2xl border border-border-ui focus-within:ring-2 focus-within:ring-brand-primary transition-all"
+                                    >
+                                        <input
+                                            ref={fileInputRef}
+                                            type="file"
+                                            accept="image/jpeg,image/png,image/webp,image/gif"
+                                            onChange={handleAttachmentChange}
+                                            className="sr-only"
+                                            id="message-image-input"
+                                        />
+                                        <label
+                                            htmlFor="message-image-input"
+                                            aria-label="Attach image"
+                                            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl text-text-secondary hover:bg-bg-muted hover:text-brand-primary cursor-pointer transition-colors"
+                                        >
+                                            <ImageIcon className="size-5" aria-hidden="true" />
+                                        </label>
+
+                                        <textarea
+                                            ref={textareaRef}
+                                            rows={1}
+                                            aria-label="Message"
+                                            value={newMessage}
+                                            onChange={handleTextareaChange}
+                                            onKeyDown={handleTextareaKeyDown}
+                                            placeholder="Write a message..."
+                                            className="flex-1 min-w-0 max-h-[120px] py-2.5 bg-transparent border-none outline-none text-sm text-text-primary placeholder:text-text-tertiary resize-none leading-snug"
+                                        />
+
+                                        <button
+                                            type="submit"
+                                            disabled={(!newMessage.trim() && !attachmentFile) || uploadingAttachment}
+                                            aria-label="Send message"
+                                            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center bg-brand-primary hover:bg-primary-hover text-on-brand rounded-xl shadow-sm transition-colors disabled:opacity-50"
+                                        >
+                                            {uploadingAttachment ? (
+                                                <Loader2 className="size-5 animate-spin" aria-hidden="true" />
+                                            ) : (
+                                                <Send className="size-5" aria-hidden="true" />
+                                            )}
+                                        </button>
+                                    </form>
+                                </div>
+                            </>
+                        ) : (
+                            <div className="flex-1 flex flex-col items-center justify-center text-center p-8">
+                                <div className="size-20 bg-brand-tint/30 rounded-full flex items-center justify-center mb-5">
+                                    <MessageSquare className="size-10 text-brand-primary" aria-hidden="true" />
+                                </div>
+                                <h2 className="text-2xl font-display font-bold text-text-primary mb-2">
+                                    Your Messages
+                                </h2>
+                                <p className="text-text-secondary max-w-xs text-sm mb-7">
+                                    Send private messages and photos to a friend or group.
+                                </p>
+                                <button
+                                    type="button"
+                                    onClick={() => setIsNewChatOpen(true)}
+                                    className="min-h-[48px] px-7 py-3 bg-brand-primary hover:bg-primary-hover text-on-brand rounded-xl font-bold shadow-md transition-colors"
+                                >
+                                    Start Chatting
+                                </button>
+                            </div>
+                        )}
+                    </div>
                 </div>
             </div>
 
-            <CreateFAB />
+            {/* New Message Dialog */}
+            <Dialog
+                open={isNewChatOpen}
+                onClose={() => {
+                    setIsNewChatOpen(false);
+                    setUserSearchQuery('');
+                    setSearchResults([]);
+                }}
+                title="New Message"
+                description="Search for someone by name or username to start chatting."
+                className="max-w-md"
+            >
+                <div className="space-y-4">
+                    <div className="relative">
+                        <Search
+                            className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-text-tertiary pointer-events-none"
+                            aria-hidden="true"
+                        />
+                        <input
+                            type="search"
+                            aria-label="Search people"
+                            placeholder="Search people..."
+                            value={userSearchQuery}
+                            onChange={(e) => setUserSearchQuery(e.target.value)}
+                            className="w-full min-h-[46px] pl-10 pr-4 py-2.5 bg-bg-base border border-border-ui rounded-xl outline-none text-sm focus:ring-2 focus:ring-brand-primary text-text-primary placeholder:text-text-tertiary"
+                        />
+                    </div>
 
-            {/* New Chat Modal */}
-            <AnimatePresence>
-                {isNewChatOpen && (
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
-                        onClick={() => setIsNewChatOpen(false)}
-                    >
-                        <motion.div
-                            initial={{ scale: 0.95, opacity: 0 }}
-                            animate={{ scale: 1, opacity: 1 }}
-                            exit={{ scale: 0.95, opacity: 0 }}
-                            onClick={e => e.stopPropagation()}
-                            className="bg-bg-surface w-full max-w-md rounded-2xl shadow-2xl overflow-hidden border border-brand-primary/10"
-                        >
-                            <div className="p-4 border-b border-brand-primary/10 flex justify-between items-center">
-                                <h3 className="font-bold text-lg text-text-primary">New Message</h3>
-                                <button onClick={() => setIsNewChatOpen(false)} className="p-1 hover:bg-bg-muted rounded-full">
-                                    <X className="size-5 text-text-tertiary" />
-                                </button>
+                    <div className="max-h-[300px] overflow-y-auto space-y-1.5 custom-scrollbar">
+                        {isSearchingUsers ? (
+                            <div className="flex justify-center py-6">
+                                <Loader2 className="size-6 animate-spin text-brand-primary" aria-label="Searching users" />
                             </div>
-                            <div className="p-4">
-                                <div className="relative mb-4">
-                                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-text-tertiary" />
-                                    <input
-                                        autoFocus
-                                        type="text"
-                                        placeholder="Search people..."
-                                        value={userSearchQuery}
-                                        onChange={handleSearchUsers}
-                                        className="w-full pl-10 pr-4 py-3 bg-bg-muted rounded-xl border-none outline-none text-sm focus:ring-2 focus:ring-brand-primary/50 text-text-primary placeholder:text-text-tertiary"
-                                    />
-                                </div>
-                                <div className="max-h-[300px] overflow-y-auto space-y-2">
-                                    {isSearchingUsers ? (
-                                        <div className="flex justify-center p-4"><Loader2 className="animate-spin text-brand-primary" /></div>
-                                    ) : searchResults.length > 0 ? (
-                                        searchResults.map(u => (
-                                            <button
-                                                key={u.id || u._id}
-                                                onClick={() => startNewChat(u)}
-                                                className="w-full flex items-center gap-3 p-2 hover:bg-bg-muted rounded-xl transition-colors text-left"
-                                            >
-                                                <img src={u.avatar_url || `https://ui-avatars.com/api/?name=${u.username}`} className="size-10 rounded-full object-cover" alt="" />
-                                                <div>
-                                                    <p className="font-bold text-sm text-text-primary">{u.username}</p>
-                                                    <p className="text-xs text-text-secondary">{u.full_name || u.first_name + ' ' + u.last_name}</p>
-                                                </div>
-                                            </button>
-                                        ))
-                                    ) : userSearchQuery && (
-                                        <p className="text-center text-text-secondary text-sm py-4">No users found.</p>
-                                    )}
-                                </div>
-                            </div>
-                        </motion.div>
-                    </motion.div>
-                )}
-            </AnimatePresence>
-
-            {/* Delete Confirmation Modal */}
-            <AnimatePresence>
-                {chatToDelete && (
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4"
-                        onClick={() => setChatToDelete(null)}
-                    >
-                        <motion.div
-                            initial={{ scale: 0.9, opacity: 0 }}
-                            animate={{ scale: 1, opacity: 1 }}
-                            exit={{ scale: 0.9, opacity: 0 }}
-                            onClick={e => e.stopPropagation()}
-                            className="bg-bg-surface/80 backdrop-blur-xl w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden border border-brand-primary/10 p-6 text-center"
-                        >
-                            <div className="mx-auto size-12 bg-red-100 dark:bg-red-900/30 rounded-full flex items-center justify-center mb-4">
-                                <Trash2 className="size-6 text-red-500 dark:text-red-400" />
-                            </div>
-                            <h3 className="text-lg font-display font-bold text-text-primary mb-2">Delete Conversation?</h3>
-                            <p className="text-text-secondary text-sm mb-6">
-                                Are you sure you want to delete this conversation? This action cannot be undone.
+                        ) : searchResults.length > 0 ? (
+                            searchResults.map((u) => {
+                                const fullName =
+                                    u.full_name || [u.first_name, u.last_name].filter(Boolean).join(' ');
+                                return (
+                                    <button
+                                        key={getId(u)}
+                                        type="button"
+                                        onClick={() => startNewChat(u)}
+                                        className="w-full min-h-[56px] flex items-center gap-3 p-2.5 hover:bg-bg-muted rounded-xl transition-colors text-left"
+                                    >
+                                        <UserAvatar
+                                            src={u.avatar_url}
+                                            name={fullName || u.username}
+                                            alt={u.username}
+                                            size={40}
+                                            className="border border-border-default"
+                                        />
+                                        <div className="min-w-0">
+                                            <p className="font-bold text-sm text-text-primary truncate">
+                                                @{u.username}
+                                            </p>
+                                            {fullName && (
+                                                <p className="text-xs text-text-secondary truncate">
+                                                    {fullName}
+                                                </p>
+                                            )}
+                                        </div>
+                                    </button>
+                                );
+                            })
+                        ) : userSearchQuery.trim().length >= 2 ? (
+                            <p className="text-center text-text-secondary text-sm py-6">
+                                No users found.
                             </p>
-                            <div className="flex gap-3 justify-center">
-                                <button
-                                    onClick={() => setChatToDelete(null)}
-                                    className="px-5 py-2.5 rounded-xl text-sm font-medium text-text-secondary hover:bg-bg-muted transition-colors"
-                                >
-                                    Cancel
-                                </button>
-                                <button
-                                    onClick={confirmDeleteChat}
-                                    className="px-5 py-2.5 rounded-xl text-sm font-medium bg-red-600 hover:opacity-90 text-white shadow-lg shadow-red-600/30 transition-all hover:scale-105 active:scale-95"
-                                >
-                                    Delete
-                                </button>
-                            </div>
-                        </motion.div>
-                    </motion.div>
-                )}
-            </AnimatePresence>
+                        ) : (
+                            <p className="text-center text-text-tertiary text-xs py-6">
+                                Type at least 2 characters to search.
+                            </p>
+                        )}
+                    </div>
+                </div>
+            </Dialog>
+
+            {/* Delete Conversation Dialog */}
+            <Dialog
+                open={Boolean(chatToDelete)}
+                onClose={() => {
+                    if (!deletingChat) setChatToDelete(null);
+                }}
+                title="Delete Conversation?"
+                description="Are you sure you want to delete this conversation? This action cannot be undone."
+                className="max-w-sm"
+            >
+                <div className="flex gap-3 justify-end">
+                    <button
+                        type="button"
+                        disabled={deletingChat}
+                        onClick={() => setChatToDelete(null)}
+                        className="min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold text-text-primary bg-bg-subtle hover:bg-bg-muted border border-border-default transition-colors disabled:opacity-60"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        type="button"
+                        disabled={deletingChat}
+                        onClick={confirmDeleteChat}
+                        className="min-h-[44px] px-5 py-2 rounded-xl text-sm font-bold bg-red-800 hover:bg-red-900 text-white transition-colors flex items-center gap-2 disabled:opacity-60"
+                    >
+                        {deletingChat && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+                        Delete
+                    </button>
+                </div>
+            </Dialog>
         </>
     );
 };

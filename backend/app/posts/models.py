@@ -1,9 +1,11 @@
-from typing import Optional, List
 from datetime import datetime, timezone
 from enum import Enum
+from typing import List, Optional
 
 from beanie import Document, Link
-from pydantic import BaseModel, Field
+from pydantic import Field
+from pymongo import ASCENDING, DESCENDING, IndexModel
+
 from app.discovery.models import Location
 
 # --- Enums ---
@@ -36,6 +38,7 @@ class Media(Document):
     
     # Public View Link (What the frontend displays)
     view_link: str
+    thumbnail_url: Optional[str] = None
     # # Direct Download Link (Good for certain <video> tags)
     # download_link: Optional[str] = None
 
@@ -55,8 +58,9 @@ class Media(Document):
             return generate_optimized_mp4_url(self.public_id)
         return self.view_link
 
-    @property
-    def thumbnail_url(self) -> str:
+    def get_thumbnail_url(self) -> str:
+        if self.thumbnail_url:
+            return self.thumbnail_url
         if self.file_type == MediaType.VIDEO and self.public_id:
             from app.core.media.cloudinary_utils import generate_thumbnail_url
             return generate_thumbnail_url(self.public_id)
@@ -64,6 +68,9 @@ class Media(Document):
 
     class Settings:
         name = "media"
+        indexes = [
+            IndexModel([("owner_id", ASCENDING)]),
+        ]
 
 
 # # Optional: Embedded model for Location to be extensible later
@@ -76,11 +83,11 @@ class Media(Document):
 class Post(Document):
     owner_id: str
     caption: Optional[str] = Field(None, max_length=2200)
-    tags: List[str] = []
+    tags: List[str] = Field(default_factory=list)
     location: Optional[Link[Location]] = None
     
     # List of media items (Good for carousels)
-    media: List[Link[Media]] = [] 
+    media: List[Link[Media]] = Field(default_factory=list)
     
     # Counters for fast feed generation
     likes_count: int = 0
@@ -93,8 +100,10 @@ class Post(Document):
 
     class Settings:
         name = "posts"
-        # Index for chronological feed fetching
+        # Indexes for chronological feed, profile, location, and explore fetching
         indexes = [
-            [("created_at", -1)],
-            [("owner_id", 1), ("created_at", -1)]
+            IndexModel([("created_at", DESCENDING)]),
+            IndexModel([("owner_id", ASCENDING), ("created_at", DESCENDING)]),
+            IndexModel([("location.$id", ASCENDING), ("created_at", DESCENDING)]),
+            IndexModel([("likes_count", DESCENDING), ("comments_count", DESCENDING), ("created_at", DESCENDING)]),
         ]

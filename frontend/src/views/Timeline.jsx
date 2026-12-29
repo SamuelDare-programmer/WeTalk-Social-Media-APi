@@ -1,209 +1,415 @@
 "use client";
-import React, { useState, useCallback } from 'react';
-import useInfiniteScroll from '../hooks/useInfiniteScroll';
+import React, { useState, useMemo, useCallback } from 'react';
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import { Loader2, RefreshCw } from 'lucide-react';
+import { motion } from 'framer-motion';
 import axios from '../api/axios';
 import PostCard from '../components/PostCard';
+import PostDetailModal from '../components/PostDetailModal';
 import StoryTray from '../components/StoryTray';
 import StoryViewer from '../components/StoryViewer';
 import SuggestedUsers from '../components/SuggestedUsers';
 import TrendingHashtags from '../components/TrendingHashtags';
 import CreateFAB from '../components/CreateFAB';
 import Skeleton from '../components/Skeleton';
+import UserAvatar from '../components/UserAvatar';
 import { useAuth } from '../context/AuthContext';
-import { Link } from '../lib/react-router-dom';
-import { Loader2 } from 'lucide-react';
-import PostDetailModal from '../components/PostDetailModal';
-import { AnimatePresence, motion } from 'framer-motion';
+import Link from 'next/link';
+import { getId } from '../utils/ids';
+import { extractApiError } from '../utils/errors';
+
+const PAGE_LIMIT = 10;
+
+const getGroupId = (group) => String(group?.user_id || getId(group?.user) || '');
+
+const isStoryPlayable = (story) => {
+    if (!story) return false;
+    if (story.status && String(story.status).toLowerCase() === 'processing') return false;
+    const url = story.media_url || story.thumbnail_url || story.media?.view_link || story.media?.url;
+    return Boolean(url && typeof url === 'string' && url.trim().length > 0);
+};
+
+const isPostReady = (post) => {
+    if (!post?.media || post.media.length === 0) return true;
+    return post.media.every((m) => m?.url || m?.view_link);
+};
+
+const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+        opacity: 1,
+        transition: {
+            staggerChildren: 0.03,
+            ease: [0.16, 1, 0.3, 1],
+        },
+    },
+};
+
+const itemVariants = {
+    hidden: { opacity: 0, y: 12 },
+    visible: {
+        opacity: 1,
+        y: 0,
+        transition: {
+            duration: 0.28,
+            ease: [0.16, 1, 0.3, 1],
+        },
+    },
+};
 
 const Timeline = () => {
     const [activeStoryGroups, setActiveStoryGroups] = useState(null);
     const [initialStoryIndex, setInitialStoryIndex] = useState(0);
+    const [viewedStoryIds, setViewedStoryIds] = useState(() => new Set());
+    const [deletedStoryIds, setDeletedStoryIds] = useState(() => new Set());
+    const [storyRefreshKey, setStoryRefreshKey] = useState(0);
     const [selectedPost, setSelectedPost] = useState(null);
-    const { user } = useAuth();
 
-    const fetchTimelinePosts = useCallback(async (offset, limit) => {
-        const res = await axios.get(`/feed/timeline?limit=${limit}&offset=${offset}`);
-        return res.data;
-    }, []);
+    const { user } = useAuth();
+    const queryClient = useQueryClient();
 
     const {
-        items: posts,
-        loading,
-        hasMore,
-        lastElementRef,
-        setItems: setPosts // Expose setter if needed for optimistic updates (like delete)
-    } = useInfiniteScroll(fetchTimelinePosts, { limit: 10 });
-
-    const handleStoryClick = async (groups, index) => {
-        setActiveStoryGroups(groups);
-        setInitialStoryIndex(index);
-    };
-
-    if (loading && posts.length === 0) {
-        return (
-            <div className="max-w-[1100px] mx-auto px-4 py-8 flex gap-8">
-                <div className="flex-1 max-w-[650px] space-y-12">
-                    <div className="h-10 w-48 bg-rose-200/20 rounded-full mb-8" />
-                    {[1, 2, 3].map(i => (
-                        <div key={i} className="space-y-4">
-                            <div className="flex items-center gap-4">
-                                <Skeleton variant="circle" className="size-12" />
-                                <div className="space-y-2">
-                                    <Skeleton variant="text" className="w-32" />
-                                    <Skeleton variant="text" className="w-24" />
-                                </div>
-                            </div>
-                            <Skeleton variant="rect" className="h-[400px] w-full" />
-                        </div>
-                    ))}
-                </div>
-            </div>
-        );
-    }
-
-    const containerVariants = {
-        hidden: { opacity: 0 },
-        visible: {
-            opacity: 1,
-            transition: {
-                staggerChildren: 0.15,
-                delayChildren: 0.2,
-                ease: [0.16, 1, 0.3, 1]
+        data,
+        isLoading,
+        isError,
+        error,
+        refetch,
+        fetchNextPage,
+        hasNextPage,
+        isFetchingNextPage,
+        isFetchNextPageError,
+    } = useInfiniteQuery({
+        queryKey: ['feed', 'timeline'],
+        initialPageParam: 0,
+        queryFn: async ({ pageParam }) => {
+            const res = await axios.get(`/feed/timeline?limit=${PAGE_LIMIT}&offset=${pageParam}`);
+            return Array.isArray(res.data) ? res.data : [];
+        },
+        getNextPageParam: (lastPage, allPages) => {
+            if (!Array.isArray(lastPage) || lastPage.length < PAGE_LIMIT) {
+                return undefined;
             }
+            return allPages.reduce((sum, page) => sum + (Array.isArray(page) ? page.length : 0), 0);
+        },
+    });
+
+    const posts = useMemo(() => {
+        const seen = new Set();
+        const result = [];
+        for (const page of data?.pages || []) {
+            for (const post of page) {
+                const pid = getId(post);
+                if (!pid || seen.has(pid) || !isPostReady(post)) continue;
+                seen.add(pid);
+                result.push(post);
+            }
+        }
+        return result;
+    }, [data]);
+
+    const updatePostInCache = useCallback(
+        (postId, updater) => {
+            queryClient.setQueryData(['feed', 'timeline'], (old) => {
+                if (!old?.pages) return old;
+                return {
+                    ...old,
+                    pages: old.pages.map((page) =>
+                        page.map((p) => (getId(p) === postId ? updater(p) : p))
+                    ),
+                };
+            });
+            setSelectedPost((prev) => (prev && getId(prev) === postId ? updater(prev) : prev));
+        },
+        [queryClient]
+    );
+
+    const handleLikeSync = useCallback(
+        (postId, nextLiked) => {
+            updatePostInCache(postId, (p) => {
+                const delta = Boolean(p.is_liked) === nextLiked ? 0 : nextLiked ? 1 : -1;
+                return {
+                    ...p,
+                    is_liked: nextLiked,
+                    likes_count: Math.max(0, (p.likes_count || 0) + delta),
+                };
+            });
+        },
+        [updatePostInCache]
+    );
+
+    const handleBookmarkSync = useCallback(
+        (postId, nextBookmarked) => {
+            updatePostInCache(postId, (p) => ({
+                ...p,
+                is_bookmarked: nextBookmarked,
+            }));
+        },
+        [updatePostInCache]
+    );
+
+    const handleShareSync = useCallback(
+        (postId, newPost) => {
+            updatePostInCache(postId, (p) => ({
+                ...p,
+                share_count: (p.share_count || 0) + 1,
+            }));
+            if (newPost && getId(newPost)) {
+                queryClient.setQueryData(['feed', 'timeline'], (old) => {
+                    if (!old?.pages?.length) return old;
+                    return {
+                        ...old,
+                        pages: [[newPost, ...old.pages[0]], ...old.pages.slice(1)],
+                    };
+                });
+            }
+        },
+        [queryClient, updatePostInCache]
+    );
+
+    const handleDeleteSync = useCallback(
+        (postId) => {
+            queryClient.setQueryData(['feed', 'timeline'], (old) => {
+                if (!old?.pages) return old;
+                return {
+                    ...old,
+                    pages: old.pages.map((page) => page.filter((p) => getId(p) !== postId)),
+                };
+            });
+            setSelectedPost((prev) => (prev && getId(prev) === postId ? null : prev));
+        },
+        [queryClient]
+    );
+
+    const handleStoryClick = (groups, index) => {
+        const sanitizedGroups = (groups || [])
+            .map((group) => ({
+                ...group,
+                stories: (group.stories || []).filter(isStoryPlayable),
+            }))
+            .filter((group) => group.stories.length > 0);
+
+        const clickedGroup = groups?.[index];
+        const clickedId = getGroupId(clickedGroup);
+        const newIndex = sanitizedGroups.findIndex((g) => getGroupId(g) === clickedId);
+
+        if (newIndex !== -1) {
+            setActiveStoryGroups(sanitizedGroups);
+            setInitialStoryIndex(newIndex);
         }
     };
 
-    const itemVariants = {
-        hidden: { opacity: 0, y: 30 },
-        visible: {
-            opacity: 1,
-            y: 0,
-            transition: {
-                duration: 0.8,
-                ease: [0.16, 1, 0.3, 1]
-            }
-        }
-    };
+    const handleStoryViewed = useCallback((storyId) => {
+        setViewedStoryIds((prev) => {
+            if (prev.has(storyId)) return prev;
+            const next = new Set(prev);
+            next.add(storyId);
+            return next;
+        });
+    }, []);
+
+    const handleStoryDeleted = useCallback((storyId) => {
+        setDeletedStoryIds((prev) => {
+            const next = new Set(prev);
+            next.add(storyId);
+            return next;
+        });
+        setStoryRefreshKey((k) => k + 1);
+    }, []);
+
+    const userDisplayName =
+        `${user?.first_name || ''} ${user?.last_name || ''}`.trim() || user?.username || 'You';
 
     return (
         <>
-            <div className="animate-in fade-in slide-in-from-bottom-4 duration-700">
-                <div className="max-w-[1100px] mx-auto px-4 py-8 flex gap-8">
-                    <div className="flex-1 max-w-[650px] space-y-12">
-                        {/* Feed Toggle */}
-                        <div className="flex bg-bg-muted p-1.5 rounded-2xl mb-8 border border-brand-primary/10">
-                            <Link
-                                to="/"
-                                className="flex-1 py-2 text-sm font-bold text-text-secondary hover:text-brand-primary transition-all text-center font-display tracking-tight"
-                            >
-                                For You
-                            </Link>
+            <div className="max-w-[1100px] mx-auto px-4 py-6 sm:py-8 flex gap-8">
+                <div className="flex-1 min-w-0 max-w-[650px] mx-auto lg:mx-0 space-y-6 sm:space-y-8">
+                    {/* Feed Toggle */}
+                    <nav
+                        aria-label="Feed view"
+                        className="flex bg-bg-muted p-1.5 rounded-2xl border border-border-default"
+                    >
+                        <Link
+                            href="/"
+                            className="flex-1 min-h-[44px] inline-flex items-center justify-center py-2 text-sm font-bold text-text-secondary hover:text-brand-primary rounded-xl transition-colors font-display tracking-tight"
+                        >
+                            Latest
+                        </Link>
+                        <span
+                            aria-current="page"
+                            className="flex-1 min-h-[44px] inline-flex items-center justify-center py-2 text-sm font-bold bg-bg-surface shadow-sm rounded-xl text-brand-primary font-display tracking-tight"
+                        >
+                            Following
+                        </span>
+                    </nav>
+
+                    <StoryTray
+                        onStoryClick={handleStoryClick}
+                        refreshKey={storyRefreshKey}
+                        viewedStoryIds={viewedStoryIds}
+                        deletedStoryIds={deletedStoryIds}
+                    />
+
+                    {isLoading ? (
+                        <div className="space-y-6" aria-label="Loading following feed">
+                            {[1, 2, 3].map((i) => (
+                                <div
+                                    key={i}
+                                    className="rounded-3xl border border-border-default bg-bg-surface p-5 space-y-4 max-w-xl mx-auto"
+                                >
+                                    <div className="flex items-center gap-3">
+                                        <Skeleton variant="circle" className="size-11 shrink-0" />
+                                        <div className="space-y-2 flex-1">
+                                            <Skeleton variant="text" className="h-4 w-32" />
+                                            <Skeleton variant="text" className="h-3 w-24" />
+                                        </div>
+                                    </div>
+                                    <Skeleton variant="text" className="h-4 w-3/4" />
+                                    <Skeleton variant="rect" className="h-[340px] w-full rounded-2xl" />
+                                </div>
+                            ))}
+                        </div>
+                    ) : isError && posts.length === 0 ? (
+                        <div
+                            role="alert"
+                            className="rounded-3xl border border-border-default bg-bg-surface p-8 text-center space-y-4 max-w-xl mx-auto"
+                        >
+                            <h2 className="font-display text-xl font-bold text-text-primary">
+                                Could not load your following feed
+                            </h2>
+                            <p className="text-sm text-text-secondary">
+                                {extractApiError(error, 'Please check your connection and try again.')}
+                            </p>
                             <button
-                                className="flex-1 py-2 text-sm font-bold bg-bg-surface shadow-xl rounded-xl transition-all text-brand-primary font-display tracking-tight"
+                                type="button"
+                                onClick={() => refetch()}
+                                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-brand-primary px-5 text-sm font-bold text-on-brand hover:bg-primary-hover transition-colors"
                             >
-                                Following
+                                <RefreshCw className="size-4" aria-hidden="true" />
+                                Retry
                             </button>
                         </div>
-
-                        <motion.div
-                            initial={{ opacity: 0, scale: 0.95 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-                        >
-                            <StoryTray onStoryClick={handleStoryClick} />
-                        </motion.div>
-
-                        <div className="flex justify-between items-center mb-4">
-                            <h2 className="text-3xl font-display text-text-primary tracking-tight">Your Narrative</h2>
-                            <span className="text-xs font-body font-bold uppercase tracking-widest text-brand-primary">Chronicle</span>
+                    ) : posts.length === 0 ? (
+                        <div className="rounded-3xl border border-border-default bg-bg-surface p-12 text-center space-y-4 max-w-xl mx-auto">
+                            <h2 className="font-display text-xl font-bold text-text-primary">
+                                Your following feed is empty
+                            </h2>
+                            <p className="text-sm text-text-secondary">
+                                Follow people you know to see their latest posts here.
+                            </p>
+                            <Link
+                                href="/explore?tab=people"
+                                className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-brand-primary px-6 text-sm font-bold text-on-brand hover:bg-primary-hover transition-colors"
+                            >
+                                Find People
+                            </Link>
                         </div>
-
-                        <motion.div
-                            variants={containerVariants}
-                            initial="hidden"
-                            animate="visible"
-                            className="flex flex-col gap-12"
-                        >
-                            {posts.map((post, index) => {
-                                const content = (
-                                    <motion.div variants={itemVariants}>
+                    ) : (
+                        <>
+                            <motion.div
+                                variants={containerVariants}
+                                initial="hidden"
+                                animate="visible"
+                                className="flex flex-col"
+                            >
+                                {posts.map((post) => (
+                                    <motion.div key={getId(post)} variants={itemVariants}>
                                         <PostCard
                                             post={post}
+                                            onLike={handleLikeSync}
+                                            onBookmark={handleBookmarkSync}
+                                            onShare={handleShareSync}
+                                            onDelete={handleDeleteSync}
                                             onComment={() => setSelectedPost(post)}
                                             onMediaClick={setSelectedPost}
                                         />
                                     </motion.div>
-                                );
-
-                                if (posts.length === index + 1) {
-                                    return (
-                                        <div ref={lastElementRef} key={post.id || post._id}>
-                                            {content}
-                                        </div>
-                                    );
-                                } else {
-                                    return (
-                                        <React.Fragment key={post.id || post._id}>
-                                            {content}
-                                        </React.Fragment>
-                                    );
-                                }
-                            })}
-                        </motion.div>
-
-                        {loading && (
-                            <div className="py-4 flex justify-center">
-                                <Loader2 className="size-6 text-primary animate-spin" />
-                            </div>
-                        )}
-
-                        {posts.length === 0 && !loading && (
-                            <div className="text-center py-20 text-text-secondary bg-bg-subtle dark:bg-white/5 rounded-3xl">
-                                <p className="font-bold mb-2">Your timeline is empty!</p>
-                                <p className="text-sm">Follow people to see their posts here.</p>
-                                <Link to="/explore" className="inline-block mt-4 px-6 py-2 bg-primary text-white rounded-xl font-bold hover:bg-primary-hover transition-colors">
-                                    Find People
-                                </Link>
-                            </div>
-                        )}
-                    </div>
-
-                    {/* Sidebar */}
-                    <aside className="hidden lg:block w-[320px] space-y-10 sticky top-24 h-fit">
-                        {/* User Info */}
-                        <div className="flex items-center gap-3 px-2">
-                            <img
-                                src={user?.avatar_url || user?.profile_image || `https://ui-avatars.com/api/?name=${user?.username}`}
-                                className="size-12 rounded-full border-2 border-brand-primary/20 p-0.5 object-cover"
-                                alt=""
-                            />
-                            <div className="flex-1 min-w-0">
-                                <p className="font-black text-sm text-text-primary truncate">{user?.first_name} {user?.last_name}</p>
-                                <p className="text-xs text-text-secondary truncate">@{user?.username}</p>
-                            </div>
-                            <Link to="/profile" className="text-xs font-bold text-brand-primary hover:opacity-80 transition-opacity">Profile</Link>
-                        </div>
-
-                        {/* Friend of Friends Suggestions (Simulated via regular suggestions but with different header) */}
-                        <div>
-                            <div className="flex justify-between items-center px-1 mb-4">
-                                <span className="text-sm font-bold text-text-secondary">Friends of Friends</span>
-                            </div>
-                            <SuggestedUsers />
-                        </div>
-
-                        <TrendingHashtags />
-
-                        <div className="px-2 pt-4 border-t border-border-default dark:border-white/5">
-                            <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-text-secondary/60">
-                                {['About', 'Help', 'Press', 'API', 'Privacy', 'Terms'].map(link => (
-                                    <a key={link} href="#" className="hover:underline">{link}</a>
                                 ))}
-                            </div>
-                            <p className="text-[11px] text-text-secondary/60 mt-6 uppercase font-black">© 2025 AURA FROM PIXSELLS</p>
-                        </div>
-                    </aside>
+                            </motion.div>
+
+                            {isFetchNextPageError && (
+                                <div role="alert" className="text-center space-y-2 py-2">
+                                    <p className="text-xs text-text-secondary">
+                                        {extractApiError(error, 'Failed to load more posts.')}
+                                    </p>
+                                </div>
+                            )}
+
+                            {hasNextPage && (
+                                <div className="py-4 flex justify-center">
+                                    <button
+                                        type="button"
+                                        aria-label="Load more posts"
+                                        onClick={() => fetchNextPage()}
+                                        disabled={isFetchingNextPage}
+                                        className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-border-default bg-bg-surface px-6 py-2.5 text-sm font-bold text-text-primary hover:bg-bg-muted transition-colors disabled:opacity-60"
+                                    >
+                                        {isFetchingNextPage ? (
+                                            <>
+                                                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                                                Loading…
+                                            </>
+                                        ) : isFetchNextPageError ? (
+                                            'Retry loading more'
+                                        ) : (
+                                            'Load More'
+                                        )}
+                                    </button>
+                                </div>
+                            )}
+                        </>
+                    )}
                 </div>
+
+                {/* Desktop Sidebar */}
+                <aside className="hidden lg:block w-[320px] shrink-0 space-y-8 sticky top-20 h-fit">
+                    {isLoading ? (
+                        <div className="flex items-center gap-3 px-2">
+                            <Skeleton variant="circle" className="size-12 shrink-0" />
+                            <div className="flex-1 space-y-2">
+                                <Skeleton variant="text" className="h-4 w-28" />
+                                <Skeleton variant="text" className="h-3 w-20" />
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="flex items-center gap-3 px-2">
+                            <Link href="/profile" className="shrink-0">
+                                <UserAvatar
+                                    src={user?.avatar_url || user?.profile_image}
+                                    name={userDisplayName}
+                                    alt={`${userDisplayName} profile picture`}
+                                    size={48}
+                                />
+                            </Link>
+                            <div className="flex-1 min-w-0">
+                                <p className="font-bold text-sm text-text-primary truncate">{userDisplayName}</p>
+                                {user?.username && (
+                                    <p className="text-xs text-text-secondary truncate">@{user.username}</p>
+                                )}
+                            </div>
+                            <Link
+                                href="/profile"
+                                className="inline-flex min-h-[44px] items-center px-2 text-xs font-bold text-brand-primary hover:underline"
+                            >
+                                Profile
+                            </Link>
+                        </div>
+                    )}
+
+                    <SuggestedUsers />
+                    <TrendingHashtags />
+
+                    <footer className="px-2 pt-4 border-t border-border-default space-y-3">
+                        <nav aria-label="Legal" className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-text-secondary">
+                            <Link href="/privacy" className="inline-flex min-h-[44px] items-center hover:underline">
+                                Privacy
+                            </Link>
+                            <Link href="/terms" className="inline-flex min-h-[44px] items-center hover:underline">
+                                Terms
+                            </Link>
+                        </nav>
+                        <p className="text-xs text-text-tertiary font-semibold">© 2026 Aura</p>
+                    </footer>
+                </aside>
             </div>
 
             <CreateFAB />
@@ -213,17 +419,21 @@ const Timeline = () => {
                     storyGroups={activeStoryGroups}
                     initialGroupIndex={initialStoryIndex}
                     onClose={() => setActiveStoryGroups(null)}
+                    onStoryViewed={handleStoryViewed}
+                    onStoryDeleted={handleStoryDeleted}
                 />
             )}
 
-            <AnimatePresence>
-                {selectedPost && (
-                    <PostDetailModal
-                        post={selectedPost}
-                        onClose={() => setSelectedPost(null)}
-                    />
-                )}
-            </AnimatePresence>
+            {selectedPost && (
+                <PostDetailModal
+                    post={selectedPost}
+                    onClose={() => setSelectedPost(null)}
+                    onLike={handleLikeSync}
+                    onBookmark={handleBookmarkSync}
+                    onShare={handleShareSync}
+                    onDelete={handleDeleteSync}
+                />
+            )}
         </>
     );
 };

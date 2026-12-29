@@ -1,19 +1,31 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
+
 <head>
-    <title>New Follower</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>New Follower — Aura</title>
 </head>
-<body style="font-family: Arial, sans-serif; line-height: 1.6;">
-    <div style="max-width: 600px; margin: 0 auto; padding: 20px;">
+
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; line-height: 1.6; color: #1a0a08; background-color: #fdf0cc; margin: 0; padding: 0;">
+    <div style="max-width: 600px; margin: 24px auto; padding: 32px; background-color: #fff8e8; border: 1px solid #e0c4a4; border-radius: 12px;">
         <h2>Hi {{ username }},</h2>
-        
-        <p>You have a new follower on WeTalk!</p>
-        
+
+        <p>You have a new follower on Aura!</p>
+
         <p><strong>{{ follower_name }}</strong> (@{{ follower_username }}) is now following you.</p>
-        
-        <p>
-            <a href="{{ profile_url }}" style="background-color: #0095f6; color: white; padding: 10px 20px; text-decoration: none; border-radius: 4px;">View Profile</a>
+
+        <p style="margin: 24px 0;">
+            <a href="{{ profile_url }}" style="display: inline-block; background-color: #7a1c14; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: bold;">View Profile</a>
+        </p>
+
+        <hr style="border: none; border-top: 1px solid #e0c4a4; margin: 24px 0;">
+
+        <p style="color: #8a4428; font-size: 12px; text-align: center;">
+            You are receiving this notification because email notifications are enabled for your Aura account. You can unsubscribe anytime in your account settings.<br>
+            &copy; 2026 Aura. All rights reserved.
         </p>
     </div>
 </body>
+
 </html>

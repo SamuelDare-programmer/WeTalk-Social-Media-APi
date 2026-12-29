@@ -1,7 +1,9 @@
 from datetime import datetime, timezone
+
 from beanie import Document
 from pydantic import Field
-from pymongo import IndexModel, ASCENDING
+from pymongo import ASCENDING, IndexModel
+
 
 class StoryReaction(Document):
     story_id: str

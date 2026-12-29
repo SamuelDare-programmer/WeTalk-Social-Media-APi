@@ -1,136 +1,302 @@
 "use client";
-import React, { useState } from 'react';
-import { Clapperboard, X, Wand2, Type, Music, Loader2, Info } from 'lucide-react';
-import { useNavigate } from '../lib/react-router-dom';
+import React, { useState, useEffect, useRef } from 'react';
+import { Clapperboard, X, Loader2, Info, Volume2, VolumeX } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import axios from '../api/axios';
+import { useToast } from '../components/ui/ToastProvider';
+import { extractApiError } from '../utils/errors';
+
+const MAX_FILE_SIZE = 30 * 1024 * 1024; // 30MB
+const MAX_CAPTION_LENGTH = 500;
+const ALLOWED_MIME_TYPES = new Set([
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+    'image/gif',
+    'video/mp4',
+    'video/quicktime',
+    'video/webm',
+]);
+const ALLOWED_ACCEPT =
+    'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm';
 
 const CreateStory = () => {
     const [selectedFile, setSelectedFile] = useState(null);
     const [previewUrl, setPreviewUrl] = useState(null);
     const [caption, setCaption] = useState('');
+    const [isMuted, setIsMuted] = useState(true);
     const [loading, setLoading] = useState(false);
-    const navigate = useNavigate();
+    const [uploadProgress, setUploadProgress] = useState(0);
+
+    const router = useRouter();
+    const toast = useToast();
+    const [isSubmitted, setIsSubmitted] = useState(false);
+    const previewUrlRef = useRef(null);
+
+    const isDirty = !isSubmitted && (Boolean(selectedFile) || caption.trim().length > 0);
+    const isVideo = Boolean(selectedFile?.type?.startsWith('video/'));
+
+    useEffect(() => {
+        previewUrlRef.current = previewUrl;
+    }, [previewUrl]);
+
+    useEffect(() => {
+        return () => {
+            if (previewUrlRef.current) {
+                try {
+                    URL.revokeObjectURL(previewUrlRef.current);
+                } catch {
+                    // ignore
+                }
+            }
+        };
+    }, []);
+
+    useEffect(() => {
+        if (!isDirty) return undefined;
+        const handleBeforeUnload = (e) => {
+            e.preventDefault();
+            e.returnValue = '';
+        };
+        window.addEventListener('beforeunload', handleBeforeUnload);
+        return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+    }, [isDirty]);
+
+    const clearMedia = () => {
+        if (previewUrl) {
+            URL.revokeObjectURL(previewUrl);
+        }
+        setSelectedFile(null);
+        setPreviewUrl(null);
+        setUploadProgress(0);
+    };
 
     const handleFileChange = (e) => {
-        const file = e.target.files[0];
-        if (file) {
-            setSelectedFile(file);
-            setPreviewUrl(URL.createObjectURL(file));
+        const file = e.target.files?.[0];
+        e.target.value = '';
+        if (!file) return;
+
+        if (!ALLOWED_MIME_TYPES.has(file.type)) {
+            toast.error('Unsupported format. Use JPEG, PNG, WEBP, GIF, MP4, MOV, or WEBM.');
+            return;
         }
+        if (file.size > MAX_FILE_SIZE) {
+            toast.error('File exceeds the 30MB maximum size limit.');
+            return;
+        }
+
+        if (previewUrl) {
+            URL.revokeObjectURL(previewUrl);
+        }
+        setSelectedFile(file);
+        setPreviewUrl(URL.createObjectURL(file));
+        setIsMuted(true);
     };
 
     const handleSubmit = async () => {
-        if (!selectedFile) return;
+        if (!selectedFile || loading) return;
 
         setLoading(true);
+        setUploadProgress(0);
         try {
-            // 1. Upload Media First
             const formData = new FormData();
             formData.append('file', selectedFile);
-
-            // Determine endpoint based on file type
-            const isVideo = selectedFile.type.startsWith('video');
             const uploadEndpoint = isVideo ? '/posts/upload/video' : '/posts/upload/image';
 
             const uploadRes = await axios.post(uploadEndpoint, formData, {
-                headers: { 'Content-Type': 'multipart/form-data' }
+                headers: { 'Content-Type': 'multipart/form-data' },
+                onUploadProgress: (progressEvent) => {
+                    const total = progressEvent.total || selectedFile.size || 1;
+                    const pct = Math.min(99, Math.round(((progressEvent.loaded || 0) / total) * 100));
+                    setUploadProgress(pct);
+                },
             });
 
-            const mediaId = uploadRes.data.media_id;
+            const mediaId = uploadRes.data?.media_id;
+            if (!mediaId) {
+                throw new Error('Upload succeeded without returning a media ID.');
+            }
 
-            // 2. Create Story with Media ID
             await axios.post('/stories/', {
                 media_id: mediaId,
-                caption: caption
+                caption: caption.trim() || undefined,
             });
 
-            navigate('/');
+            setUploadProgress(100);
+            setIsSubmitted(true);
+            if (isVideo) {
+                toast.info('Your video is processing and will appear in your story shortly.');
+            } else {
+                toast.success('Story shared!');
+            }
+            router.push('/');
         } catch (err) {
-            console.error('Failed to upload story', err);
+            toast.error(extractApiError(err, 'Failed to share story. Please try again.'));
         } finally {
             setLoading(false);
         }
     };
 
     return (
-        <div className="h-[calc(100vh-120px)] flex flex-col items-center justify-center animate-in zoom-in-95 duration-700">
-            <div className="relative w-full max-w-md aspect-[9/16] bg-bg-surface rounded-[2rem] shadow-2xl overflow-hidden flex flex-col border border-border-default/50">
+        <div className="min-h-[calc(100dvh-100px)] flex flex-col items-center justify-center px-4 py-6">
+            <div className="relative w-full max-w-md aspect-[9/16] max-h-[82dvh] bg-bg-surface rounded-[2rem] shadow-2xl overflow-hidden flex flex-col border border-border-default">
                 {previewUrl ? (
                     <div className="relative flex-1 flex flex-col h-full">
                         <div className="relative flex-1 bg-black overflow-hidden h-full">
-                            {selectedFile.type.startsWith('video') ? (
-                                <video src={previewUrl} className="w-full h-full object-cover" autoPlay loop muted playsInline />
+                            {isVideo ? (
+                                <video
+                                    src={previewUrl}
+                                    className="w-full h-full object-cover"
+                                    autoPlay
+                                    loop
+                                    muted={isMuted}
+                                    playsInline
+                                />
                             ) : (
-                                <img src={previewUrl} className="w-full h-full object-cover" alt="" />
+                                <img
+                                    src={previewUrl}
+                                    className="w-full h-full object-cover"
+                                    alt="Story preview"
+                                />
                             )}
 
-                            {/* Gradient Overlay for visibility */}
-                            <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-black/80 pointer-events-none" />
+                            {/* Gradient Overlay */}
+                            <div
+                                className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/85 pointer-events-none"
+                                aria-hidden="true"
+                            />
 
-                            {/* Overlay Controls */}
-                            <div className="absolute top-6 right-6 flex flex-col gap-4 z-30">
-                                <button onClick={() => { setSelectedFile(null); setPreviewUrl(null); }} className="p-2 bg-black/40 backdrop-blur-md text-white rounded-full hover:bg-black/60 transition-colors"><X className="size-6" /></button>
-                                <button className="p-2 bg-black/40 backdrop-blur-md text-white rounded-full hover:bg-black/60 transition-colors"><Type className="size-6" /></button>
-                                <button className="p-2 bg-black/40 backdrop-blur-md text-white rounded-full hover:bg-black/60 transition-colors"><Wand2 className="size-6" /></button>
-                                <button className="p-2 bg-black/40 backdrop-blur-md text-white rounded-full hover:bg-black/60 transition-colors"><Music className="size-6" /></button>
+                            {/* Active Overlay Controls */}
+                            <div className="absolute top-4 right-4 flex flex-col gap-2 z-20">
+                                <button
+                                    type="button"
+                                    onClick={clearMedia}
+                                    disabled={loading}
+                                    aria-label="Remove selected media"
+                                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-black/55 backdrop-blur-md text-white hover:bg-black/75 transition-colors disabled:opacity-50"
+                                >
+                                    <X className="size-5" aria-hidden="true" />
+                                </button>
+                                {isVideo && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setIsMuted((prev) => !prev)}
+                                        aria-label={isMuted ? 'Unmute video preview' : 'Mute video preview'}
+                                        aria-pressed={!isMuted}
+                                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-black/55 backdrop-blur-md text-white hover:bg-black/75 transition-colors"
+                                    >
+                                        {isMuted ? (
+                                            <VolumeX className="size-5" aria-hidden="true" />
+                                        ) : (
+                                            <Volume2 className="size-5" aria-hidden="true" />
+                                        )}
+                                    </button>
+                                )}
                             </div>
                         </div>
 
-                        {/* Caption Input Area */}
-                        <div className="absolute bottom-24 left-0 right-0 z-30 px-6">
-                            <div className="bg-white/10 backdrop-blur-md rounded-xl border border-white/10 p-1">
+                        {/* Upload Progress Bar */}
+                        {loading && (
+                            <div
+                                className="absolute top-4 left-4 right-16 z-20 space-y-1"
+                                role="status"
+                                aria-live="polite"
+                            >
+                                <div className="flex justify-between text-xs font-bold text-white drop-shadow">
+                                    <span>Uploading…</span>
+                                    <span className="tabular-nums">{uploadProgress}%</span>
+                                </div>
+                                <div className="h-2 w-full overflow-hidden rounded-full bg-white/25">
+                                    <div
+                                        className="h-full bg-white transition-[width] duration-150"
+                                        style={{ width: `${uploadProgress}%` }}
+                                    />
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Caption Input + Counter */}
+                        <div className="absolute bottom-20 left-0 right-0 z-20 px-5 space-y-1.5">
+                            <label htmlFor="story-caption" className="sr-only">
+                                Story caption
+                            </label>
+                            <div className="bg-black/45 backdrop-blur-md rounded-xl border border-white/20 px-3 py-1">
                                 <input
+                                    id="story-caption"
                                     type="text"
+                                    maxLength={MAX_CAPTION_LENGTH}
                                     value={caption}
                                     onChange={(e) => setCaption(e.target.value)}
-                                    placeholder="Add a caption..."
-                                    className="w-full bg-transparent text-white placeholder-white/70 text-center outline-none font-medium text-lg py-2"
+                                    placeholder="Add a caption…"
+                                    className="w-full min-h-[44px] bg-transparent text-white placeholder-white/75 text-center outline-none font-medium text-base"
                                 />
                             </div>
+                            <p className="text-right text-xs text-white/85 font-medium tabular-nums">
+                                {caption.length}/{MAX_CAPTION_LENGTH}
+                            </p>
                         </div>
 
-                        <div className="absolute bottom-6 left-0 right-0 px-6 flex gap-3 z-30">
+                        {/* Footer Actions */}
+                        <div className="absolute bottom-5 left-0 right-0 px-5 flex gap-3 z-20">
                             <button
-                                onClick={() => navigate('/')}
-                                className="flex-1 py-3 bg-black/20 backdrop-blur-md text-white font-bold rounded-full hover:bg-black/30 transition-all border border-white/10 font-display"
+                                type="button"
+                                onClick={() => router.push('/')}
+                                disabled={loading}
+                                className="flex-1 min-h-[48px] bg-black/45 backdrop-blur-md text-white text-sm font-bold rounded-full hover:bg-black/65 transition-colors border border-white/20 font-display disabled:opacity-50"
                             >
                                 Cancel
                             </button>
                             <button
+                                type="button"
                                 onClick={handleSubmit}
                                 disabled={loading}
-                                className="flex-[2] px-8 py-3 bg-brand-primary text-white font-black rounded-full hover:opacity-90 active:scale-95 transition-all shadow-xl shadow-brand-primary/20 flex items-center justify-center gap-2 disabled:opacity-50 font-display"
+                                className="flex-[2] min-h-[48px] px-6 bg-brand-primary text-on-brand text-sm font-bold rounded-full hover:bg-primary-hover transition-colors shadow-xl flex items-center justify-center gap-2 disabled:opacity-60 font-display"
                             >
-                                {loading ? <Loader2 className="size-5 animate-spin" /> : 'Share Story'}
+                                {loading ? (
+                                    <>
+                                        <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                                        Sharing…
+                                    </>
+                                ) : (
+                                    'Share Story'
+                                )}
                             </button>
                         </div>
                     </div>
                 ) : (
-                    <div className="flex-1 flex flex-col items-center justify-center p-10 text-center">
-                        <div className="size-20 bg-brand-primary/5 rounded-full flex items-center justify-center mb-6">
-                            <Clapperboard className="size-10 text-brand-primary/40" />
+                    <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-4">
+                        <div className="size-20 bg-brand-primary/10 rounded-full flex items-center justify-center">
+                            <Clapperboard className="size-10 text-brand-primary" aria-hidden="true" />
                         </div>
-                        <h3 className="text-2xl font-black text-text-primary mb-2 font-display">Capture the Moment</h3>
-                        <p className="text-text-tertiary text-sm mb-8 font-medium">Your story will grace your profile for 24 hours.</p>
+                        <h1 className="text-2xl font-bold text-text-primary font-display">
+                            Share a Story
+                        </h1>
+                        <p className="text-text-secondary text-sm max-w-xs">
+                            Your story stays visible for 24 hours.
+                        </p>
+                        <p className="text-xs text-text-tertiary">
+                            Max 30MB · JPEG, PNG, WEBP, GIF, MP4, MOV, WEBM
+                        </p>
 
-                        <label className="px-8 py-4 bg-brand-primary text-white font-black rounded-full shadow-xl shadow-brand-primary/20 hover:scale-105 active:scale-95 transition-all cursor-pointer font-display tracking-wide">
+                        <label className="inline-flex min-h-[48px] items-center justify-center px-8 bg-brand-primary text-on-brand text-sm font-bold rounded-full shadow-lg hover:bg-primary-hover transition-colors cursor-pointer font-display mt-2">
                             Select Media
-                            <input type="file" className="hidden" accept="image/*,video/*" onChange={handleFileChange} />
+                            <input
+                                type="file"
+                                className="hidden"
+                                accept={ALLOWED_ACCEPT}
+                                onChange={handleFileChange}
+                            />
                         </label>
                     </div>
                 )}
             </div>
 
-            <p className="mt-8 text-text-tertiary font-medium flex items-center gap-2 text-sm italic">
-                <InfoIcon className="size-4" />
-                Vertical visuals are recommended for the most immersive experience.
+            <p className="mt-5 text-text-secondary flex items-center gap-2 text-xs text-center">
+                <Info className="size-4 shrink-0" aria-hidden="true" />
+                Vertical photos or videos (9:16) look best in stories.
             </p>
         </div>
     );
 };
-
-const InfoIcon = ({ className }) => (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><line x1="12" y1="16" x2="12" y2="12" /><line x1="12" y1="8" x2="12.01" y2="8" /></svg>
-);
 
 export default CreateStory;

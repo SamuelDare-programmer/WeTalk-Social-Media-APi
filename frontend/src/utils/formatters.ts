@@ -1,6 +1,9 @@
-export const getTimeAgo = (dateString) => {
+export const getTimeAgo = (
+    dateString: string | number | Date | null | undefined
+): string => {
     if (!dateString) return 'Just now';
     const date = new Date(dateString);
+    if (Number.isNaN(date.getTime())) return 'Just now';
     const now = new Date();
     const seconds = Math.floor((now.getTime() - date.getTime()) / 1000);
 
@@ -14,10 +17,10 @@ export const getTimeAgo = (dateString) => {
     return date.toLocaleDateString();
 };
 
-export const formatCaptionWithHashtags = (text) => {
+export const formatCaptionWithHashtags = (text: string | null | undefined) => {
     if (!text) return [];
     const parts = text.split(/([#@]\w+)/g);
-    return parts.map((part, i) => {
+    return parts.map((part: string, i: number) => {
         if (part.startsWith('#')) {
             return { type: 'hashtag', text: part, key: i };
         } else if (part.startsWith('@')) {

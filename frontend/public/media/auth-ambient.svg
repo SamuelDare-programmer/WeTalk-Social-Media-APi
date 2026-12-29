@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="800" y2="1000" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4E140E"/>
+      <stop offset="48%" stop-color="#7A1C14"/>
+      <stop offset="100%" stop-color="#2A0A08"/>
+    </linearGradient>
+
+    <radialGradient id="glowGoldTop" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(650 180) rotate(125) scale(430 390)">
+      <stop offset="0%" stop-color="#FDF0CC" stop-opacity="0.72"/>
+      <stop offset="32%" stop-color="#E89B1C" stop-opacity="0.48"/>
+      <stop offset="70%" stop-color="#7A1C14" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#4E140E" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="glowAmberMid" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(170 520) rotate(-25) scale(420 340)">
+      <stop offset="0%" stop-color="#E89B1C" stop-opacity="0.46"/>
+      <stop offset="45%" stop-color="#7A1C14" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#2A0A08" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="glowCreamLower" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(560 790) rotate(150) scale(360 320)">
+      <stop offset="0%" stop-color="#FDF0CC" stop-opacity="0.34"/>
+      <stop offset="48%" stop-color="#E89B1C" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#4E140E" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="waveFill1" x1="0" y1="220" x2="800" y2="760" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E89B1C" stop-opacity="0.3"/>
+      <stop offset="55%" stop-color="#7A1C14" stop-opacity="0.52"/>
+      <stop offset="100%" stop-color="#4E140E" stop-opacity="0.12"/>
+    </linearGradient>
+
+    <linearGradient id="waveFill2" x1="800" y1="360" x2="0" y2="960" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDF0CC" stop-opacity="0.22"/>
+      <stop offset="42%" stop-color="#E89B1C" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#2A0A08" stop-opacity="0.72"/>
+    </linearGradient>
+
+    <linearGradient id="waveStrokeGold" x1="0" y1="0" x2="800" y2="1000" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDF0CC" stop-opacity="0.65"/>
+      <stop offset="50%" stop-color="#E89B1C" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#FDF0CC" stop-opacity="0.18"/>
+    </linearGradient>
+
+    <linearGradient id="ringGrad" x1="120" y1="120" x2="680" y2="680" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDF0CC" stop-opacity="0.48"/>
+      <stop offset="50%" stop-color="#E89B1C" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#7A1C14" stop-opacity="0.06"/>
+    </linearGradient>
+
+    <filter id="softGlow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="28"/>
+    </filter>
+  </defs>
+
+  <rect width="800" height="1000" fill="url(#bg)"/>
+  <rect width="800" height="1000" fill="url(#glowGoldTop)"/>
+  <rect width="800" height="1000" fill="url(#glowAmberMid)"/>
+  <rect width="800" height="1000" fill="url(#glowCreamLower)"/>
+
+  <!-- Ambient light orbs -->
+  <circle cx="620" cy="210" r="150" fill="#E89B1C" fill-opacity="0.22" filter="url(#softGlow)"/>
+  <circle cx="195" cy="490" r="170" fill="#7A1C14" fill-opacity="0.48" filter="url(#softGlow)"/>
+  <circle cx="535" cy="765" r="130" fill="#FDF0CC" fill-opacity="0.18" filter="url(#softGlow)"/>
+
+  <!-- Subtle concentric aura rings -->
+  <circle cx="620" cy="210" r="220" stroke="url(#ringGrad)" stroke-width="1.5" stroke-opacity="0.65"/>
+  <circle cx="620" cy="210" r="320" stroke="url(#ringGrad)" stroke-width="1" stroke-opacity="0.4"/>
+  <circle cx="140" cy="840" r="260" stroke="#E89B1C" stroke-width="1.2" stroke-opacity="0.22"/>
+
+  <!-- Sweeping abstract terracotta & gold waves -->
+  <path d="M-40 310 C120 210 290 420 470 350 C630 288 700 130 850 180 L850 1040 L-40 1040 Z" fill="url(#waveFill1)"/>
+  <path d="M-40 540 C150 430 280 650 490 560 C650 490 730 390 850 450 L850 1040 L-40 1040 Z" fill="url(#waveFill2)"/>
+  <path d="M-40 740 C160 660 340 840 560 725 C690 658 765 590 850 630 L850 1040 L-40 1040 Z" fill="#4E140E" fill-opacity="0.62"/>
+
+  <!-- Crisp vector ribbon contours -->
+  <path d="M-20 312 C135 215 295 422 472 350 C632 285 705 132 840 182" stroke="url(#waveStrokeGold)" stroke-width="2" stroke-linecap="round"/>
+  <path d="M-20 365 C150 278 308 468 492 396 C648 335 724 218 840 250" stroke="#FDF0CC" stroke-width="1.1" stroke-opacity="0.28" stroke-linecap="round"/>
+  <path d="M-20 542 C152 434 282 652 492 562 C652 492 732 392 840 450" stroke="url(#waveStrokeGold)" stroke-width="1.75" stroke-linecap="round"/>
+  <path d="M-20 742 C162 664 342 842 562 728 C692 660 765 592 840 632" stroke="#E89B1C" stroke-width="1.35" stroke-opacity="0.45" stroke-linecap="round"/>
+
+  <!-- Delicate highlight sparks -->
+  <circle cx="515" cy="185" r="3" fill="#FDF0CC" fill-opacity="0.72"/>
+  <circle cx="688" cy="298" r="2.2" fill="#FDF0CC" fill-opacity="0.55"/>
+  <circle cx="248" cy="316" r="2.5" fill="#E89B1C" fill-opacity="0.65"/>
+  <circle cx="430" cy="495" r="2" fill="#FDF0CC" fill-opacity="0.45"/>
+</svg>

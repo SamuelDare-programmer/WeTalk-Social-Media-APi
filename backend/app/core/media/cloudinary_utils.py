@@ -1,5 +1,6 @@
 from cloudinary.utils import cloudinary_url
 
+
 def generate_hls_url(public_id: str) -> str:
     """
     Generates an HTTP Live Streaming (HLS) URL for the given video public_id.
